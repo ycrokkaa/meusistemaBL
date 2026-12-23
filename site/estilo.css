@@ -75,6 +75,7 @@ main:focus { outline: none; }
 .heroi button { background: none; border-color: currentColor; color: inherit; }
 .heroi button:hover { background: var(--campo-fundo); }
 .heroi button.principal { background: var(--peca); border-color: var(--peca); color: var(--sobre-peca); }
+.heroi-ficha::before { display: none; } /* a estampa passaria por cima do rosto */
 .heroi-ficha { min-height: 17rem; display: grid; align-items: end; }
 .heroi-ficha .heroi-texto { max-width: min(38rem, 62%); }
 .heroi-numero { position: absolute; z-index: -1; right: calc(var(--margem) + 19rem); top: 50%; translate: 0 -50%; font-size: 19rem; line-height: .8; font-weight: 900; font-stretch: 50%; color: var(--campo-fundo); }
@@ -281,7 +282,7 @@ textarea { field-sizing: content; min-height: 5rem; } /* cresce com o texto */
 .radar .valor { font-size: 14px; font-weight: 700; paint-order: stroke; stroke: var(--quadro); stroke-width: 4px; }
 
 /* entrar: o formulário fica no lado do meio-campo, de frente para o gol */
-.entrada { position: relative; min-height: 100dvh; display: grid; align-items: center; padding: 1.5rem max(1.5rem, 9vw); background: var(--campo) var(--fundo-entrada); overflow: hidden; }
+.entrada { position: relative; min-height: 100dvh; display: grid; align-items: center; padding: 1.5rem max(1.5rem, 9vw); background: var(--fundo-entrada); background-color: var(--campo); overflow: hidden; }
 .gramado { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gramado path { fill: none; stroke: var(--sobre-campo); stroke-width: 3; opacity: .55; stroke-dasharray: 1; animation: riscar 1.4s ease-in-out; }
 .gramado circle { fill: var(--sobre-campo); }
@@ -297,11 +298,13 @@ dialog.largo { width: min(48rem, calc(100% - 2rem)); }
 #aviso.visivel { visibility: visible; translate: 0; transition: translate .35s var(--encaixe); }
 
 /* escolha de tema: cada amostra usa as cores do próprio tema */
-.temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: .75rem; }
-.tema { display: grid; border: 2px solid var(--tinta-leve); border-radius: var(--raio); overflow: hidden; background: var(--folha); color: var(--tinta); }
+/* padding: o contorno do escolhido não pode ser cortado pela rolagem */
+.grupos-tema { display: grid; gap: .75rem; max-height: 60dvh; overflow-y: auto; padding: 8px; }
+.temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr)); gap: .75rem; }
+.tema { display: grid; grid-template-rows: auto 1fr; border: 2px solid var(--tinta-leve); border-radius: var(--raio); overflow: hidden; background: var(--folha); color: var(--tinta); }
 /* o zoom encolhe a estampa junto, para as listras caberem na amostra */
-.tema .amostra { zoom: .35; height: 10rem; background: var(--campo) var(--fundo-entrada); }
-.tema .rotulo { display: grid; gap: .125rem; padding: .5rem .75rem; line-height: 1.3; }
+.tema .amostra { zoom: .35; height: 10rem; background: var(--fundo-entrada); background-color: var(--campo); }
+.tema .rotulo { display: grid; align-content: start; gap: .125rem; padding: .5rem .75rem; line-height: 1.3; }
 .tema::after { top: auto; bottom: .5rem; right: .5rem; background: var(--acao); }
 .tema:has(:checked) { outline: 4px solid var(--acao); outline-offset: 2px; }
 .tema:has(:focus-visible) { box-shadow: 0 0 0 8px var(--destaque); }
@@ -359,7 +362,10 @@ dialog.janela-classes { width: min(66rem, calc(100% - 2rem)); }
   .heroi { padding-block: 1.75rem 1.5rem; }
   .heroi-ficha { min-height: 14rem; }
   .heroi-numero { right: 48%; font-size: 13rem; }
-  .heroi-arte { right: 0; width: 62%; }
+  .heroi-arte { right: 0; width: 62%; mask-image: linear-gradient(90deg, transparent 34%, #000 80%); }
+  .marcas { column-gap: 1rem; }
+  .temas { grid-template-columns: 1fr 1fr; }
+  .tema::after { bottom: auto; top: .25rem; background: var(--peca); }
   .fixa { padding-inline: 0; }
   .folego { padding-inline: 1rem; gap: .5rem; }
   .fracao { flex-wrap: wrap; row-gap: 0; }

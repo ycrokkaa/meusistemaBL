@@ -35,7 +35,7 @@ Quantas habilidades cada ficha pode ter, no começo e por despertar, está em `E
 
 ## Temas
 
-As cores e estampas ficam em `site/temas.css` e a lista de nomes em `site/js/tema.js`. Para um tema novo, copie um bloco, mude as cores e acrescente o nome na lista. O teste `testes/temas.test.js` reprova texto difícil de ler.
+As cores e estampas ficam em `site/temas.css` e a lista de nomes em `site/js/tema.js`. Para um tema novo, copie um bloco, mude as cores e acrescente o nome na lista. O teste `testes/temas.test.js` reprova texto difícil de ler. O último item de cada linha da lista é o grupo em que o tema aparece no seletor.
 
 ## Colocar no ar (uma vez)
 

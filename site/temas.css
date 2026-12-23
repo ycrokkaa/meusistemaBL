@@ -98,5 +98,102 @@
   --raio: 0; --borda-folha: 3px solid #000;
 }
 
+/* Jogadores: as cores lembram cada um, sem ser as oficiais */
+[data-tema="monstro"] {
+  color-scheme: light;
+  --campo: #ffd60a; --campo-fundo: #f0c400; --sobre-campo: #1c1600; --linha: #6b5900;
+  --papel: #fff4bf; --folha: #ffffff; --tinta: #1c1600; --tinta-leve: #5e5220;
+  --acao: #5a2bd0; --destaque: #5a2bd0; --sobre-destaque: #ffffff; --perigo: #b3122a;
+  --quadro: #1c1600; --sobre-quadro: #ffffff; --quadro-leve: #f3dd85; --quadro-linha: #7a6a22; --radar: #ffd60a;
+  --faixa: repeating-linear-gradient(115deg, #1c1600 0 14px, #ffd60a 14px 28px);
+  --fundo-entrada: radial-gradient(circle at 74% 34%, #1c1600 0 34px, transparent 35px), radial-gradient(circle at 88% 34%, #1c1600 0 34px, transparent 35px), radial-gradient(ellipse at 81% 100%, #5a2bd0 0 130px, transparent 131px);
+  --peca: var(--destaque); --sobre-peca: var(--sobre-destaque);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="pantera"] {
+  color-scheme: light;
+  --campo: #c2185b; --campo-fundo: #a11049; --sobre-campo: #ffffff; --linha: #f6bcd2;
+  --papel: #fde8f0; --folha: #ffffff; --tinta: #3a0a1f; --tinta-leve: #7d3f59;
+  --acao: #b01250; --destaque: #ffc2d8; --sobre-destaque: #3a0a1f; --perigo: #a8160c;
+  --quadro: #3a0a1f; --sobre-quadro: #ffffff; --quadro-leve: #f6bcd2; --quadro-linha: #92476a; --radar: #ff8fb8;
+  --faixa: linear-gradient(90deg, #ffc2d8, #c2185b 60%);
+  --fundo-entrada: repeating-linear-gradient(172deg, transparent 0 34px, #e0447f 34px 38px, transparent 38px 74px, #ffc2d8 74px 76px);
+  --peca: var(--destaque); --sobre-peca: var(--sobre-destaque);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="genio"] {
+  color-scheme: light;
+  --campo: #cdc4f4; --campo-fundo: #bbb0ec; --sobre-campo: #231a4d; --linha: #55498c;
+  --papel: #f3f0fd; --folha: #ffffff; --tinta: #231a4d; --tinta-leve: #5a5284;
+  --acao: #5b43b5; --destaque: #5b43b5; --sobre-destaque: #ffffff; --perigo: #b3122a;
+  --quadro: #231a4d; --sobre-quadro: #ffffff; --quadro-leve: #cdc4f4; --quadro-linha: #6a5ca6; --radar: #cdc4f4;
+  --faixa: linear-gradient(#ffffff 0 50%, #5b43b5 50%);
+  --fundo-entrada: radial-gradient(circle at 80% 50%, transparent 0 60px, #e6e0fc 61px 110px, transparent 111px 150px, #e6e0fc 151px 220px, transparent 221px);
+  --peca: var(--destaque); --sobre-peca: var(--sobre-destaque);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="rei"] {
+  color-scheme: dark;
+  --campo: #b8001f; --campo-fundo: #8f0018; --sobre-campo: #ffffff; --linha: #f5b5bf;
+  --papel: #0b0405; --folha: #1d0c0f; --tinta: #fbeeee; --tinta-leve: #d3aab0;
+  --acao: #ff8a93; --destaque: #ffffff; --sobre-destaque: #8f0018; --perigo: #ffa58f;
+  --quadro: #120608; --sobre-quadro: #ffffff; --quadro-leve: #e8b4bb; --quadro-linha: #84404b; --radar: #ff5063;
+  --faixa: linear-gradient(90deg, #000 0 50%, #ffffff 50% 51%, #000 51%);
+  --fundo-entrada: linear-gradient(118deg, transparent 0 58%, #000 58% 63%, transparent 63% 68%, #000 68% 75%, transparent 75% 80%, #000 80% 86%, transparent 86%);
+  --peca: var(--destaque); --sobre-peca: var(--sobre-destaque);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="destruidor"] {
+  color-scheme: dark;
+  --campo: #0b5f5b; --campo-fundo: #084a47; --sobre-campo: #ffffff; --linha: #a5dcd6;
+  --papel: #03110f; --folha: #0b2321; --tinta: #e9f8f5; --tinta-leve: #9cc7c1;
+  --acao: #6fe3d2; --destaque: #7ff0dd; --sobre-destaque: #03211e; --perigo: #ff9c9c;
+  --quadro: #051a18; --sobre-quadro: #ffffff; --quadro-leve: #a5dcd6; --quadro-linha: #2f716b; --radar: #7ff0dd;
+  --faixa: linear-gradient(90deg, #7ff0dd, #0b5f5b 40%, #03110f);
+  --fundo-entrada: conic-gradient(from 200deg at 82% 40%, transparent 0 20deg, #0f7d77 20deg 50deg, transparent 50deg 95deg, #03110f 95deg 130deg, transparent 130deg 170deg, #7ff0dd 170deg 176deg, transparent 176deg 230deg, #03110f 230deg 262deg, transparent 262deg 300deg, #0f7d77 300deg 330deg, transparent 330deg);
+  --peca: var(--destaque); --sobre-peca: var(--sobre-destaque);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="heroi"] {
+  color-scheme: light;
+  --campo: #ff7a1a; --campo-fundo: #f06a08; --sobre-campo: #241000; --linha: #7a3500;
+  --papel: #ffeedd; --folha: #ffffff; --tinta: #2b1300; --tinta-leve: #74492a;
+  --acao: #a33c00; --destaque: #241000; --sobre-destaque: #ffb375; --perigo: #a8122a;
+  --quadro: #2b1300; --sobre-quadro: #ffffff; --quadro-leve: #ffcfa6; --quadro-linha: #8a5530; --radar: #ff9a4d;
+  --faixa: linear-gradient(#241000 0 35%, #ffd9b8 35%);
+  --fundo-entrada: repeating-conic-gradient(from 0deg at 82% 110%, transparent 0 9deg, #ffa052 9deg 18deg);
+  --peca: var(--destaque); --sobre-peca: var(--sobre-destaque);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="rosa"] {
+  color-scheme: light;
+  --campo: #d3dffa; --campo-fundo: #bfcff5; --sobre-campo: #10204f; --linha: #4a5f9c;
+  --papel: #f0f4fe; --folha: #ffffff; --tinta: #10204f; --tinta-leve: #4b5a88;
+  --acao: #2348c9; --destaque: #2348c9; --sobre-destaque: #ffffff; --perigo: #b3122a;
+  --quadro: #10204f; --sobre-quadro: #ffffff; --quadro-leve: #c3d2f7; --quadro-linha: #52669f; --radar: #e9c46a;
+  --faixa: linear-gradient(#e9c46a 0 50%, #2348c9 50%);
+  --fundo-entrada: radial-gradient(circle at 80% 50%, #2348c9 0 22px, transparent 23px), radial-gradient(circle at 77% 38%, #5f82ea 0 58px, transparent 59px), radial-gradient(circle at 87% 48%, #7f9cf0 0 62px, transparent 63px), radial-gradient(circle at 79% 64%, #a3b8f5 0 74px, transparent 75px);
+  --peca: var(--destaque); --sobre-peca: var(--sobre-destaque);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="gramado"] {
+  color-scheme: light;
+  --campo: #1b7a37; --campo-fundo: #14642c; --sobre-campo: #ffffff; --linha: #b9e3c3;
+  --papel: #e6f4e8; --folha: #ffffff; --tinta: #0c2b15; --tinta-leve: #446350;
+  --acao: #17692f; --destaque: #ffe14a; --sobre-destaque: #0c2b15; --perigo: #b3122a;
+  --quadro: #0c2b15; --sobre-quadro: #ffffff; --quadro-leve: #b9e3c3; --quadro-linha: #4b7d59; --radar: #ffe14a;
+  --faixa: repeating-linear-gradient(90deg, #ffffff 0 40px, #14642c 40px 80px);
+  --fundo-entrada: repeating-linear-gradient(90deg, transparent 0 90px, #238a43 90px 180px);
+  --peca: var(--destaque); --sobre-peca: var(--sobre-destaque);
+  --raio: 4px; --borda-folha: 0;
+}
+
 /* Mangá: retícula no fundo da página */
 html[data-tema="manga"] body { background: radial-gradient(#c4c4c4 1.2px, transparent 1.5px) 0 0 / 8px 8px var(--papel); }
