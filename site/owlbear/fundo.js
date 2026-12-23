@@ -10,6 +10,8 @@ import {
 const naOrigem = (caminho) => new URL(caminho, location.origin).href;
 const SO_TOKENS = [{ key: 'type', value: 'IMAGE' }, { key: 'layer', value: 'CHARACTER' }];
 
+const ALTURA_DA_COLA = 300; // cabe a ficha com todas as perícias de classe
+
 const fichas = fichasEmDia(() => arrumar());
 const ultimoLugar = new Map(); // por token: onde o original e a cópia bateram pela última vez
 
@@ -39,13 +41,13 @@ async function cuidarDosTokens(tokens) {
 }
 
 /* ---------- dono do token furtivo ---------- */
-const aparencia = (t) => JSON.stringify([t.image, t.grid, t.text, t.textItemType, t.name, t.zIndex]);
+const aparencia = (t) => JSON.stringify([t.image, t.grid, t.text, t.textItemType, t.name, t.zIndex, fichaDoToken(t)]);
 function copiar(t) {
   const copia = buildImage(structuredClone(t.image), structuredClone(t.grid))
     .name(t.name).layer(t.layer).zIndex(t.zIndex).createdUserId(t.createdUserId)
     .position({ ...t.position }).rotation(t.rotation).scale({ ...t.scale })
     .text(structuredClone(t.text)).textItemType(t.textItemType)
-    .metadata({ [COPIA]: t.id, [FURTIVO]: 'sim', aparencia: aparencia(t) })
+    .metadata({ [COPIA]: t.id, [FURTIVO]: 'sim', ...(fichaDoToken(t) && { [FICHA]: fichaDoToken(t) }), aparencia: aparencia(t) })
     .build();
   const texto = copia.text;
   if (texto.type === 'PLAIN') texto.plainText = `${texto.plainText || t.name} (furtivo)`;
@@ -140,6 +142,11 @@ async function arrumar() {
 
 /* ---------- menu do token ---------- */
 async function criarMenus() {
+  await OBR.contextMenu.create({
+    id: `${FICHA}/cola`,
+    icons: [{ icon: naOrigem('/owlbear/cola.svg'), label: 'Perícias', filter: { max: 1, permissions: ['UPDATE'], every: [...SO_TOKENS, { key: ['metadata', FICHA], value: undefined, operator: '!=' }] } }],
+    embed: { url: naOrigem('/owlbear/cola.html'), height: ALTURA_DA_COLA },
+  });
   await OBR.contextMenu.create({
     id: `${FICHA}/ligar`,
     icons: [{ icon: naOrigem('/owlbear/ficha.svg'), label: 'Ligar ficha', filter: { max: 1, permissions: ['UPDATE'], every: SO_TOKENS } }],
