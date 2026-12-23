@@ -71,6 +71,7 @@ test('trocar e tirar a classe devolve o que foi digitado à mão', () => {
   assert.deepEqual([f.classe, f.atributos, f.habilidades], [CLASSES[0].nome, antes.atributos, antes.habilidades]);
 });
 test('endereço da imagem não aceita nada além do nome da classe', () => {
+  assert.equal(R.imagemDaClasse(undefined), null); // ficha nova, ainda sem classe
   assert.equal(R.imagemDaClasse('../x'), null);
   assert.equal(R.imagemDaClasse(''), null);
 });

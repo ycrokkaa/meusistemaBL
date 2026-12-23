@@ -4,6 +4,7 @@ import { telaEntrar } from './telas/entrar.js';
 import { telaInicio } from './telas/inicio.js';
 import { telaCampanha } from './telas/campanha.js';
 import { telaFicha } from './telas/ficha.js';
+import { telaPartida } from './telas/partidas.js';
 import { escolherTema } from './telas/temas.js';
 import { telaConta, telaConvite } from './telas/conta.js';
 
@@ -11,6 +12,7 @@ import { telaConta, telaConvite } from './telas/conta.js';
 const ROTAS = [
   [/^#\/campanha\/([\w-]+)(?:\/([\w-]+))?$/, telaCampanha],
   [/^#\/ficha\/([\w-]+)(?:\/([\w-]+))?$/, telaFicha],
+  [/^#\/partida\/([\w-]+)$/, telaPartida],
   [/^#\/convite\/(\w+)$/, telaConvite],
   [/^#\/conta$/, telaConta],
 ];

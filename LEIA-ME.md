@@ -19,6 +19,12 @@ Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as cont
 
 Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu, então corrigir algo no arquivo só vale para quem escolher a classe depois.
 
+## Partidas e fases
+
+As regras das duas seleções (pontos, quem passa, gols para vencer, tamanho dos times) ficam em `site/js/fases.js`. A tabela e os elencos da 2ª fase são calculados pelas partidas encerradas, então reabrir ou apagar uma partida corrige tudo sozinho. Só o mestre cria e muda; os jogadores acompanham. As notas do escudo só o mestre lê.
+
+As imagens (resultado, classificação, tabela de times e tabela do grupo) são desenhadas em `site/js/telas/arte.js`. Os pontos BL estão desligados em `MOSTRAR_BL`, no `fases.js`.
+
 ## Abas e visual
 
 `site/js/telas/abas.js` monta as abas de uma tela e guarda a aberta no endereço (`#/ficha/…/atributos`). A capa do alto, os cartões de jogador e outras peças repetidas ficam em `site/js/telas/pecas.js`. Para uma escolha com a animação de encaixe, use a classe `escolha` num `label` com um rádio dentro.

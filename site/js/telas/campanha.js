@@ -2,6 +2,9 @@ import { h, campo, avisar, confirmar, dialogoFormulario } from '../dom.js';
 import * as banco from '../banco.js';
 import { mostrar } from '../app.js';
 import { abas } from './abas.js';
+import { abaPartidas } from './partidas.js';
+import { abaTabelas } from './tabelas.js';
+import { abaEscudo } from './escudo.js';
 import { elenco as listaDeFichas, heroi, botaoCriarFicha } from './pecas.js';
 
 const linkDe = (codigo) => `${location.origin}${location.pathname}#/convite/${codigo}`;
@@ -82,7 +85,9 @@ export async function telaCampanha(id, aba) {
     rota: `#/campanha/${id}`, atual: aba, rotulo: 'Partes da campanha',
     itens: [
       { id: 'elenco', nome: 'Elenco', conteudo: elenco },
-      // Partidas, Tabelas e Escudo (só do mestre) entram aqui.
+      { id: 'partidas', nome: 'Partidas', conteudo: () => abaPartidas(c, mestre) },
+      { id: 'tabelas', nome: 'Tabelas', conteudo: () => abaTabelas(c, mestre) },
+      mestre && { id: 'escudo', nome: 'Escudo do mestre', conteudo: () => abaEscudo(c) },
       { id: 'ajustes', nome: 'Ajustes', conteudo: ajustes },
     ],
   });

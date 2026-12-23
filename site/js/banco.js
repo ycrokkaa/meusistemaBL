@@ -17,6 +17,7 @@ const MENSAGENS = [
   [/rate limit|too many/i, 'Muitas tentativas seguidas. Espere um pouco e tente de novo.'],
   [/not confirmed/i, 'O Supabase está pedindo confirmação de e-mail. O dono do site precisa desligar "Confirm email".'],
   [/fetch|network|load failed/i, 'Não consegui falar com o banco. Confira a internet. Se o site ficou dias parado, o projeto no Supabase pode estar pausado.'],
+  [/partidas_time_|is still referenced from table "partidas"/, 'Esse time já tem partida. Apague as partidas dele antes.'],
   [/dono_fora_da_campanha/, 'O dono da ficha não participa dessa campanha.'],
 ];
 function conferir({ data, error }) {
@@ -90,3 +91,26 @@ export async function salvarFicha(id, versao, dados) {
   const linhas = conferir(await sb.from('fichas').update(dados).eq('id', id).eq('atualizada_em', versao).select('atualizada_em'));
   return linhas[0]?.atualizada_em ?? null;
 }
+
+/* ---------- partidas e fases ---------- */
+const PARTIDA = 'id,campanha_id,fase,time_a,time_b,dados,criada_em,encerrada_em,atualizada_em';
+export const listarTimes = async (cid) => conferir(await sb.from('times').select('id,fase,grupo,nome,jogadores,criado_em').eq('campanha_id', cid).order('criado_em').order('nome'));
+export const criarTimes = async (times) => conferir(await sb.from('times').insert(times));
+export const editarTime = async (id, dados) => conferir(await sb.from('times').update(dados).eq('id', id));
+export const apagarTime = async (id) => conferir(await sb.from('times').delete().eq('id', id));
+
+export const listarPartidas = async (cid) => conferir(await sb.from('partidas').select(PARTIDA).eq('campanha_id', cid).order('criada_em'));
+export const lerPartida = async (id) => conferir(await sb.from('partidas').select(PARTIDA).eq('id', id).maybeSingle());
+export const criarPartida = async (dados) => conferir(await sb.from('partidas').insert(dados).select('id').single()).id;
+export const apagarPartida = async (id) => conferir(await sb.from('partidas').delete().eq('id', id));
+// Como na ficha: só grava em cima da versão que está na tela.
+export async function salvarPartida(p, dados) {
+  const linhas = conferir(await sb.from('partidas').update(dados).eq('id', p.id).eq('atualizada_em', p.atualizada_em).select(PARTIDA));
+  if (!linhas[0]) throw new Error('Esta partida mudou em outra aba ou aparelho. Recarregue a página para ver a versão atual.');
+  return linhas[0];
+}
+
+export const lerProva = async (cid) => conferir(await sb.from('provas').select('resultados').eq('campanha_id', cid).maybeSingle())?.resultados ?? [];
+export const salvarProva = async (cid, resultados) => conferir(await sb.from('provas').upsert({ campanha_id: cid, resultados }));
+export const lerNotas = async (cid) => conferir(await sb.from('notas_do_mestre').select('texto').eq('campanha_id', cid).maybeSingle())?.texto ?? '';
+export const salvarNotas = async (cid, texto) => conferir(await sb.from('notas_do_mestre').upsert({ campanha_id: cid, texto }));
