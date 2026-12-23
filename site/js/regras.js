@@ -64,20 +64,22 @@ export const valoresFixos = [
   { nome: 'DT de atenção', base: ATENCAO_BASE, soma: 'Conhecimento + Visão de Jogo', uso: 'DT de quem usa Enganação em você.' },
 ];
 
-// Fôlego inicial: um dado, mais a base, mais a Potência.
+// Fôlego inicial: um dado, mais a base, mais metade da Potência, arredondada para baixo.
 const FOLEGO_BASE = 10;
 const FOLEGO_LADOS = 6;
-export const contaDoFolego = `1d${FOLEGO_LADOS} + ${FOLEGO_BASE} + Potência`;
+export const contaDoFolego = `1d${FOLEGO_LADOS} + ${FOLEGO_BASE} + metade da Potência, arredondada para baixo`;
+export const folegoDaPotencia = (f) => Math.floor(f.atributos.potencia / 2);
 export function rolarFolego(f, dado = d(FOLEGO_LADOS)) {
   f.folego = { atual: 0, max: FOLEGO_BASE + dado, dado, potencia: 0 };
   f.folego.atual = f.folego.max;
   acompanharPotencia(f);
 }
 // A Potência soma sempre: se ela muda depois, o máximo muda junto. Soma só a diferença, para não perder treino.
-// Ficha com o fôlego digitado à mão não tem dado e fica como está.
+// Em folego.potencia fica quanto já foi somado, então ficha que rolou somando a Potência inteira também se corrige.
+// Ficha com o fôlego digitado à mão ou importado não tem dado e fica como está.
 export function acompanharPotencia(f) {
   const { atual, max, dado, potencia: somada } = f.folego;
-  const { potencia } = f.atributos;
+  const potencia = folegoDaPotencia(f);
   if (dado == null || somada === potencia) return;
   const novo = Math.max(0, max + potencia - somada);
   f.folego = { ...f.folego, max: novo, atual: atual === max ? novo : Math.min(atual, novo), potencia };
@@ -285,7 +287,7 @@ export function atualizarTextos(f, classes) {
 // Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
 export function completar(d = {}) {
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
-  return atualizarBonus({
+  const f = atualizarBonus({
     idade: '', altura: '', perna: '', despertar: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '',
     ...d,
     atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
@@ -299,6 +301,8 @@ export function completar(d = {}) {
       return tipo ? { ...h, tipo } : { ...h };
     }),
   });
+  acompanharPotencia(f);
+  return f;
 }
 
 // ============ ESCUDO DO MESTRE ============

@@ -29,7 +29,7 @@ Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir
 
 ## Fôlego
 
-**Rolar fôlego inicial** aparece enquanto o máximo é 0: 1d6 + 10 + Potência. Se a Potência mudar depois, o máximo acompanha. Quem digitou o fôlego à mão fica com o número que digitou.
+**Rolar fôlego inicial** aparece enquanto o máximo é 0: 1d6 + 10 + metade da Potência, arredondada para baixo. Se a Potência mudar depois, o máximo acompanha. Quem digitou o fôlego à mão fica com o número que digitou.
 
 ## Classes
 
