@@ -81,7 +81,7 @@ test('duas fases, da criação dos times até as artes', async () => {
   // 1ª fase: o grupo já vem com os times do anime.
   await ir(m, 'partidas');
   await m.getByText('Primeiro monte os times').waitFor();
-  await m.getByRole('tab', { name: 'Tabelas' }).click();
+  await m.getByRole('tab', { name: 'Classificação' }).click();
   await botao(m, 'Criar grupo').click();
   await botao(m.getByRole('dialog'), 'Criar grupo').click();
   await botao(m, 'Editar Time Z').click();
@@ -94,7 +94,7 @@ test('duas fases, da criação dos times até as artes', async () => {
   await botao(m, 'Salvar time').click();
   await m.getByText('Faltam 10 jogos').waitFor();
 
-  // Criar no Tabelas atualiza a aba Partidas sem recarregar.
+  // Criar na Classificação atualiza a aba Partidas sem recarregar.
   await m.getByRole('tab', { name: 'Partidas' }).click();
   await criarPartida(m, 'Time Z (Grupo 1)', 'Time X (Grupo 1)');
   await gol(m, 'Barou');
@@ -158,6 +158,9 @@ test('duas fases, da criação dos times até as artes', async () => {
   await m.reload();
   assert.equal(await m.getByLabel('Só você lê').inputValue(), 'Rin vai sair do time.');
 
+  await m.getByRole('tab', { name: 'Tabelas importantes' }).click();
+  await foto(m, 'p10-importantes');
+
   // A jogadora vê tudo isso, menos o escudo e os botões, e o celular não rola para o lado.
   const j = await entrar(ana, { width: 390, height: 844 });
   await ir(j, 'tabelas');
@@ -167,6 +170,12 @@ test('duas fases, da criação dos times até as artes', async () => {
   await j.getByRole('radio', { name: '1ª fase' }).check();
   await j.getByText('1ª fase: grupos').waitFor();
   await foto(j, 'p7-tabela-celular');
+  await j.getByRole('tab', { name: 'Tabelas importantes' }).click();
+  await j.getByRole('heading', { name: 'Dados e chance de passar' }).waitFor();
+  await j.getByText('Com 27 ou mais').waitFor();
+  assert.equal(await j.locator('#painel-importantes').getByText(/goleiro/i).count(), 0);
+  assert.ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await foto(j, 'p9-importantes-celular');
   await ir(j, 'partidas');
   await j.getByRole('link', { name: /Time Z/ }).click();
   await botao(j, 'Baixar imagem').waitFor();
