@@ -2,6 +2,7 @@
 import { h, campo, trocarTexto, semMovimento } from '../dom.js';
 import * as R from '../regras.js';
 import { escolherClasse, resumo } from './classes.js';
+import { escolherHabilidades } from './habilidades.js';
 
 const numero = (rotulo, valor, min, max, mudar) => h('input', {
   type: 'number', min, max, value: valor, inputMode: 'numeric', 'aria-label': rotulo,
@@ -107,6 +108,12 @@ export function painelDoJogo(f, salvar) {
   };
 
   const texto = (chave, props = {}) => ({ value: f[chave], oninput: (e) => { f[chave] = e.target.value; mudou(); }, ...props });
+  const contagem = h('p', { role: 'status' });
+  const aMais = h('p', { className: 'a-mais' });
+  const dica = h('p', { className: 'ajuda' });
+  const abrirEscolha = (tipo) => () => escolherHabilidades(f, tipo, (hab) => incluir({ ...hab, tipo, ...(tipo === 'classe' && { daClasse: true }) }));
+  const daClasse = h('button', { type: 'button', onclick: abrirEscolha('classe') }, 'Escolher da classe');
+  const gerais = h('button', { type: 'button', onclick: abrirEscolha('geral') }, 'Escolher geral');
   let mostradas; // trocar de classe cria outra lista de habilidades: só aí a tela é refeita
   const mostrarClasse = (el) => {
     if (mostradas === f.habilidades) return;
@@ -121,10 +128,21 @@ export function painelDoJogo(f, salvar) {
     el.replaceChildren(
       h('img', { src: R.imagemDaClasse(f.classeSlug), alt: '' }),
       h('div', {}, h('small', {}, 'Classe'), h('b', {}, f.classe),
-        h('p', { className: 'ajuda' }, pontos ? `Já somado na ficha: ${resumo(pontos)}.` : 'Pontos, passiva e habilidades não foram preenchidos pelo site.'),
+        h('p', { className: 'ajuda' }, pontos ? `Já somado na ficha: ${resumo(pontos)}.` : 'Pontos e passiva não foram preenchidos pelo site.'),
         h('div', { className: 'acoes' }, escolher,
           h('button', { type: 'button', className: 'discreto', onclick: () => { R.tirarClasse(f); mudou(); } }, 'Tirar classe'))));
   };
+  const contar = conta(h('div', { className: 'escolhas' }, contagem, aMais, dica), () => {
+    const e = R.escolhas(f);
+    const partes = [['classe', 'da classe'], ['geral', 'gerais']].map(([t, nome]) => `${Math.min(e[t].tem, e[t].pode)} de ${e[t].pode} ${nome}`);
+    if (e.livres) partes.push(`${e.livresUsadas} de ${e.livres} do despertar`);
+    contagem.textContent = `Escolhidas: ${partes.join(', ')}.`;
+    aMais.textContent = e.sobrando ? `Esta ficha tem ${e.sobrando} ${e.sobrando > 1 ? 'habilidades' : 'habilidade'} a mais do que as escolhas permitem. Nada foi tirado: combine com o mestre quais ficam e tire as outras em Editar.` : '';
+    aMais.hidden = !e.sobrando;
+    daClasse.disabled = !f.classeSlug || !e.classe.faltam;
+    gerais.disabled = !e.geral.faltam;
+    dica.textContent = f.classeSlug ? 'Cada despertar dá mais uma, da classe ou geral. O número do despertar fica na aba Jogador.' : 'Escolha a classe para ver as habilidades dela.';
+  });
   const classe = h('section', { className: 'folha' },
     h('h2', {}, 'Classe e habilidades'),
     h('div', { className: 'dupla' },
@@ -135,18 +153,10 @@ export function painelDoJogo(f, salvar) {
           onchange: (e) => { f.periciasDeClasse = e.target.checked ? [...f.periciasDeClasse, id] : f.periciasDeClasse.filter((x) => x !== id); mudou(); },
         }), (el) => { el.checked = f.periciasDeClasse.includes(id); }), R.PERICIAS[id])))),
     campo('Passiva', ligado(h('textarea', texto('passiva', { rows: 4, maxLength: 3000 })), () => f.passiva)),
-    lista,
+    h('h3', {}, 'Habilidades'), contar, lista,
     h('div', { className: 'acoes' },
-      h('select', {
-        'aria-label': 'Adicionar habilidade geral', className: 'escolher',
-        onchange: (e) => {
-          const geral = R.HABILIDADES_GERAIS[e.target.value];
-          e.target.value = '';
-          if (geral) incluir({ ...geral });
-        },
-      }, h('option', { value: '' }, 'Adicionar habilidade geral'),
-      R.HABILIDADES_GERAIS.map((g, i) => h('option', { value: i }, `${g.nome} (${g.custo})`))),
-      h('button', { type: 'button', onclick: () => incluir({ nome: '', custo: 0, efeito: '' }, true).querySelector('input').focus() }, 'Escrever habilidade da classe')));
+      daClasse, gerais,
+      h('button', { type: 'button', onclick: () => incluir({ nome: '', custo: 0, efeito: '' }, true).querySelector('input').focus() }, 'Escrever outra habilidade')));
 
   const pessoais = [
     campo('Idade', h('input', texto('idade', { maxLength: 20 }))),

@@ -110,7 +110,12 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.getByLabel('Fôlego máximo').fill('14');
   await j.getByLabel('Fôlego atual').fill('10');
   await aba(j, 'Habilidades');
-  await j.getByLabel('Adicionar habilidade geral').selectOption({ label: 'Mid air elástico (9)' });
+  assert.equal(await botao(j, 'Escolher da classe').isDisabled(), true);
+  await botao(j, 'Escolher geral').click();
+  await botao(j, 'Escolher Mid air elástico').click();
+  assert.equal(await botao(j, 'Escolher Mid air elástico').isDisabled(), true);
+  await foto(j, '4f-gerais-celular');
+  await botao(j, 'Pronto').click();
   await j.getByRole('button', { name: /^Usar Mid air/ }).click();
   assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '1');
   assert.equal(await j.getByRole('button', { name: /^Usar Mid air/ }).isDisabled(), true);
@@ -138,9 +143,21 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await botao(j, 'Usar esta classe').click();
   assert.equal(await j.getByLabel('Agilidade', { exact: true }).inputValue(), '8');
   assert.equal(await j.getByLabel('Corrida, em Velocidade').inputValue(), '5');
-  // Vêm a passiva e as 4 habilidades dela; a geral escolhida antes continua.
+  // Vem a passiva; a habilidade da classe o jogador escolhe, e a geral de antes continua.
   assert.match(await j.getByLabel('Passiva').inputValue(), /^PASSIVA PLAYMAKER/);
-  assert.equal(await j.locator('.habilidades > li').count(), 5);
+  assert.equal(await j.locator('.habilidades > li').count(), 1);
+  await botao(j, 'Escolher da classe').click();
+  await botao(j, 'Escolher Não Era para Você').click();
+  await j.getByText('Escolhidas: 1 de 1 da classe, 1 de 2 gerais.').waitFor();
+  assert.equal(await j.getByRole('dialog').count(), 0);
+  assert.equal(await botao(j, 'Escolher da classe').isDisabled(), true);
+  // Um despertar libera mais uma escolha.
+  await aba(j, 'Jogador');
+  await j.getByLabel('Despertar').fill('1');
+  await aba(j, 'Habilidades');
+  await botao(j, 'Escolher da classe').click();
+  await botao(j, 'Escolher Análise sistemática').click();
+  await j.getByText('Escolhidas: 1 de 1 da classe, 1 de 2 gerais, 1 de 1 do despertar.').waitFor();
   await foto(j, '4d-habilidades-celular');
   await j.getByRole('button', { name: /^Usar Não Era para Você, gasta 11/ }).click();
   assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '3');

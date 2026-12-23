@@ -63,7 +63,11 @@ test('trocar e tirar a classe devolve o que foi digitado à mão', () => {
   assert.deepEqual(f, antes);
   // Habilidade editada pela pessoa deixa de ser da classe e fica.
   R.usarClasse(f, CLASSES[0]);
-  delete f.habilidades[1].daClasse;
+  assert.equal(f.habilidades.length, 1); // a classe não põe habilidade sozinha
+  const [a, b] = CLASSES[0].habilidades;
+  f.habilidades.push({ ...a, tipo: 'classe' }, { ...b, tipo: 'classe', daClasse: true });
+  R.usarClasse(f, CLASSES[0]); // a mesma classe de novo não perde o que foi escolhido
+  assert.equal(f.habilidades.length, 3);
   R.tirarClasse(f);
   assert.deepEqual(f.habilidades.map((h) => h.nome), ['Toque leve', CLASSES[0].habilidades[0].nome]);
   f.habilidades.pop();
@@ -73,4 +77,17 @@ test('trocar e tirar a classe devolve o que foi digitado à mão', () => {
 test('endereço da imagem não aceita nada além do nome da classe', () => {
   assert.equal(R.imagemDaClasse('../x'), null);
   assert.equal(R.imagemDaClasse(''), null);
+});
+
+test('escolhas: 1 da classe e 2 gerais, mais o que o despertar libera', () => {
+  const ficha = (classe, geral, despertar, outras = 0) => R.completar({ despertar, habilidades: [
+    ...Array.from({ length: classe }, () => ({ nome: 'c', custo: 1, efeito: '', daClasse: true })),
+    ...R.HABILIDADES_GERAIS.slice(0, geral),
+    ...Array.from({ length: outras }, () => ({ nome: 'minha', custo: 1, efeito: '' }))] });
+  const faltam = (...n) => { const e = R.escolhas(ficha(...n)); return [e.classe.faltam, e.geral.faltam, e.sobrando]; };
+  assert.deepEqual(faltam(0, 0, 0, 3), [1, 2, 0]);
+  assert.deepEqual(faltam(1, 2, 0), [0, 0, 0]);
+  assert.deepEqual(faltam(1, 2, 1), [1, 1, 0]);
+  assert.deepEqual(faltam(2, 2, 1), [0, 0, 0]);
+  assert.deepEqual(faltam(4, 2, 0), [0, 0, 3]); // ficha antiga com tudo: avisa, não tira
 });
