@@ -211,7 +211,7 @@ export const PASSE = {
   automatico: 10, // metros sem precisar de teste
   limpo: 17, // chega sem teste de Domínio
   bonus: 19, // sem contar o crítico
-  perfeito: 33, // contando o crítico. Em aberto: com perícia +2 o máximo é 32
+  perfeito: 30, // contando o crítico
 };
 // [passe até, DT até 40 m, de 41 a 80 m, mais de 80 m]
 export const DT_DO_DOMINIO = [[7, 13, 21, 28], [PASSE.limpo - 1, 10, 17, 23]];
