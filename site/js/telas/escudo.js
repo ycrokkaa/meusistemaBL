@@ -3,7 +3,7 @@ import { h, campo } from '../dom.js';
 import * as banco from '../banco.js';
 import { completar, d, dados, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
 import { viva } from './partidas.js';
-import { passe, tabelasDeAcoes } from './importantes.js';
+import { areaDeGol, passe, tabelasDeAcoes } from './importantes.js';
 
 const CONSULTA = [
   ['Testes', ['Role os d20 do atributo, fique com o maior e some a perícia.', '20 natural soma 10. 1 natural tira 10.', 'Chute ou disputa com crítico: rola de novo.']],
@@ -94,7 +94,7 @@ export async function abaEscudo(c) {
     h('div', { className: 'dois-times' }, goleiro(), dado()),
     await viva(async () => [elenco(await banco.fichasDaCampanha(c.id))]),
     notas(c, texto),
-    passe(),
+    passe(), areaDeGol(),
     ...tabelasDeAcoes(),
     h('section', { className: 'folha' }, h('h2', {}, 'Consulta rápida'),
       h('p', { className: 'ajuda' }, 'Regras novas, ainda sem teste em jogo.'),
