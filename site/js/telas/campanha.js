@@ -1,0 +1,82 @@
+import { h, campo, avisar, confirmar, dialogoFormulario } from '../dom.js';
+import * as banco from '../banco.js';
+import { mostrar } from '../app.js';
+import { cartaoFicha, botaoCriarFicha } from './pecas.js';
+
+const linkDe = (codigo) => `${location.origin}${location.pathname}#/convite/${codigo}`;
+
+function convite(id, codigo) {
+  const texto = h('strong', { className: 'codigo' }, codigo);
+  return h('section', { className: 'folha convite' },
+    h('div', {}, h('h2', {}, 'Código de convite'), texto),
+    h('div', { className: 'acoes' },
+      h('button', {
+        type: 'button', className: 'principal',
+        onclick: async () => {
+          try { await navigator.clipboard.writeText(linkDe(texto.textContent)); avisar('Link copiado. Mande para o grupo.'); } catch { avisar('O navegador não deixou copiar. Passe o código para o grupo.'); }
+        },
+      }, 'Copiar link'),
+      h('button', {
+        type: 'button',
+        onclick: () => confirmar('Trocar o código?', 'O código e o link atuais param de funcionar. Quem já entrou continua na campanha.', 'Trocar código',
+          async () => { texto.textContent = await banco.trocarCodigo(id); avisar('Código trocado.'); }),
+      }, 'Trocar código')));
+}
+
+function editar(c) {
+  dialogoFormulario('Editar campanha', {
+    botao: 'Salvar',
+    enviar: async (d) => { await banco.editarCampanha(c.id, { nome: d.get('nome').trim(), descricao: d.get('descricao') }); mostrar(); },
+  },
+  campo('Nome da campanha', h('input', { name: 'nome', required: true, maxLength: 60, pattern: '.*\\S.*', value: c.nome })),
+  campo('Descrição', h('textarea', { name: 'descricao', rows: 5, maxLength: 2000, value: c.descricao }), 'Todos na campanha leem.'));
+}
+
+export async function telaCampanha(id) {
+  const eu = banco.quemSou();
+  const c = await banco.lerCampanha(id);
+  if (!c) throw new Error('Esta campanha não existe mais ou você não participa dela.');
+  const mestre = c.mestre_id === eu.id;
+  const [participantes, fichas, codigo] = await Promise.all([
+    banco.listarParticipantes(id), banco.fichasDaCampanha(id), mestre ? banco.lerCodigo(id) : null,
+  ]);
+
+  const tirar = (p) => confirmar(`Tirar ${p.jogador.usuario} da campanha?`,
+    'As fichas dessa pessoa saem junto, mas continuam na conta dela. Para ela não voltar com o mesmo código, troque o código depois.', 'Tirar da campanha',
+    async () => { await banco.tirarParticipante(id, p.jogador_id); mostrar(); });
+
+  return {
+    titulo: c.nome,
+    conteudo: [
+      h('section', { className: 'folha' },
+        h('div', { className: 'cabeca' }, h('h1', {}, c.nome),
+          mestre
+            ? h('button', { type: 'button', onclick: () => editar(c) }, 'Editar campanha')
+            : h('button', {
+              type: 'button',
+              onclick: () => confirmar('Sair da campanha?', 'Suas fichas continuam na sua conta. Para voltar, você precisa do código.', 'Sair da campanha',
+                async () => { await banco.tirarParticipante(id, eu.id); location.hash = '#/'; }),
+            }, 'Sair da campanha')),
+        h('p', { className: mestre ? 'papel mestre' : 'papel' }, mestre ? 'Você é o mestre' : `Mestre: ${c.mestre.usuario}`),
+        c.descricao && h('p', { className: 'descricao' }, c.descricao)),
+      mestre && convite(id, codigo),
+      h('section', { className: 'folha' },
+        h('div', { className: 'cabeca' }, h('h2', {}, mestre ? 'Fichas da campanha' : 'Minhas fichas nesta campanha'), botaoCriarFicha(id)),
+        fichas.length
+          ? h('ul', { className: 'elenco' }, fichas.map((f) => cartaoFicha(f, f.dono_id === eu.id ? 'Sua ficha' : f.dono.usuario)))
+          : h('p', { className: 'vazio' }, mestre ? 'As fichas aparecem aqui quando os jogadores colocarem uma na campanha.' : 'Crie uma ficha aqui, ou abra uma que você já tem e escolha esta campanha.')),
+      h('section', { className: 'folha' },
+        h('h2', {}, 'Jogadores'),
+        participantes.length
+          ? h('ul', { className: 'linhas' }, participantes.map((p) => h('li', {}, h('div', {},
+            h('b', {}, p.jogador.usuario),
+            mestre && h('button', { type: 'button', className: 'discreto', 'aria-label': `Tirar ${p.jogador.usuario} da campanha`, onclick: () => tirar(p) }, 'Tirar')))))
+          : h('p', { className: 'vazio' }, 'Ninguém entrou ainda. Mande o link de convite para o grupo.')),
+      mestre && h('button', {
+        type: 'button', className: 'perigo solto',
+        onclick: () => confirmar(`Apagar ${c.nome}?`, 'A campanha some para todos e não volta. As fichas continuam na conta de cada jogador.', 'Apagar campanha',
+          async () => { await banco.apagarCampanha(id); location.hash = '#/'; }),
+      }, 'Apagar campanha'),
+    ].filter(Boolean),
+  };
+}

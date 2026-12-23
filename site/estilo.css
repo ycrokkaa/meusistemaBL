@@ -1,0 +1,128 @@
+@font-face {
+  font-family: Saira;
+  src: url(fontes/saira.woff2) format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: swap;
+}
+
+:root {
+  --campo: #1a3bd1;
+  --campo-fundo: #1530ad;
+  --cal: #fff;
+  --linha: #b9c6f2;
+  --tinta: #0b1650;
+  --tinta-leve: #46518a;
+  --papel: #e4eafb;
+  --amarelo: #ffd21f;
+  --vermelho: #c4162f;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 400 1rem/1.5 Saira, system-ui, sans-serif;
+}
+h1, h2 { margin: 0; line-height: 1.05; font-weight: 800; font-stretch: 65%; text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font-size: 2.5rem; }
+h2 { font-size: 1.625rem; }
+p { margin: 0; max-width: 65ch; }
+ul { margin: 0; padding: 0; list-style: none; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; box-shadow: 0 0 0 2px var(--amarelo); }
+main:focus { outline: none; }
+
+/* topo */
+#topo {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .75rem max(1rem, (100% - 60rem) / 2);
+  background: var(--campo); color: var(--cal);
+}
+#topo .marca { font-size: 1.375rem; font-weight: 800; font-stretch: 65%; text-decoration: none; }
+#topo nav { display: flex; align-items: center; gap: 1rem; }
+#topo .discreto { color: inherit; }
+
+/* páginas */
+#tela { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; display: grid; gap: 1.25rem; }
+#tela:has(.entrada) { max-width: none; padding: 0; }
+.folha { background: var(--cal); padding: 1.5rem; display: grid; gap: 1rem; border-radius: 4px; }
+.estreita { max-width: 28rem; }
+.cabeca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+.acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.vazio, .ajuda, small { color: var(--tinta-leve); }
+.ajuda, small { font-size: .875rem; }
+.descricao { white-space: pre-wrap; overflow-wrap: anywhere; }
+.papel { color: var(--tinta-leve); }
+.papel.mestre { justify-self: start; padding: 0 .5rem; background: var(--amarelo); color: var(--tinta); font-weight: 600; }
+
+/* controles */
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+  min-height: 2.75rem; padding: .5rem 1rem;
+  background: var(--cal); border: 2px solid var(--campo); border-radius: 4px;
+  color: var(--campo); font-weight: 600; cursor: pointer;
+}
+button:hover { background: var(--papel); }
+button:disabled { opacity: .55; cursor: progress; }
+button.principal { background: var(--campo); color: var(--cal); }
+button.principal:hover { background: var(--campo-fundo); }
+button.perigo { border-color: var(--vermelho); color: var(--vermelho); }
+button.discreto { border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 3px; padding-inline: .25rem; }
+.solto { justify-self: start; }
+.campo { display: grid; gap: .25rem; align-content: start; }
+.campo label { display: grid; gap: .25rem; font-weight: 600; }
+input, select, textarea {
+  width: 100%; min-height: 2.75rem; padding: .5rem .75rem;
+  background: var(--cal); border: 2px solid var(--tinta-leve); border-radius: 4px; font-weight: 400;
+}
+textarea { resize: vertical; }
+form { display: grid; gap: 1rem; }
+.erro { color: var(--vermelho); font-weight: 600; }
+.erro:empty { display: none; }
+.codigo { font-size: 1.75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+
+/* listas */
+.linhas > li { border-top: 2px solid var(--papel); }
+.linhas > li > * { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; min-height: 3.5rem; padding: .5rem; text-decoration: none; overflow-wrap: anywhere; }
+.linhas > li > a:hover, .jogador:hover { background: var(--papel); }
+.linhas b { font-size: 1.125rem; font-weight: 600; }
+.elenco { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .5rem; }
+.jogador { display: flex; align-items: center; gap: .75rem; padding: .5rem; text-decoration: none; border-radius: 4px; }
+.jogador span { display: grid; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.jogador b { font-size: 1.125rem; font-weight: 600; }
+.camisa { flex: none; width: 4.5rem; }
+.camisa path { fill: var(--campo); }
+.camisa text { fill: var(--cal); font-size: 17px; font-weight: 800; font-stretch: 70%; }
+.convite { background: var(--campo); color: var(--cal); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.convite button { border-color: var(--cal); background: none; color: var(--cal); }
+.convite button:hover { background: var(--campo-fundo); }
+.convite button.principal { background: var(--cal); color: var(--campo); }
+.convite .codigo { font-size: 2.25rem; }
+
+/* ficha */
+.identidade { display: grid; grid-template-columns: 6rem 2fr 1.5fr; gap: 1rem; }
+.estado { color: var(--tinta-leve); }
+
+/* entrar: o formulário fica no lado do meio-campo, de frente para o gol */
+.entrada { position: relative; min-height: 100dvh; display: grid; align-items: center; padding: 1.5rem max(1.5rem, 9vw); background: var(--campo); overflow: hidden; }
+.gramado { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gramado path { fill: none; stroke: var(--cal); stroke-width: 3; opacity: .55; }
+.gramado circle { fill: var(--cal); }
+.entrada-form { position: relative; width: min(23rem, 100%); padding: 1.75rem; display: grid; gap: 1.25rem; background: var(--cal); border-radius: 4px; }
+.entrada-form h1 { font-size: 3rem; }
+
+dialog { width: min(28rem, calc(100% - 2rem)); padding: 1.5rem; border: 0; border-radius: 4px; color: inherit; }
+dialog[open] { display: grid; gap: 1rem; }
+dialog::backdrop { background: rgb(11 22 80 / .6); }
+#aviso { position: fixed; inset: auto 1rem 1rem; margin: auto; width: fit-content; max-width: calc(100% - 2rem); padding: .75rem 1.25rem; background: var(--tinta); color: var(--cal); border-radius: 4px; visibility: hidden; }
+#aviso.visivel { visibility: visible; }
+
+@media (max-width: 40rem) {
+  h1 { font-size: 2rem; }
+  .identidade { grid-template-columns: 6rem 1fr; }
+  .identidade > :nth-child(3) { grid-column: 1 / -1; }
+}

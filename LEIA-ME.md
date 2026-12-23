@@ -1,0 +1,47 @@
+# Fichas Blue Lock
+
+Site de fichas e campanhas do RPG, só para o grupo. HTML, CSS e JavaScript puros: o Netlify serve a pasta `site/`, sem build. Os dados ficam no Supabase.
+
+## Quem vê o quê
+
+- Quem cria a campanha é o **mestre** dela. A mesma pessoa pode mestrar uma e jogar outra.
+- Os jogadores entram com o link ou o código de convite. O mestre pode trocar o código e tirar alguém.
+- Cada pessoa vê e edita as próprias fichas. O mestre vê e edita as fichas que estão na campanha dele, mas não apaga.
+- Um jogador não vê a ficha de outro, porque os dois podem ser adversários.
+
+Quem garante isso é o banco (as regras estão em `supabase/migrations/`), não a tela.
+
+## Colocar no ar (uma vez)
+
+1. Crie um projeto novo no Supabase, separado do site antigo.
+2. **SQL Editor**: cole o arquivo de `supabase/migrations/` inteiro e clique em **Run**.
+3. **Authentication → Sign In / Providers → Email**: desligue **Confirm email**. Sem isso ninguém consegue criar conta, porque o login é só usuário e senha.
+4. Copie o endereço do projeto e a chave **publishable** para `site/config.js`. A chave secreta nunca entra no repositório, que é público.
+5. No Netlify, importe este repositório. O `netlify.toml` já diz o que publicar.
+
+## Alguém esqueceu a senha
+
+Não há recuperação por e-mail. No **SQL Editor** do Supabase, troque os dois valores e rode. Depois a pessoa muda a senha clicando no próprio nome, no topo do site.
+
+```sql
+update auth.users
+   set encrypted_password = extensions.crypt('senha-provisoria', extensions.gen_salt('bf'))
+ where email = 'usuario@meusistemabl.netlify.app';
+```
+
+O final `@meusistemabl.netlify.app` é fixo no código e não depende do endereço real do site.
+
+## Projeto pausado
+
+No plano grátis, o Supabase pausa o projeto depois de cerca de 7 dias com pouco uso. Para voltar, abra o painel do Supabase e clique em **Resume project**. Os dados continuam lá.
+
+## Testes
+
+Precisa de Docker e Node. Tudo roda num Supabase local, nunca no de verdade.
+
+```sh
+npm install
+npx playwright install chromium
+npm run banco
+npm test
+```

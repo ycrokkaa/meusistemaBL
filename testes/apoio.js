@@ -1,0 +1,20 @@
+// Fala com o Supabase local (npx supabase start). Nunca aponte para o banco de verdade.
+import { createClient } from '@supabase/supabase-js';
+import { execFileSync } from 'node:child_process';
+
+const env = JSON.parse(execFileSync('npx', ['supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+export const URL_LOCAL = env.API_URL;
+export const CHAVE_LOCAL = env.PUBLISHABLE_KEY;
+export const DOMINIO = 'meusistemabl.netlify.app';
+
+let n = 0;
+export const nomeNovo = (base) => `${base}_${Date.now().toString(36).slice(-6)}${n++}`;
+export const cliente = () => createClient(URL_LOCAL, CHAVE_LOCAL, { auth: { persistSession: false } });
+
+export async function contaNova(base) {
+  const sb = cliente();
+  const usuario = nomeNovo(base);
+  const { data, error } = await sb.auth.signUp({ email: `${usuario}@${DOMINIO}`, password: 'senha123' });
+  if (error) throw error;
+  return { sb, usuario, id: data.user.id };
+}

@@ -1,0 +1,90 @@
+// Toda conversa com o Supabase passa por aqui.
+const { supabaseUrl, supabaseChave } = window.CONFIG;
+export const configurado = Boolean(supabaseUrl && supabaseChave);
+const sb = configurado ? window.supabase.createClient(supabaseUrl, supabaseChave) : null;
+
+// O Supabase exige um e-mail por conta. O site monta um a partir do usuário; nada é enviado para ele.
+// Não mude o domínio depois que houver contas: elas deixariam de entrar.
+const DOMINIO = 'meusistemabl.netlify.app';
+const CAMPANHA = 'id,nome,descricao,mestre_id,criada_em,mestre:perfis!mestre_id(usuario)';
+const FICHA = '*,dono:perfis!dono_id(usuario),campanha:campanhas(id,nome,mestre_id)';
+
+const MENSAGENS = [
+  [/invalid login credentials/i, 'Usuário ou senha não conferem.'],
+  [/already registered|user_already_exists|saving new user/i, 'Esse usuário já existe. Escolha outro ou entre com ele.'],
+  [/should be different|same_password/i, 'A senha nova precisa ser diferente da atual.'],
+  [/password/i, 'A senha precisa ter pelo menos 6 caracteres.'],
+  [/rate limit|too many/i, 'Muitas tentativas seguidas. Espere um pouco e tente de novo.'],
+  [/not confirmed/i, 'O Supabase está pedindo confirmação de e-mail. O dono do site precisa desligar "Confirm email".'],
+  [/fetch|network|load failed/i, 'Não consegui falar com o banco. Confira a internet. Se o site ficou dias parado, o projeto no Supabase pode estar pausado.'],
+  [/dono_fora_da_campanha/, 'O dono da ficha não participa dessa campanha.'],
+];
+function conferir({ data, error }) {
+  if (!error) return data;
+  console.error(error);
+  const bruto = `${error.code ?? ''} ${error.message ?? ''}`;
+  throw new Error(MENSAGENS.find(([re]) => re.test(bruto))?.[1] ?? `Algo deu errado: ${error.message}`);
+}
+
+/* ---------- conta ---------- */
+let eu = null;
+export const quemSou = () => eu;
+const guardar = (sessao) => {
+  eu = sessao ? { id: sessao.user.id, usuario: sessao.user.email.split('@')[0] } : null;
+};
+
+export async function iniciarSessao(aoMudar) {
+  guardar((await sb.auth.getSession()).data.session);
+  sb.auth.onAuthStateChange((_evento, sessao) => {
+    const antes = eu?.id;
+    guardar(sessao);
+    if (antes !== eu?.id) aoMudar();
+  });
+}
+
+function credenciais(usuario, password) {
+  const nome = usuario.trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,20}$/.test(nome)) throw new Error('O usuário tem de 3 a 20 caracteres: letras sem acento, números e _.');
+  return { email: `${nome}@${DOMINIO}`, password };
+}
+export const entrar = async (usuario, senha) => conferir(await sb.auth.signInWithPassword(credenciais(usuario, senha)));
+export async function criarConta(usuario, senha) {
+  const { session } = conferir(await sb.auth.signUp(credenciais(usuario, senha)));
+  if (!session) throw new Error('A conta foi criada, mas o Supabase está pedindo confirmação de e-mail. O dono do site precisa desligar "Confirm email".');
+}
+export async function trocarSenha(atual, nova) {
+  await entrar(eu.usuario, atual);
+  conferir(await sb.auth.updateUser({ password: nova, current_password: atual }));
+}
+export const sair = () => sb.auth.signOut({ scope: 'local' });
+
+/* ---------- campanhas ---------- */
+export const listarCampanhas = async () => conferir(await sb.from('campanhas').select(CAMPANHA).order('criada_em'));
+export const lerCampanha = async (id) => conferir(await sb.from('campanhas').select(CAMPANHA).eq('id', id).maybeSingle());
+export const criarCampanha = async (nome) => conferir(await sb.from('campanhas').insert({ nome }).select('id').single()).id;
+export const editarCampanha = async (id, dados) => conferir(await sb.from('campanhas').update(dados).eq('id', id));
+export const apagarCampanha = async (id) => conferir(await sb.from('campanhas').delete().eq('id', id));
+export const lerCodigo = async (cid) => conferir(await sb.rpc('codigo_da_campanha', { cid }));
+export const trocarCodigo = async (cid) => conferir(await sb.rpc('trocar_codigo', { cid }));
+export async function entrarNaCampanha(cod) {
+  const id = conferir(await sb.rpc('entrar_na_campanha', { cod }));
+  if (!id) throw new Error('Nenhuma campanha usa esse código. Peça o atual ao mestre.');
+  return id;
+}
+export const listarParticipantes = async (id) =>
+  conferir(await sb.from('participantes').select('jogador_id,jogador:perfis(usuario)').eq('campanha_id', id).order('entrou_em'));
+export const tirarParticipante = async (id, jogador) =>
+  conferir(await sb.from('participantes').delete().eq('campanha_id', id).eq('jogador_id', jogador));
+
+/* ---------- fichas ---------- */
+export const minhasFichas = async () => conferir(await sb.from('fichas').select(FICHA).eq('dono_id', eu.id).order('criada_em'));
+export const fichasDaCampanha = async (id) => conferir(await sb.from('fichas').select(FICHA).eq('campanha_id', id).order('criada_em'));
+export const lerFicha = async (id) => conferir(await sb.from('fichas').select(FICHA).eq('id', id).maybeSingle());
+export const criarFicha = async (dados) => conferir(await sb.from('fichas').insert(dados).select('id').single()).id;
+export const apagarFicha = async (id) => conferir(await sb.from('fichas').delete().eq('id', id));
+
+// Só grava se ninguém mexeu na ficha desde a versão que está na tela. Devolve a versão nova, ou nulo se alguém mexeu.
+export async function salvarFicha(id, versao, dados) {
+  const linhas = conferir(await sb.from('fichas').update(dados).eq('id', id).eq('atualizada_em', versao).select('atualizada_em'));
+  return linhas[0]?.atualizada_em ?? null;
+}
