@@ -216,6 +216,8 @@ meter::-moz-meter-bar { background: var(--peca); }
 .recuperar b { font-size: 1.25rem; line-height: 1; font-weight: 800; }
 .recuperar button:hover { background: var(--campo-fundo); }
 .folego-inicial { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .875rem; }
+.folego-inicial .rolar { display: flex; flex-wrap: wrap; gap: .5rem; }
+.folego-inicial .rolar[hidden] { display: none; }
 .folego-inicial button { background: none; border-color: currentColor; color: inherit; }
 .folego-inicial button:hover { background: var(--campo-fundo); }
 .folego-inicial:not(:has(p:not(:empty))) { display: none; }
