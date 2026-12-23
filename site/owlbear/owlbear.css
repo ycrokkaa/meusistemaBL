@@ -14,11 +14,22 @@ h1 { font-size: 1.5rem; }
 .lista button { width: 100%; text-align: left; }
 .lista button[aria-pressed="true"] { background: var(--campo); color: var(--sobre-campo); }
 .lista small { display: block; color: inherit; }
-/* Cola: 256 px de largura, fixa pelo Owlbear. Duas colunas para caber sem rolar. */
-.cola #tela { display: block; columns: 2; column-gap: .75rem; padding: .5rem; font-size: .8125rem; line-height: 1.3; }
+/* Cola: 256 px de largura, fixa pelo Owlbear. As perícias cabem sem rolar; as habilidades rolam. */
+.cola #tela { display: block; padding: .5rem; font-size: .8125rem; line-height: 1.3; }
+.cola p { margin: 0; }
+.cola .trocar { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin-bottom: .5rem; }
+.cola .trocar button { min-height: 1.75rem; padding: 0 .25rem; font-size: .875rem; }
+.cola .trocar button[aria-pressed="true"] { background: var(--campo); color: var(--sobre-campo); }
+.cola .pericias { columns: 2; column-gap: .75rem; }
 .cola section { break-inside: avoid; margin-bottom: .5rem; }
-.cola h2, .cola dl > div { display: flex; justify-content: space-between; gap: .25rem; }
+.cola h2, .cola dl > div, .cola summary { display: flex; justify-content: space-between; gap: .25rem; }
 .cola h2 { font-size: .875rem; border-bottom: 1px solid currentColor; }
 .cola dl { margin: 0; }
 .cola dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
-.cola #tela > p { column-span: all; margin: 0; }
+.cola details { margin: 0; padding: 0; border-bottom: 1px solid var(--tinta-leve); }
+.cola summary { min-height: 0; margin: 0; padding: .5rem 0; font-weight: 700; cursor: pointer; }
+.cola summary b { flex: none; }
+.cola summary::before { content: '▸'; flex: none; }
+.cola summary span { flex: 1; }
+.cola details[open] summary::before { content: '▾'; }
+.cola details p { padding-bottom: .5rem; white-space: pre-line; overflow-wrap: anywhere; }

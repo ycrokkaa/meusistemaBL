@@ -30,6 +30,16 @@ test('a cola tem os dados do atributo, o bônus da perícia e só as perícias d
   assert.ok(!presenca.pericias.some((p) => p.nome === 'Predar'));
 });
 
+test('a cola das habilidades traz o texto atual da classe, respeita o editado à mão e termina na passiva', () => {
+  const classes = [{ slug: 'x', passiva: 'nova', habilidades: [{ nome: 'Finta', custo: '9/11', efeito: 'atual' }] }];
+  const habilidades = [{ nome: 'Finta', custo: '5', efeito: 'velho', daClasse: true, tipo: 'classe' }, { nome: 'Minha', custo: '3', efeito: 'à mão' }];
+  const ficha = { dados: { classeSlug: 'x', habilidades, passiva: 'velha', pontosDaClasse: { atributos: {}, pericias: {}, passiva: 'velha' } } };
+  assert.deepEqual(r.colaDasHabilidades(ficha, classes), [
+    { nome: 'Finta', custo: '9/11', efeito: 'atual' }, { nome: 'Minha', custo: '3', efeito: 'à mão' }, { nome: 'Passiva', custo: '', efeito: 'nova' },
+  ]);
+  assert.deepEqual(r.colaDasHabilidades({ dados: {} }, classes), []);
+});
+
 test('o mestre atende os pedidos de furtivo e respeita o menu do Owlbear', () => {
   const com = (furtivo, visible) => r.atenderFurtivo(token({ visible, metadata: { [r.FURTIVO]: furtivo } }));
   assert.deepEqual(com('entrar', true), { visible: false, furtivo: 'sim' });
@@ -306,6 +316,23 @@ test('clicar no token mostra a cola das perícias, só para a dona e o mestre', 
     assert.deepEqual(await cola.locator('html').evaluate((el) => [el.scrollHeight <= innerHeight, el.scrollWidth <= innerWidth]), [true, true]);
   }
   await foto(ana, 'owlbear-cola');
+  // Aba Habilidades: nome e custo na lista, efeito ao clicar.
+  const habilidades = [{ nome: 'Análise sistemática', custo: '8', efeito: 'Lê o rival.\n+4 em Visão de Jogo', tipo: 'classe' }, { nome: 'Não Era para Você', custo: '9/11/13/15', efeito: 'Outro efeito', tipo: 'classe' }];
+  ok(await ana.conta.sb.from('fichas').update({ dados: { ...dados, habilidades, passiva: 'Reage com Visão de Jogo.' } }).eq('id', ficha.id));
+  let cola = await abrirCola(ana, 't1');
+  await cola.getByRole('button', { name: 'Habilidades' }).click();
+  assert.deepEqual(await cola.locator('summary').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' '))), ['Análise sistemática −8', 'Não Era para Você −9/11/13/15', 'Passiva']);
+  assert.equal(await cola.getByText('Lê o rival').isVisible(), false);
+  await cola.getByText('Análise sistemática').click();
+  await cola.getByText('Lê o rival').waitFor();
+  assert.equal(await cola.locator('html').evaluate((el) => el.scrollWidth <= innerWidth), true);
+  await foto(ana, 'owlbear-cola-habilidades');
+  // O próximo clique lembra a aba.
+  await ana.page.evaluate(() => window.mesa.clicar('t1'));
+  cola = ana.page.frameLocator('iframe.cola');
+  await cola.getByText('Passiva').waitFor();
+  await cola.getByRole('button', { name: 'Perícias' }).click();
+  await cola.getByText('Visão de Jogo', { exact: true }).waitFor();
   assert.equal(await bia.page.evaluate(() => window.mesa.clicar('t1')), false); // Owner Only ligado: nem aparece
 });
 
