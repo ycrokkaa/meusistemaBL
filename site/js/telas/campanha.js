@@ -1,7 +1,8 @@
 import { h, campo, avisar, confirmar, dialogoFormulario } from '../dom.js';
 import * as banco from '../banco.js';
 import { mostrar } from '../app.js';
-import { cartaoFicha, botaoCriarFicha } from './pecas.js';
+import { abas } from './abas.js';
+import { cartaoFicha, heroi, botaoCriarFicha } from './pecas.js';
 
 const linkDe = (codigo) => `${location.origin}${location.pathname}#/convite/${codigo}`;
 
@@ -32,7 +33,7 @@ function editar(c) {
   campo('Descrição', h('textarea', { name: 'descricao', rows: 5, maxLength: 2000, value: c.descricao }), 'Todos na campanha leem.'));
 }
 
-export async function telaCampanha(id) {
+export async function telaCampanha(id, aba) {
   const eu = banco.quemSou();
   const c = await banco.lerCampanha(id);
   if (!c) throw new Error('Esta campanha não existe mais ou você não participa dela.');
@@ -45,38 +46,55 @@ export async function telaCampanha(id) {
     'As fichas dessa pessoa saem junto, mas continuam na conta dela. Para ela não voltar com o mesmo código, troque o código depois.', 'Tirar da campanha',
     async () => { await banco.tirarParticipante(id, p.jogador_id); mostrar(); });
 
+  const elenco = () => [
+    h('section', { className: 'folha' },
+      h('div', { className: 'cabeca' }, h('h2', {}, mestre ? 'Fichas da campanha' : 'Minhas fichas nesta campanha'), botaoCriarFicha(id)),
+      fichas.length
+        ? h('ul', { className: 'elenco' }, fichas.map((f) => cartaoFicha(f, f.dono_id === eu.id ? 'Sua ficha' : f.dono.usuario)))
+        : h('p', { className: 'vazio' }, mestre ? 'As fichas aparecem aqui quando os jogadores colocarem uma na campanha.' : 'Crie uma ficha aqui, ou abra uma que você já tem e escolha esta campanha.')),
+    mestre && convite(id, codigo),
+    h('section', { className: 'folha' },
+      h('h2', {}, 'Jogadores'),
+      participantes.length
+        ? h('ul', { className: 'linhas' }, participantes.map((p) => h('li', {}, h('div', {},
+          h('b', {}, p.jogador.usuario),
+          mestre && h('button', { type: 'button', className: 'discreto', 'aria-label': `Tirar ${p.jogador.usuario} da campanha`, onclick: () => tirar(p) }, 'Tirar')))))
+        : h('p', { className: 'vazio' }, 'Ninguém entrou ainda. Mande o link de convite para o grupo.')),
+  ].filter(Boolean);
+
+  const ajustes = () => h('section', { className: 'folha' },
+    h('h2', {}, 'Ajustes'),
+    mestre
+      ? h('div', { className: 'acoes' },
+        h('button', { type: 'button', onclick: () => editar(c) }, 'Editar campanha'),
+        h('button', {
+          type: 'button', className: 'perigo',
+          onclick: () => confirmar(`Apagar ${c.nome}?`, 'A campanha some para todos e não volta. As fichas continuam na conta de cada jogador.', 'Apagar campanha',
+            async () => { await banco.apagarCampanha(id); location.hash = '#/'; }),
+        }, 'Apagar campanha'))
+      : h('button', {
+        type: 'button', className: 'perigo solto',
+        onclick: () => confirmar('Sair da campanha?', 'Suas fichas continuam na sua conta. Para voltar, você precisa do código.', 'Sair da campanha',
+          async () => { await banco.tirarParticipante(id, eu.id); location.hash = '#/'; }),
+      }, 'Sair da campanha'));
+
+  const { barra, paineis } = abas({
+    rota: `#/campanha/${id}`, atual: aba, rotulo: 'Partes da campanha',
+    itens: [
+      { id: 'elenco', nome: 'Elenco', conteudo: elenco },
+      // Partidas, Tabelas e Escudo (só do mestre) entram aqui.
+      { id: 'ajustes', nome: 'Ajustes', conteudo: ajustes },
+    ],
+  });
+
   return {
     titulo: c.nome,
     conteudo: [
-      h('section', { className: 'folha' },
-        h('div', { className: 'cabeca' }, h('h1', {}, c.nome),
-          mestre
-            ? h('button', { type: 'button', onclick: () => editar(c) }, 'Editar campanha')
-            : h('button', {
-              type: 'button',
-              onclick: () => confirmar('Sair da campanha?', 'Suas fichas continuam na sua conta. Para voltar, você precisa do código.', 'Sair da campanha',
-                async () => { await banco.tirarParticipante(id, eu.id); location.hash = '#/'; }),
-            }, 'Sair da campanha')),
+      heroi({ titulo: c.nome },
         h('p', { className: mestre ? 'papel mestre' : 'papel' }, mestre ? 'Você é o mestre' : `Mestre: ${c.mestre.usuario}`),
         c.descricao && h('p', { className: 'descricao' }, c.descricao)),
-      mestre && convite(id, codigo),
-      h('section', { className: 'folha' },
-        h('div', { className: 'cabeca' }, h('h2', {}, mestre ? 'Fichas da campanha' : 'Minhas fichas nesta campanha'), botaoCriarFicha(id)),
-        fichas.length
-          ? h('ul', { className: 'elenco' }, fichas.map((f) => cartaoFicha(f, [f.dono_id === eu.id ? 'Sua ficha' : f.dono.usuario, f.dados.classe, f.dados.folego && `Fôlego ${f.dados.folego.atual} de ${f.dados.folego.max}`].filter(Boolean).join(', '))))
-          : h('p', { className: 'vazio' }, mestre ? 'As fichas aparecem aqui quando os jogadores colocarem uma na campanha.' : 'Crie uma ficha aqui, ou abra uma que você já tem e escolha esta campanha.')),
-      h('section', { className: 'folha' },
-        h('h2', {}, 'Jogadores'),
-        participantes.length
-          ? h('ul', { className: 'linhas' }, participantes.map((p) => h('li', {}, h('div', {},
-            h('b', {}, p.jogador.usuario),
-            mestre && h('button', { type: 'button', className: 'discreto', 'aria-label': `Tirar ${p.jogador.usuario} da campanha`, onclick: () => tirar(p) }, 'Tirar')))))
-          : h('p', { className: 'vazio' }, 'Ninguém entrou ainda. Mande o link de convite para o grupo.')),
-      mestre && h('button', {
-        type: 'button', className: 'perigo solto',
-        onclick: () => confirmar(`Apagar ${c.nome}?`, 'A campanha some para todos e não volta. As fichas continuam na conta de cada jogador.', 'Apagar campanha',
-          async () => { await banco.apagarCampanha(id); location.hash = '#/'; }),
-      }, 'Apagar campanha'),
-    ].filter(Boolean),
+      h('div', { className: 'fixa' }, barra),
+      ...paineis,
+    ],
   };
 }

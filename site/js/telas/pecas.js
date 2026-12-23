@@ -1,6 +1,12 @@
 import { h, camisa, campo, dialogoFormulario } from '../dom.js';
 import { criarFicha } from '../banco.js';
 
+// Faixa do alto de uma tela: título grande sobre a estampa do tema. imagem é opcional e some atrás do texto.
+export function heroi({ titulo, className = '' }, ...conteudo) {
+  return h('section', { className: `heroi ${className}` },
+    h('div', { className: 'heroi-texto' }, h('h1', {}, titulo), conteudo));
+}
+
 export function cartaoFicha(f, detalhe) {
   return h('li', {}, h('a', { href: `#/ficha/${f.id}`, className: 'jogador' },
     camisa(f.numero), h('span', {}, h('b', {}, f.nome), h('small', {}, detalhe))));
