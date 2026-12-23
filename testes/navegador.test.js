@@ -11,6 +11,7 @@ const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 
 let servidor, base, navegador;
 const erros = [];
 let FOTO;
+const MEIO_DO_TOKEN = 256;
 
 before(async () => {
   const csp = (await readFile('netlify.toml', 'utf8')).match(/Content-Security-Policy = "(.+)"/)[1].replace("connect-src 'self'", `connect-src 'self' ${URL_LOCAL}`);
@@ -202,12 +203,61 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await aba(j, 'Jogador');
   await j.getByLabel('Perna boa').selectOption('PD');
   assert.ok(Number(await j.locator('.carta .geral b').textContent()) > antes);
-  await j.getByLabel('Escolher foto').setInputFiles({ name: 'nota.txt', mimeType: 'image/png', buffer: Buffer.from('não é imagem') });
+  await j.getByLabel('Foto do personagem', { exact: true }).setInputFiles({ name: 'nota.txt', mimeType: 'image/png', buffer: Buffer.from('não é imagem') });
   await j.getByText('Não consegui abrir essa imagem.').waitFor();
-  await j.getByLabel('Escolher foto').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: FOTO });
+  await j.getByLabel('Foto do personagem', { exact: true }).setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: FOTO });
   await j.locator('.retrato img').waitFor();
   await j.getByText('Salvo', { exact: true }).waitFor();
   await foto(j, '4b-ficha-cheia-celular');
+
+  // Carta e token usam a foto do personagem ou uma própria.
+  const [fotoDoPersonagem, fotoDaCarta] = [await j.locator('.heroi-arte img').getAttribute('src'), () => j.locator('.retrato img').getAttribute('src')];
+  assert.equal(await fotoDaCarta(), fotoDoPersonagem);
+  const OUTRA = await j.locator('.tema, body').first().screenshot();
+  const escolher = async (acao) => { const espera = j.waitForEvent('filechooser'); await acao(); await (await espera).setFiles({ name: 'outra.png', mimeType: 'image/png', buffer: OUTRA }); };
+  const grupo = (name) => j.getByRole('group', { name, exact: true });
+  await escolher(() => grupo('Foto da carta').getByLabel('Outra foto').check({ force: true, noWaitAfter: true }).catch(() => {}));
+  await j.waitForFunction((src) => document.querySelector('.retrato img').getAttribute('src') !== src, fotoDoPersonagem);
+  assert.equal(await j.locator('.heroi-arte img').getAttribute('src'), fotoDoPersonagem);
+
+  await aba(j, 'Token');
+  const token = j.locator('canvas.token');
+  const pixel = (x, y) => token.evaluate((c, [a, b]) => [...c.getContext('2d').getImageData(a, b, 1, 1).data], [x, y]);
+  const desenho = () => token.evaluate((c) => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => r(c.toDataURL()))); }));
+  assert.equal((await pixel(3, 3))[3], 0, 'o canto do token é transparente');
+  const comFotoDoPersonagem = await desenho();
+  await foto(j, '4j-token-celular');
+  await escolher(() => grupo('Foto do token').getByLabel('Outra foto').check({ force: true, noWaitAfter: true }).catch(() => {}));
+  await grupo('Foto do token').getByText('Trocar a foto do token').waitFor();
+  await j.waitForTimeout(300);
+  assert.ok(await desenho() !== comFotoDoPersonagem, 'o token troca de foto');
+  await grupo('Borda').getByLabel('Hexágono').check();
+  await grupo('Cor da borda').getByLabel('Vermelho').check();
+  const semZoom = await desenho();
+  await j.getByLabel('Zoom').fill('2');
+  const comZoom = await desenho();
+  assert.ok(comZoom !== semZoom, 'o zoom muda o desenho');
+  await token.scrollIntoViewIfNeeded();
+  const caixa = await token.boundingBox();
+  await j.mouse.move(caixa.x + 140, caixa.y + 140);
+  await j.mouse.down();
+  await j.mouse.move(caixa.x + 180, caixa.y + 110, { steps: 4 });
+  await j.mouse.up();
+  const final = await desenho();
+  assert.ok(final !== comZoom, 'arrastar move a foto');
+  const [r, , b] = await pixel(MEIO_DO_TOKEN, 28);
+  assert.ok(r > b + 60, 'a borda fica da cor escolhida');
+  const baixado = j.waitForEvent('download');
+  await botao(j, 'Baixar token').click();
+  assert.equal((await baixado).suggestedFilename(), 'token-bIsagib.png');
+  await j.waitForTimeout(800); // "Salvo" continua na tela até a gravação começar
+  await j.getByText('Salvo', { exact: true }).waitFor();
+  await j.reload();
+  await grupo('Borda').waitFor();
+  assert.ok(await grupo('Borda').getByLabel('Hexágono').isChecked());
+  assert.ok(await grupo('Foto do token').getByLabel('Outra foto').isChecked());
+  await j.waitForTimeout(500);
+  assert.ok(await desenho() === final, 'o token volta igual depois de recarregar');
 
   // Sair da tela logo depois de digitar não perde o texto.
   await aba(j, 'Anotações');
@@ -221,13 +271,13 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   assert.equal(await j.getByLabel('Texto livre').inputValue(), 'Texto digitado e saiu.');
 
   // A aba fica no endereço, anda com as setas e volta depois de recarregar.
-  await aba(j, 'Habilidades');
+  await aba(j, 'Token');
   await j.keyboard.press('ArrowRight');
   assert.match(j.url(), /\/anotacoes$/);
   await j.reload();
   await j.getByLabel('Texto livre').waitFor();
   assert.equal(await j.getByRole('tab', { selected: true }).textContent(), 'Anotações');
-  for (const t of ['Jogador', 'Atributos', 'Habilidades', 'Anotações']) {
+  for (const t of ['Jogador', 'Atributos', 'Habilidades', 'Token', 'Anotações']) {
     await aba(j, t);
     const sobra = await j.evaluate(() => (document.documentElement.scrollWidth <= innerWidth ? [] : [...document.querySelectorAll('#tela *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => `${e.tagName}.${e.className}`).slice(0, 5)));
     assert.deepEqual(sobra, [], `${t} não pode rolar para o lado no celular`);
@@ -243,6 +293,8 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   assert.equal(await m.getByLabel('Fôlego atual').inputValue(), '14');
   assert.equal(await m.locator('.classe-atual b').textContent(), 'Playmaker');
   await foto(m, '7-ficha-mestre');
+  await aba(m, 'Token');
+  await foto(m, '7e-token');
   await aba(m, 'Atributos');
   await foto(m, '7c-atributos');
   await aba(m, 'Habilidades');

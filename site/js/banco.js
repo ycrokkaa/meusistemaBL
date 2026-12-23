@@ -81,7 +81,7 @@ export const tirarParticipante = async (id, jogador) =>
 /* ---------- fichas ---------- */
 export const minhasFichas = async () => conferir(await sb.from('fichas').select(FICHA).eq('dono_id', eu.id).order('criada_em').order('numero'));
 export const fichasDaCampanha = async (id) => conferir(await sb.from('fichas').select(FICHA).eq('campanha_id', id).order('criada_em').order('numero'));
-export const lerFicha = async (id) => conferir(await sb.from('fichas').select(`${FICHA},foto`).eq('id', id).maybeSingle());
+export const lerFicha = async (id) => conferir(await sb.from('fichas').select(`${FICHA},foto,foto_carta,foto_token`).eq('id', id).maybeSingle());
 export const lerFotos = async (ids) => (ids.length
   ? conferir(await sb.from('fichas').select('id,foto').in('id', ids).not('foto', 'is', null)) : []);
 export const criarFicha = async (dados) => conferir(await sb.from('fichas').insert(dados).select('id').single()).id;

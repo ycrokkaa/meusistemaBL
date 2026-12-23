@@ -1,20 +1,7 @@
 // Carta do jogador e gráfico das seis áreas, calculados pela ficha.
 import { h, svg, semMovimento, trocarTexto } from '../dom.js';
+import { arquivoDeFoto, origemDaFoto } from './fotos.js';
 import { AREAS, NOTA_POR_PONTO, PERICIAS, notas, letra, imagemDaClasse } from '../regras.js';
-
-const LADO_MAXIMO = 480; // px: basta para a carta e deixa a foto leve
-
-async function reduzir(arquivo) {
-  let imagem;
-  try { imagem = await createImageBitmap(arquivo); } catch { throw new Error('Não consegui abrir essa imagem. Use uma foto em JPG, PNG ou WebP.'); }
-  const escala = Math.min(1, LADO_MAXIMO / Math.max(imagem.width, imagem.height));
-  const tela = h('canvas', { width: Math.max(1, Math.round(imagem.width * escala)), height: Math.max(1, Math.round(imagem.height * escala)) });
-  const ctx = tela.getContext('2d');
-  ctx.fillStyle = '#f4f4f0'; // fundo da carta, para PNG transparente
-  ctx.fillRect(0, 0, tela.width, tela.height);
-  ctx.drawImage(imagem, 0, 0, tela.width, tela.height);
-  return tela.toDataURL('image/jpeg', 0.82);
-}
 
 const CENTRO = 200;
 const RAIO = 115;
@@ -70,7 +57,7 @@ function grafico() {
   };
 }
 
-export function cartaDoJogador({ foto, lerNome, dados, mudarFoto }) {
+export function cartaDoJogador({ foto, fotoDaCarta, lerNome, dados, mudarFoto, mudarFotoDaCarta }) {
   const geral = h('b', {});
   const perna = h('span', { className: 'perna' });
   const nome = h('figcaption', {});
@@ -81,7 +68,7 @@ export function cartaDoJogador({ foto, lerNome, dados, mudarFoto }) {
   const tirar = h('button', { type: 'button', className: 'discreto', onclick: () => trocarFoto(null) }, 'Remover foto');
 
   function mostrarFoto() {
-    const src = foto || imagemDaClasse(dados.classeSlug); // sem foto própria, vale a imagem da classe
+    const src = fotoDaCarta || foto || imagemDaClasse(dados.classeSlug); // sem foto nenhuma, vale a imagem da classe
     if (retrato.firstChild?.getAttribute('src') !== src) retrato.replaceChildren(...(src ? [h('img', { src, alt: '' })] : []));
     tirar.hidden = !foto;
   }
@@ -90,16 +77,7 @@ export function cartaDoJogador({ foto, lerNome, dados, mudarFoto }) {
     mostrarFoto();
     mudarFoto(nova);
   }
-  const arquivo = h('input', {
-    type: 'file', accept: 'image/*', className: 'arquivo',
-    onchange: async (e) => {
-      const [escolhido] = e.target.files;
-      e.target.value = '';
-      if (!escolhido) return;
-      erro.textContent = '';
-      try { trocarFoto(await reduzir(escolhido)); } catch (x) { erro.textContent = x.message; }
-    },
-  });
+  const arquivo = arquivoDeFoto({ erro, aoEscolher: trocarFoto });
 
   function atualizar() {
     const { areas, geral: total } = notas(dados);
@@ -121,7 +99,11 @@ export function cartaDoJogador({ foto, lerNome, dados, mudarFoto }) {
         h('div', { className: 'com-foto' },
           h('figure', { className: 'carta' }, h('div', { className: 'miolo' },
             retrato, h('div', { className: 'geral' }, geral, h('small', {}, 'OVR'), perna), nome, lista)),
-          h('div', { className: 'acoes' }, h('label', { className: 'botao' }, 'Escolher foto', arquivo), tirar), erro),
+          h('div', { className: 'acoes' }, h('label', { className: 'botao' }, 'Foto do personagem', arquivo), tirar), erro,
+          origemDaFoto({
+            legenda: 'da carta', nome: 'foto-carta', foto: fotoDaCarta,
+            mudar: (nova) => { fotoDaCarta = nova; mostrarFoto(); mudarFotoDaCarta(nova); },
+          })),
         radar.el),
       h('details', {}, h('summary', {}, 'Como cada número é calculado'),
         h('p', {}, 'Cada área usa o resultado médio dos testes destas perícias, com os dados do atributo, o bônus da perícia e o crítico. Atributo 1 com perícia 0 dá nota 40, e cada ponto a mais no resultado médio vale ' + NOTA_POR_PONTO + '. Habilidades e passiva não entram.'),
