@@ -67,6 +67,22 @@ test('mestre vê e edita a ficha do jogador, mas não apaga nem leva embora', as
   assert.ok((await mestre.sb.from('fichas').update({ campanha_id: outra.id }).eq('id', fichaAna.id)).error);
 });
 
+test('só o mestre da campanha muda o despertar', async () => {
+  const mudar = (p, id, despertar, resto = {}) => p.sb.from('fichas').update({ dados: { despertar }, ...resto }).eq('id', id).select();
+  const f = await criarFicha(ana, { nome: 'Nagi', campanha_id: camp.id, dados: { despertar: 0 } });
+  assert.match((await mudar(ana, f.id, 1)).error.message, /despertar_so_o_mestre/);
+  assert.equal(ok(await mudar(mestre, f.id, 2)).length, 1);
+  assert.equal(ok(await mudar(ana, f.id, 2)).length, 1); // salvar o resto da ficha continua valendo
+  assert.ok((await ana.sb.from('fichas').update({ dados: {} }).eq('id', f.id)).error); // nem apagar o número
+  assert.ok((await ana.sb.from('fichas').insert({ nome: 'x', dados: { despertar: 3 } })).error);
+  // Nem levando a ficha para uma campanha própria na mesma gravação.
+  const minha = ok(await ana.sb.from('campanhas').insert({ nome: 'Da Ana' }).select(CAMP).single());
+  assert.ok((await mudar(ana, f.id, 9, { campanha_id: minha.id })).error);
+  assert.equal(ok(await mestre.sb.from('fichas').select('dados').eq('id', f.id).single()).dados.despertar, 2);
+  ok(await ana.sb.from('fichas').delete().eq('id', f.id));
+  ok(await ana.sb.from('campanhas').delete().eq('id', minha.id));
+});
+
 test('ninguém muda o dono, nem cria ficha ou campanha em nome de outro', async () => {
   assert.ok((await ana.sb.from('fichas').update({ dono_id: bia.id }).eq('id', fichaAna.id)).error);
   assert.ok((await ana.sb.from('fichas').insert({ nome: 'x', dono_id: bia.id })).error);

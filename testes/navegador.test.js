@@ -153,7 +153,17 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   assert.equal(await botao(j, 'Escolher da classe').isDisabled(), true);
   // Um despertar libera mais uma escolha.
   await aba(j, 'Jogador');
-  await j.getByLabel('Despertar').fill('1');
+  assert.equal(await j.getByLabel('Despertar').isDisabled(), true);
+  await foto(j, '4g-jogador-celular');
+  await j.getByRole('link', { name: 'Fichas Blue Lock' }).click();
+  await titulo(j, 'Campanhas');
+  // Só o mestre muda o despertar.
+  await m.reload();
+  await m.getByRole('link', { name: /Isagi/ }).click();
+  await m.getByLabel('Despertar').fill('1');
+  await m.goBack();
+  await titulo(m, 'Primeira seleção');
+  await j.getByRole('link', { name: /Isagi/ }).click();
   await aba(j, 'Habilidades');
   await botao(j, 'Escolher da classe').click();
   await botao(j, 'Escolher Análise sistemática').click();
