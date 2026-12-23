@@ -11,6 +11,10 @@ Site de fichas e campanhas do RPG, só para o grupo. HTML, CSS e JavaScript puro
 
 Quem garante isso é o banco (as regras estão em `supabase/migrations/`), não a tela.
 
+## Mudar uma regra
+
+Atributos, perícias, dados, deslocamento, fôlego e habilidades gerais ficam em `site/js/regras.js`. A ficha se ajusta sozinha; as fichas já salvas não perdem nada. O deslocamento (10 + Velocidade + Corrida) ainda é uma proposta em teste.
+
 ## Colocar no ar (uma vez)
 
 1. Crie um projeto novo no Supabase, separado do site antigo.

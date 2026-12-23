@@ -126,3 +126,38 @@ dialog::backdrop { background: rgb(11 22 80 / .6); }
   .identidade { grid-template-columns: 6rem 1fr; }
   .identidade > :nth-child(3) { grid-column: 1 / -1; }
 }
+
+/* ficha: regras do jogo */
+h3 { margin: 0; font-size: 1.25rem; font-weight: 700; font-stretch: 75%; }
+.pessoais { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.folego { background: var(--campo); color: var(--cal); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+.fracao { display: flex; align-items: baseline; gap: .5rem; }
+.fracao input { width: 6.5rem; padding: 0 .25rem; background: none; color: inherit; border: 0; border-bottom: 2px solid var(--linha); border-radius: 0; font-size: 3.5rem; line-height: 1; font-weight: 800; font-stretch: 65%; }
+.fracao span + input { width: 4rem; font-size: 1.75rem; }
+.folego button { background: none; border-color: var(--cal); color: var(--cal); }
+.folego button:hover { background: var(--campo-fundo); }
+.folego .andar { flex-basis: 100%; }
+.exausto { background: var(--amarelo); color: var(--tinta); font-weight: 600; padding: 0 .5rem; margin-top: .5rem; }
+.exausto:empty { display: none; }
+.atributos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.5rem 2rem; }
+.atributo .titulo { display: flex; align-items: center; justify-content: space-between; padding-bottom: .5rem; border-bottom: 3px solid var(--campo); }
+.atributo .titulo input { width: 4.5rem; font-size: 1.375rem; font-weight: 800; text-align: center; border-color: var(--campo); }
+.atributo li { display: grid; grid-template-columns: 1fr 4.5rem 5.5rem; align-items: center; gap: .5rem; padding: .25rem 0; }
+.atributo li input { text-align: center; }
+.atributo output { font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.habilidades { display: grid; gap: 1.25rem; }
+.habilidades:empty { display: none; }
+.habilidades li { display: grid; gap: .5rem; justify-items: start; }
+.topo-hab { display: grid; grid-template-columns: 1fr 4.5rem 6.5rem; gap: .5rem; width: 100%; }
+.topo-hab input:first-child { font-weight: 600; }
+.escolher { width: auto; max-width: 100%; }
+fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+legend { padding: 0; font-weight: 600; }
+.marca-opcao { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+.marca-opcao input { width: 1.25rem; min-height: 0; height: 1.25rem; accent-color: var(--campo); }
+@media (max-width: 40rem) {
+  .dupla { grid-template-columns: 1fr; }
+  .topo-hab { grid-template-columns: 4.5rem 1fr; }
+  .topo-hab input:first-child { grid-column: 1 / -1; }
+}

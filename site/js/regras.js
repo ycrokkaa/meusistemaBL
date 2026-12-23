@@ -1,0 +1,89 @@
+// Tudo o que é regra do jogo e pode mudar fica neste arquivo.
+
+// Uma perícia pode aparecer em dois atributos (Drible, Roubo de Bola): o bônus é um só, os dados mudam.
+export const ATRIBUTOS = [
+  { id: 'potencia', nome: 'Potência', pericias: ['corpo', 'cabeceio', 'chute'] },
+  { id: 'tecnica', nome: 'Técnica', pericias: ['pontaria', 'dominio', 'passe', 'drible', 'intuicao', 'mira'] },
+  { id: 'velocidade', nome: 'Velocidade', pericias: ['corrida', 'furtividade', 'roubo', 'carrinho'] },
+  { id: 'agilidade', nome: 'Agilidade', pericias: ['acrobacia', 'reflexo', 'defesa', 'roubo', 'drible'] },
+  { id: 'presenca', nome: 'Presença', pericias: ['percepcao', 'intimidacao', 'predar'] },
+  { id: 'conhecimento', nome: 'Conhecimento', pericias: ['diplomacia', 'enganacao', 'visao', 'estrela'] },
+];
+
+export const PERICIAS = {
+  corpo: 'Corpo a Corpo', cabeceio: 'Cabeceio', chute: 'Chute',
+  pontaria: 'Pontaria', dominio: 'Domínio', passe: 'Passe', drible: 'Drible', intuicao: 'Intuição',
+  corrida: 'Corrida', furtividade: 'Furtividade', roubo: 'Roubo de Bola', carrinho: 'Carrinho',
+  acrobacia: 'Acrobacia', reflexo: 'Reflexo', defesa: 'Defesa',
+  percepcao: 'Percepção', intimidacao: 'Intimidação',
+  diplomacia: 'Diplomacia', enganacao: 'Enganação', visao: 'Visão de Jogo',
+  mira: 'Mira', estrela: 'Estrela', predar: 'Predar',
+};
+// Só aparecem na ficha de quem tem uma classe que dá a perícia.
+export const PERICIAS_DE_CLASSE = ['mira', 'estrela', 'predar'];
+export const MAXIMO_DA_PERICIA = { mira: 10 };
+
+export const ATRIBUTO_INICIAL = 1;
+const PONTOS_POR_DADO = 3;
+export const dados = (atributo) => 1 + Math.floor(Math.max(0, atributo) / PONTOS_POR_DADO);
+
+export const rolagem = (atributo, pericia) =>
+  `${dados(atributo)}d20${pericia ? ` ${pericia < 0 ? '−' : '+'} ${Math.abs(pericia)}` : ''}`;
+
+// Proposta v0.1, ainda em teste.
+const DESLOCAMENTO_BASE = 10;
+export const deslocamento = (f) => DESLOCAMENTO_BASE + f.atributos.velocidade + f.pericias.corrida;
+
+export const RECUPERAR_FOLEGO = [
+  { nome: 'Gol', valor: 6 },
+  { nome: 'Parado', valor: 4 },
+  { nome: 'Metade do deslocamento', valor: 2 },
+];
+
+// [nome, custo de fôlego, efeito]
+export const HABILIDADES_GERAIS = [
+  ['Chute direto simples', 4, '+2 em chute ou pontaria, fora da vez.'],
+  ['Cavadinha', 4, '+2 em enganação. Se passar, +3 em pontaria.'],
+  ['Domínio simples', 4, '+1 dado em domínio.'],
+  ['Toque leve', 4, 'Passe imediato ao aliado próximo, fora da vez.'],
+  ['Passe longo', 5, '+3 em passe, de 60 a 120 m, fora da vez.'],
+  ['Triangulação', 6, '3 jogadores: +5 em passe entre si.'],
+  ['Defesa contra sorte', 6, 'Escolhe 2 números na sorte.'],
+  ['Bola giratória', 7, '+3 em enganação, +3 em passe e segunda chance.'],
+  ['Chute de calcanhar', 7, '+5 em pontaria. Requer Chute direto.'],
+  ['Poder de salto', 7, '+6 em acrobacia.'],
+  ['Desarme rápido', 7, '+6 em roubo de bola.'],
+  ['Físico de diamante', 7, '+5 em corpo a corpo.'],
+  ['Controle avançado', 7, '+5 em domínio. Se passar, +5 na próxima.'],
+  ['Shield Zone', 8, '+10 de defesa física na área defensiva e +1 dado.'],
+  ['Chute de precisão', 8, '+6 em chute ou pontaria.'],
+  ['Drible evasivo', 8, '+6 em drible e deslocamento curto.'],
+  ['Passos sombrios', 9, '+5 em furtividade, -5 para acharem você e +3 em pontaria na saída.'],
+  ['Mid air elástico', 9, '+7 em drible.'],
+  ['Tesoura', 9, '+7 em carrinho.'],
+  ['Rabona', 9, '+5 em enganação e +5 em pontaria ou drible.'],
+  ['Golden Zone', 9, '+7 em chute, pontaria ou cabeceio e +1 dado na área de gol.'],
+  ['Drible imóvel', 10, '+6 em drible e enganação.'],
+  ['Emular arma', 10, 'Copia armas, 2 usos por jogo.'],
+  ['Enfiada', 10, '+5 em visão de jogo e +7 em passe.'],
+  ['Passes chaves', 10, '+6 em passe. O companheiro ganha +2 dados.'],
+  ['Interceptação de mestre', 10, '+7 em reflexo, domínio e roubo de bola.'],
+  ['Chute estrondoso', 12, '+6 em chute ou pontaria mesmo marcado. Rivais: -5 em reflexo. Goleiro: -5 em reflexo e -2 em defesa.'],
+  ['Velocidade aumentada', 12, '+7 em corrida e +8 em drible.'],
+  ['Jogo aéreo', 12, '+6 em acrobacia e +11 em cabeceio.'],
+  ['Técnica espacial de drible', 12, '+8 em enganação ou drible.'],
+].map(([nome, custo, efeito]) => ({ nome, custo, efeito }));
+
+// Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
+export function completar(d = {}) {
+  const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
+  return {
+    idade: '', altura: '', despertar: 0, classe: '', passiva: '',
+    ...d,
+    atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
+    pericias: base(Object.keys(PERICIAS), 0, d.pericias),
+    periciasDeClasse: [...(d.periciasDeClasse ?? [])],
+    folego: { atual: 0, max: 0, ...d.folego },
+    habilidades: (d.habilidades ?? []).map((h) => ({ ...h })),
+  };
+}
