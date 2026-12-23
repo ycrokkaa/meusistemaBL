@@ -20,6 +20,7 @@ Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as cont
 O botão **Importar JSON** fica ao lado de **Criar ficha**, na campanha e no início. **Baixar modelo**, na mesma janela, dá um arquivo de exemplo. Só `nome` é obrigatório.
 
 - `classe` e `habilidades` vão pelo nome. O site soma os pontos e a passiva da classe do jeito que ela está hoje.
+- `pontos_livres` são os 3 pontos de atributo da criação da ficha, como `{"Potência": 2, "Velocidade": 1}`. O que faltar pode ser posto depois, na aba Atributos.
 - `atributos_a_mais` e `pericias_a_mais` levam só o que passa do atributo inicial e da classe.
 - Habilidade que não é da classe nem geral vai como `{"nome": "...", "custo": "8", "efeito": "..."}`.
 - `despertar` só o mestre importa, dentro da campanha dele.
