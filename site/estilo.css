@@ -399,3 +399,32 @@ dialog.janela-classes { width: min(66rem, calc(100% - 2rem)); }
 .escolhas > p:first-child { font-weight: 600; }
 .a-mais { padding: .5rem .75rem; background: var(--destaque); color: var(--sobre-destaque); font-weight: 600; }
 .opcoes-hab { max-height: 60dvh; overflow-y: auto; }
+
+/* fotos e token */
+.origem-foto { display: grid; gap: .5rem; justify-items: start; }
+.origem-foto .escolha { color: var(--tinta); }
+.com-foto .origem-foto { width: 18rem; max-width: 100%; }
+.editor-token { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: 1.5rem 2rem; align-items: start; }
+.editor-token .com-foto { position: sticky; top: 9rem; text-align: center; }
+.token { width: 18rem; max-width: 100%; }
+.token.arrasta { cursor: grab; touch-action: none; }
+.token.arrasta:active { cursor: grabbing; }
+.ajustes-token { display: grid; gap: 1.5rem; }
+.enquadrar { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .5rem 1.5rem; }
+.enquadrar input { width: 100%; padding: 0; accent-color: var(--acao); }
+.bordas { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: .5rem; }
+.bordas .escolha { display: grid; justify-items: center; gap: .25rem; padding: .5rem; background: var(--papel); border-radius: var(--raio); text-align: center; font-weight: 600; }
+.bordas .escolha:has(:checked) { background: var(--campo); color: var(--sobre-campo); }
+.bordas .escolha::after { background: var(--peca); }
+.bordas .escolha:has(:focus-visible) { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.bordas canvas { width: 4.5rem; }
+.cores { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.cores [type=radio] { appearance: none; width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; margin: 0; background: var(--cor); border: 2px solid var(--tinta-leve); border-radius: 50%; cursor: pointer; }
+.cores [type=radio]:checked { outline: 4px solid var(--acao); outline-offset: 2px; }
+.cores [type=radio]:focus-visible { box-shadow: 0 0 0 8px var(--destaque); }
+.cores label { display: flex; align-items: center; gap: .5rem; margin-left: .5rem; }
+.cores [type=color] { width: 3.5rem; height: 2.75rem; padding: .25rem; cursor: pointer; }
+@media (max-width: 48rem) {
+  .editor-token { grid-template-columns: minmax(0, 1fr); }
+  .editor-token .com-foto { position: static; }
+}

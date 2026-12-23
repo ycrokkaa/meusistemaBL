@@ -35,6 +35,10 @@ Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir
 
 Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu. Ao abrir, ela busca de novo os textos e os custos deste arquivo, menos no que a pessoa editou; mudar os pontos só vale para quem escolher a classe depois.
 
+## Fotos, carta e token
+
+A ficha tem a foto do personagem, e a carta e o token podem usar essa ou uma própria (`site/js/telas/fotos.js`). O token (`site/js/telas/token.js`) sai em PNG de 512 px com fundo transparente. Para uma borda nova, acrescente um item em `BORDAS`: `fora` é o contorno, `dentro` é onde a foto aparece, e a cor escolhida tinge o resto.
+
 ## Partidas e fases
 
 As regras das duas seleções (pontos, quem passa, gols para vencer, tamanho dos times) ficam em `site/js/fases.js`. A tabela e os elencos da 2ª fase são calculados pelas partidas encerradas, então reabrir ou apagar uma partida corrige tudo sozinho. Só o mestre cria e muda; os jogadores acompanham. As notas do escudo só o mestre lê.

@@ -5,6 +5,7 @@ import { completar, imagemDaClasse, notas, atualizarTextos } from '../regras.js'
 import { lerClasses } from './classes.js';
 import { painelDoJogo } from './jogo.js';
 import { cartaDoJogador } from './carta.js';
+import { painelDoToken } from './token.js';
 import { abas } from './abas.js';
 
 const ESPERA = 700; // ms sem digitar antes de gravar
@@ -104,11 +105,22 @@ export async function telaFicha(id, aba) {
   let foto = f.foto;
   const carta = cartaDoJogador({
     foto,
+    fotoDaCarta: f.foto_carta,
     lerNome: () => nome.value.trim(),
     dados,
-    mudarFoto: (nova) => { foto = nova; alto.atualizar(foto); g.mudar({ foto }); },
+    mudarFoto: (nova) => { foto = nova; alto.atualizar(foto); token.atualizar(); g.mudar({ foto }); },
+    mudarFotoDaCarta: (nova) => g.mudar({ foto_carta: nova }),
   });
-  const refazer = () => { carta.atualizar(); alto.atualizar(foto); };
+  const token = painelDoToken({
+    dados,
+    foto: f.foto_token,
+    lerFotoDoPersonagem: () => foto,
+    lerNome: () => nome.value.trim(),
+    lerNumero: () => numero.value,
+    mudarFoto: (nova) => g.mudar({ foto_token: nova, dados }),
+    mudarDados: () => g.mudar({ dados }),
+  });
+  const refazer = () => { carta.atualizar(); alto.atualizar(foto); token.atualizar(); };
   const jogo = painelDoJogo(dados, () => { refazer(); g.mudar({ dados }); }, f.campanha?.mestre_id === eu.id);
   const alto = capa({ donoNome: !minha && f.dono.usuario }, () => nome.value.trim(), () => numero.value, dados, jogo.marcas);
   alto.atualizar(foto);
@@ -138,6 +150,7 @@ export async function telaFicha(id, aba) {
       },
       { id: 'atributos', nome: 'Atributos', conteudo: jogo.atributos },
       { id: 'habilidades', nome: 'Habilidades', conteudo: jogo.classe },
+      { id: 'token', nome: 'Token', conteudo: token.secao },
       {
         id: 'anotacoes',
         nome: 'Anotações',
