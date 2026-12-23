@@ -35,6 +35,10 @@ Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir
 
 Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu. Ao abrir, ela busca de novo os textos e os custos deste arquivo, menos no que a pessoa editou; mudar os pontos só vale para quem escolher a classe depois.
 
+## Habilidades na nota da carta
+
+O site lê o bônus fixo no texto da habilidade ("+4 em chute ou pontaria") e soma na nota conforme o uso: geral 2 vezes por jogo e da classe 1 vez, supondo 4 testes de cada perícia por jogo (`USOS_POR_JOGO` e `TESTES_POR_JOGO`, em `site/js/regras.js`). Bônus depois de "caso", "se" ou "gaste", punição no rival e bônus de aliado não contam.
+
 ## Fotos, carta e token
 
 A ficha tem a foto do personagem, e a carta e o token podem usar essa ou uma própria (`site/js/telas/fotos.js`). O token (`site/js/telas/token.js`) sai em PNG de 512 px com fundo transparente. Para uma borda nova, acrescente um item em `BORDAS`: `fora` é o contorno, `dentro` é onde a foto aparece, e a cor escolhida tinge o resto.
