@@ -216,7 +216,7 @@ export const PASSE = {
 // [passe até, DT até 40 m, de 41 a 80 m, mais de 80 m]
 export const DT_DO_DOMINIO = [[7, 13, 21, 28], [PASSE.limpo - 1, 10, 17, 23]];
 export const MARCADO = { deslocamento: -3, chute: -5 };
-export const DT_DO_FURTIVO = 20; // em aberto
+export const DT_DO_FURTIVO = 20;
 
 export const d = (lados) => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % lados);
 export function rolar(quantos, bonus, dado = () => d(20)) {
