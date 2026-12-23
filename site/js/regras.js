@@ -30,9 +30,13 @@ export const dados = (atributo) => 1 + Math.floor(Math.max(0, atributo) / PONTOS
 export const rolagem = (atributo, pericia) =>
   `${dados(atributo)}d20${pericia ? ` ${pericia < 0 ? '−' : '+'} ${Math.abs(pericia)}` : ''}`;
 
-// Proposta v0.1, ainda em teste.
-const DESLOCAMENTO_BASE = 10;
+// Valores fixos, sem rolar dado.
+const DESLOCAMENTO_BASE = 10; // metros
+const DEFESA_BASE = 12;
+const ATENCAO_BASE = 12;
 export const deslocamento = (f) => DESLOCAMENTO_BASE + f.atributos.velocidade + f.pericias.corrida;
+export const defesaCorpo = (f) => DEFESA_BASE + f.atributos.agilidade + f.pericias.reflexo;
+export const atencao = (f) => ATENCAO_BASE + f.atributos.conhecimento + f.pericias.visao;
 
 export const RECUPERAR_FOLEGO = [
   { nome: 'Gol', curto: 'Gol', valor: 6 },
@@ -85,7 +89,7 @@ export const AREAS = [
   { sigla: 'FIS', nome: 'Físico', pesos: { corpo: 0.75, acrobacia: 0.25 } },
 ];
 const NOTA_INICIAL = 40; // quem tem atributo 1 e perícia 0
-const NOTA_POR_PONTO = 3; // cada ponto a mais no resultado médio do teste
+export const NOTA_POR_PONTO = 4; // cada ponto a mais no resultado médio do teste
 const LETRAS = [[90, 'S'], [80, 'A'], [70, 'B'], [60, 'C'], [50, 'D'], [0, 'E']];
 export const letra = (nota) => LETRAS.find(([minimo]) => nota >= minimo)[1];
 
@@ -133,6 +137,22 @@ export function escolhas(f) {
 }
 
 // ============ CLASSES ============
+// As perícias da classe já valeram +5 e +3; agora valem +2 e +1.
+const BONUS_TROCADO = { 5: 2, 3: 1 };
+export const BONUS_DA_CLASSE = 2;
+
+// Ficha preenchida com os valores antigos: tira só a diferença, sem mexer no que o jogador somou à mão.
+function atualizarBonus(f) {
+  if (!f.pontosDaClasse) return f;
+  const pericias = { ...f.pontosDaClasse.pericias };
+  for (const [id, v] of Object.entries(pericias)) {
+    const novo = BONUS_TROCADO[v] ?? v;
+    pericias[id] = novo;
+    f.pericias[id] -= v - novo;
+  }
+  return { ...f, pontosDaClasse: { ...f.pontosDaClasse, pericias } };
+}
+
 // A lista fica em classes/classes.json. A ficha guarda o que a classe pôs nela, para tirar só isso ao trocar.
 export const imagemDaClasse = (slug) => (/^[a-z0-9-]+$/.test(slug ?? '') ? `classes/${slug}.webp` : null);
 
@@ -168,7 +188,7 @@ export function usarClasse(f, c, preencher = true) {
 // Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
 export function completar(d = {}) {
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
-  return {
+  return atualizarBonus({
     idade: '', altura: '', perna: '', despertar: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '',
     ...d,
     atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
@@ -180,7 +200,7 @@ export function completar(d = {}) {
       const tipo = h.tipo ?? (h.daClasse ? 'classe' : HABILIDADES_GERAIS.some((g) => g.nome === h.nome) ? 'geral' : null);
       return tipo ? { ...h, tipo } : { ...h };
     }),
-  };
+  });
 }
 
 // ============ ESCUDO DO MESTRE ============

@@ -1,6 +1,6 @@
 // Carta do jogador e gráfico das seis áreas, calculados pela ficha.
 import { h, svg, semMovimento, trocarTexto } from '../dom.js';
-import { AREAS, PERICIAS, notas, letra, imagemDaClasse } from '../regras.js';
+import { AREAS, NOTA_POR_PONTO, PERICIAS, notas, letra, imagemDaClasse } from '../regras.js';
 
 const LADO_MAXIMO = 480; // px: basta para a carta e deixa a foto leve
 
@@ -124,7 +124,7 @@ export function cartaDoJogador({ foto, lerNome, dados, mudarFoto }) {
           h('div', { className: 'acoes' }, h('label', { className: 'botao' }, 'Escolher foto', arquivo), tirar), erro),
         radar.el),
       h('details', {}, h('summary', {}, 'Como cada número é calculado'),
-        h('p', {}, 'Cada área usa o resultado médio dos testes destas perícias, com os dados do atributo, o bônus da perícia e o crítico. Atributo 1 com perícia 0 dá nota 40, e cada ponto a mais no resultado médio vale 3. Habilidades e passiva não entram.'),
+        h('p', {}, 'Cada área usa o resultado médio dos testes destas perícias, com os dados do atributo, o bônus da perícia e o crítico. Atributo 1 com perícia 0 dá nota 40, e cada ponto a mais no resultado médio vale ' + NOTA_POR_PONTO + '. Habilidades e passiva não entram.'),
         h('ul', {}, AREAS.map((a) => h('li', {}, h('b', {}, `${a.nome}: `),
           Object.entries(a.pesos).map(([id, peso]) => `${PERICIAS[id]} ${Math.round(peso * 100)}%`).join(', ')))),
         h('p', {}, 'O OVR é a média entre as seis áreas e as três melhores.'))),

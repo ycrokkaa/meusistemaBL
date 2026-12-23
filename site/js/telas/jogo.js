@@ -38,7 +38,11 @@ export function painelDoJogo(f, salvar, souMestre = false) {
     conta(h('p', { className: 'exausto', role: 'status' }), (el) => {
       el.textContent = f.folego.max > 0 && f.folego.atual === 0 ? 'Exausto: 2 rodadas sem agir nem reagir. Volta com -5 em tudo e 1 dado a menos.' : '';
     }));
-  const deslocamento = conta(h('dd', {}), (el) => trocarTexto(el, `${R.deslocamento(f)} m`));
+  const marcas = [
+    ['Deslocamento', () => `${R.deslocamento(f)} m`],
+    ['Defesa no corpo', () => R.defesaCorpo(f)],
+    ['DT de atenção', () => R.atencao(f)],
+  ].map(([nome, ler]) => h('div', {}, h('dt', {}, nome), conta(h('dd', {}), (el) => trocarTexto(el, ler()))));
 
   /* atributos e perícias */
   const linha = (a, id) => {
@@ -52,7 +56,8 @@ export function painelDoJogo(f, salvar, souMestre = false) {
   };
   const atributos = h('section', { className: 'folha' },
     h('h2', {}, 'Atributos e perícias'),
-    h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10, 1 natural tira 10. O deslocamento é 10 + Velocidade + Corrida, regra ainda em teste.'),
+    h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10, 1 natural tira 10.'),
+    h('p', { className: 'ajuda' }, 'Sem rolar dado: deslocamento é 10 + Velocidade + Corrida, defesa no corpo a corpo é 12 + Agilidade + Reflexo, e DT de atenção é 12 + Conhecimento + Visão de Jogo.'),
     h('div', { className: 'atributos' }, R.ATRIBUTOS.map((a) => h('div', { className: 'atributo' },
       h('div', { className: 'titulo' }, h('h3', {}, a.nome),
         ligado(numero(a.nome, f.atributos[a.id], 0, 50, (v) => { f.atributos[a.id] = v; mudou(); }), () => f.atributos[a.id])),
@@ -168,5 +173,5 @@ export function painelDoJogo(f, salvar, souMestre = false) {
         h('option', { value: valor, selected: f.perna === valor }, nome)))),
     campo('Despertar', despertar, souMestre ? null : 'Só o mestre da campanha muda.'),
   ];
-  return { pessoais, folego, deslocamento, atributos, classe };
+  return { pessoais, folego, marcas, atributos, classe };
 }

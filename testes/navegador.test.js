@@ -130,8 +130,8 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.getByRole('radio', { name: 'Jogador Estrela' }).check();
   await botao(j, 'Usar esta classe').click();
   assert.equal(await j.getByLabel('Agilidade', { exact: true }).inputValue(), '8');
-  assert.equal(await j.getByLabel('Drible, em Técnica').inputValue(), '10');
-  assert.equal(await j.getByLabel('Estrela, em Conhecimento').inputValue(), '5');
+  assert.equal(await j.getByLabel('Drible, em Técnica').inputValue(), '7');
+  assert.equal(await j.getByLabel('Estrela, em Conhecimento').inputValue(), '2');
   assert.notEqual(await j.getByLabel('Passiva').inputValue(), '');
   assert.match(await j.locator('.retrato img').getAttribute('src'), /34-jogador-estrela/);
   await botao(j, 'Trocar classe').click();
@@ -142,7 +142,7 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.getByText('Análise sistemática (8):').waitFor();
   await botao(j, 'Usar esta classe').click();
   assert.equal(await j.getByLabel('Agilidade', { exact: true }).inputValue(), '8');
-  assert.equal(await j.getByLabel('Corrida, em Velocidade').inputValue(), '5');
+  assert.equal(await j.getByLabel('Corrida, em Velocidade').inputValue(), '2');
   // Vem a passiva; a habilidade da classe o jogador escolhe, e a geral de antes continua.
   assert.match(await j.getByLabel('Passiva').inputValue(), /^PASSIVA PLAYMAKER/);
   assert.equal(await j.locator('.habilidades > li').count(), 1);
