@@ -10,6 +10,7 @@ const CAMPANHA = 'id,nome,descricao,mestre_id,criada_em,mestre:perfis!mestre_id(
 const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,atualizada_em,dono:perfis!dono_id(usuario),campanha:campanhas(id,nome,mestre_id)';
 
 const MENSAGENS = [
+  [/despertar_so_o_mestre/, 'Só o mestre da campanha muda o despertar. Recarregue a página.'],
   [/invalid login credentials/i, 'Usuário ou senha não conferem.'],
   [/already registered|user_already_exists|saving new user/i, 'Esse usuário já existe. Escolha outro ou entre com ele.'],
   [/should be different|same_password/i, 'A senha nova precisa ser diferente da atual.'],

@@ -6,7 +6,7 @@ Site de fichas e campanhas do RPG, só para o grupo. HTML, CSS e JavaScript puro
 
 - Quem cria a campanha é o **mestre** dela. A mesma pessoa pode mestrar uma e jogar outra.
 - Os jogadores entram com o link ou o código de convite. O mestre pode trocar o código e tirar alguém.
-- Cada pessoa vê e edita as próprias fichas. O mestre vê e edita as fichas que estão na campanha dele, mas não apaga.
+- Cada pessoa vê e edita as próprias fichas. O mestre vê e edita as fichas que estão na campanha dele, mas não apaga. Só ele muda o número do despertar.
 - Um jogador não vê a ficha de outro, porque os dois podem ser adversários.
 
 Quem garante isso é o banco (as regras estão em `supabase/migrations/`), não a tela.

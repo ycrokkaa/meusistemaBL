@@ -106,7 +106,7 @@ export async function telaFicha(id, aba) {
     mudarFoto: (nova) => { foto = nova; alto.atualizar(foto); g.mudar({ foto }); },
   });
   const refazer = () => { carta.atualizar(); alto.atualizar(foto); };
-  const jogo = painelDoJogo(dados, () => { refazer(); g.mudar({ dados }); });
+  const jogo = painelDoJogo(dados, () => { refazer(); g.mudar({ dados }); }, f.campanha?.mestre_id === eu.id);
   const alto = capa({ donoNome: !minha && f.dono.usuario }, () => nome.value.trim(), () => numero.value, dados, jogo.deslocamento);
   alto.atualizar(foto);
   nome.addEventListener('input', refazer);

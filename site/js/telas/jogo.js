@@ -9,7 +9,7 @@ const numero = (rotulo, valor, min, max, mudar) => h('input', {
   oninput: (e) => { if (e.target.value !== '' && e.target.reportValidity()) mudar(Number(e.target.value)); },
 });
 
-export function painelDoJogo(f, salvar) {
+export function painelDoJogo(f, salvar, souMestre = false) {
   const contas = []; // textos calculados: refeitos a cada mudança, sem tirar o foco de quem digita
   const conta = (el, fazer) => { contas.push(() => fazer(el)); fazer(el); return el; };
   // Mostra o valor da ficha num campo, menos naquele em que a pessoa está digitando.
@@ -141,7 +141,7 @@ export function painelDoJogo(f, salvar) {
     aMais.hidden = !e.sobrando;
     daClasse.disabled = !f.classeSlug || !e.classe.faltam;
     gerais.disabled = !e.geral.faltam;
-    dica.textContent = f.classeSlug ? 'Cada despertar dá mais uma, da classe ou geral. O número do despertar fica na aba Jogador.' : 'Escolha a classe para ver as habilidades dela.';
+    dica.textContent = f.classeSlug ? 'Cada despertar dá mais uma, da classe ou geral. Quem marca o despertar é o mestre.' : 'Escolha a classe para ver as habilidades dela.';
   });
   const classe = h('section', { className: 'folha' },
     h('h2', {}, 'Classe e habilidades'),
@@ -158,13 +158,15 @@ export function painelDoJogo(f, salvar) {
       daClasse, gerais,
       h('button', { type: 'button', onclick: () => incluir({ nome: '', custo: 0, efeito: '' }, true).querySelector('input').focus() }, 'Escrever outra habilidade')));
 
+  const despertar = numero('Despertar', f.despertar, 0, 99, (v) => { f.despertar = v; mudou(); });
+  despertar.disabled = !souMestre;
   const pessoais = [
     campo('Idade', h('input', texto('idade', { maxLength: 20 }))),
     campo('Altura', h('input', texto('altura', { maxLength: 20 }))),
     campo('Perna boa', h('select', { onchange: (e) => { f.perna = e.target.value; mudou(); } },
       [['', 'Não definida'], ['PD', 'Direita'], ['PE', 'Esquerda'], ['PD/PE', 'As duas']].map(([valor, nome]) =>
         h('option', { value: valor, selected: f.perna === valor }, nome)))),
-    campo('Despertar', numero('Despertar', f.despertar, 0, 99, (v) => { f.despertar = v; mudou(); })),
+    campo('Despertar', despertar, souMestre ? null : 'Só o mestre da campanha muda.'),
   ];
   return { pessoais, folego, deslocamento, atributos, classe };
 }
