@@ -35,7 +35,7 @@ export function painelDoJogo(f, salvar, souMestre = false) {
       const { dado, max } = f.folego;
       rolar.hidden = max > 0;
       el.lastChild.textContent = !max ? `${R.contaDoFolego}.`
-        : dado == null ? '' : `Dado inicial: ${dado}. Potência já somada: ${f.atributos.potencia}.`;
+        : dado == null ? '' : `Dado inicial: ${dado}. Metade da Potência já somada: ${R.folegoDaPotencia(f)}.`;
     }),
     conta(h('div', { className: 'tanque', 'aria-hidden': 'true' }, h('span', {})), (el) => {
       const { atual: tem, max } = f.folego;

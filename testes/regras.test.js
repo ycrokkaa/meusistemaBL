@@ -153,23 +153,28 @@ test('3 pontos livres vão para onde o jogador quiser e não se perdem com a cla
   for (const f of [antiga(1), antiga(5), antiga(0), antiga(4, { pontosLivres: {} }), antiga(4, { pontosDaClasse: null })]) assert.equal(R.livresQueFaltam(f), 3);
 });
 
-test('fôlego inicial: 1d6 + 10 + Potência, que continua somando', () => {
-  const f = R.completar({ atributos: { potencia: 2 } });
+test('fôlego inicial: 1d6 + 10 + metade da Potência para baixo, que continua somando', () => {
+  const f = R.completar({ atributos: { potencia: 3 } });
+  const folego = () => [f.folego.atual, f.folego.max];
   R.rolarFolego(f, 1);
-  assert.deepEqual([f.folego.atual, f.folego.max], [13, 13]);
+  assert.deepEqual(folego(), [12, 12]);
   R.rolarFolego(f, 6);
-  assert.deepEqual([f.folego.atual, f.folego.max], [18, 18]);
-  f.atributos.potencia = 5; // cheio continua cheio
+  assert.deepEqual(folego(), [17, 17]);
+  f.atributos.potencia = 6; // cheio continua cheio
   R.acompanharPotencia(f);
-  assert.deepEqual([f.folego.atual, f.folego.max], [21, 21]);
+  assert.deepEqual(folego(), [19, 19]);
   f.folego.max += 6; // treino, digitado à mão
   f.folego.atual = 3;
-  f.atributos.potencia = 6;
+  f.atributos.potencia = 8;
   R.acompanharPotencia(f);
   R.acompanharPotencia(f);
-  assert.deepEqual([f.folego.atual, f.folego.max], [3, 28]);
+  assert.deepEqual(folego(), [3, 26]);
   assert.deepEqual(R.completar(structuredClone(f)).folego, f.folego);
-  for (let i = 0; i < 200; i++) { R.rolarFolego(f); assert.ok(f.folego.max >= 17 && f.folego.max <= 22); }
+  for (let i = 0; i < 200; i++) { R.rolarFolego(f); assert.ok(f.folego.max >= 15 && f.folego.max <= 20); }
+  // Quem rolou quando a Potência inteira somava se corrige ao abrir, uma vez só e sem perder o treino.
+  const rolou = R.completar({ atributos: { potencia: 5 }, folego: { atual: 21, max: 21, dado: 3, potencia: 5 } });
+  assert.deepEqual([rolou.folego.atual, rolou.folego.max], [18, 18]);
+  assert.deepEqual(R.completar(rolou), rolou);
   // Fôlego que já estava digitado não muda.
   const antiga = R.completar({ atributos: { potencia: 4 }, folego: { atual: 5, max: 14 } });
   R.acompanharPotencia(antiga);

@@ -1,7 +1,7 @@
 // Peças que mais de uma tela usa.
 import { h, camisa, campo, dialogoFormulario } from '../dom.js';
 import { criarFicha, lerFotos } from '../banco.js';
-import { imagemDaClasse } from '../regras.js';
+import { completar, imagemDaClasse } from '../regras.js';
 
 // Faixa do alto de uma tela: título grande sobre a estampa do tema.
 export function heroi({ titulo, className = '' }, ...conteudo) {
@@ -11,7 +11,7 @@ export function heroi({ titulo, className = '' }, ...conteudo) {
 
 function cartaoFicha(f, detalhe) {
   const src = imagemDaClasse(f.dados.classeSlug);
-  const { atual, max } = f.dados.folego ?? {};
+  const { atual, max } = completar(f.dados).folego;
   const arte = h('span', { className: 'arte' }, src ? h('img', { src, alt: '', loading: 'lazy' }) : camisa(f.numero));
   const li = h('li', {}, h('a', { href: `#/ficha/${f.id}`, className: 'jogador' },
     arte,

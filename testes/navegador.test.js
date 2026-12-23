@@ -117,14 +117,14 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.getByLabel('Mira', { exact: true }).check();
   await aba(j, 'Atributos');
   assert.equal(await j.getByLabel('Mira, em Técnica').isVisible(), true);
-  // Rola o fôlego inicial; a Potência soma, também quando muda depois.
+  // Rola o fôlego inicial; metade da Potência soma, também quando muda depois.
   await botao(j, 'Rolar fôlego inicial').click();
   const inicial = Number(await j.getByLabel('Fôlego máximo').inputValue());
-  assert.ok(inicial >= 12 && inicial <= 17);
+  assert.ok(inicial >= 11 && inicial <= 16);
   assert.equal(await botao(j, 'Rolar fôlego inicial').isVisible(), false);
   await j.getByLabel('Potência', { exact: true }).fill('3');
-  assert.equal(await j.getByLabel('Fôlego máximo').inputValue(), String(inicial + 2));
-  assert.equal(await j.getByLabel('Fôlego atual').inputValue(), String(inicial + 2));
+  assert.equal(await j.getByLabel('Fôlego máximo').inputValue(), String(inicial + 1));
+  assert.equal(await j.getByLabel('Fôlego atual').inputValue(), String(inicial + 1));
   await foto(j, '4g-folego');
   await j.getByLabel('Potência', { exact: true }).fill('1');
   // O fôlego aparece em qualquer aba.
