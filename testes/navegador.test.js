@@ -117,16 +117,19 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.getByLabel('Mira', { exact: true }).check();
   await aba(j, 'Atributos');
   assert.equal(await j.getByLabel('Mira, em Técnica').isVisible(), true);
-  // Rola o fôlego inicial; metade da Potência soma, também quando muda depois.
-  await botao(j, 'Rolar fôlego inicial').click();
+  // Rola o fôlego inicial; metade do atributo escolhido soma, também quando muda depois.
+  const rolar = j.getByRole('group', { name: 'Rolar fôlego inicial com' });
+  assert.equal(await rolar.getByRole('button').count(), 3);
+  await foto(j, '4f-folego');
+  await rolar.getByRole('button', { name: 'Técnica' }).click();
   const inicial = Number(await j.getByLabel('Fôlego máximo').inputValue());
   assert.ok(inicial >= 11 && inicial <= 16);
-  assert.equal(await botao(j, 'Rolar fôlego inicial').isVisible(), false);
-  await j.getByLabel('Potência', { exact: true }).fill('3');
+  assert.equal(await rolar.isVisible(), false);
+  await j.getByLabel('Técnica', { exact: true }).fill('3');
   assert.equal(await j.getByLabel('Fôlego máximo').inputValue(), String(inicial + 1));
   assert.equal(await j.getByLabel('Fôlego atual').inputValue(), String(inicial + 1));
   await foto(j, '4g-folego');
-  await j.getByLabel('Potência', { exact: true }).fill('1');
+  await j.getByLabel('Técnica', { exact: true }).fill('1');
   // O fôlego aparece em qualquer aba.
   await j.getByLabel('Fôlego máximo').fill('14');
   await j.getByLabel('Fôlego atual').fill('10');
@@ -191,7 +194,8 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.getByText('Escolhidas: 1 de 1 da classe, 1 de 2 gerais, 1 de 1 do despertar.').waitFor();
   await foto(j, '4d-habilidades-celular');
   await j.getByRole('button', { name: /^Usar Não Era para Você, gasta 11/ }).click();
-  assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '3');
+  // 14, mais 2 da Técnica que a classe somou, menos 11.
+  assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '5');
   await j.getByLabel('Fôlego atual').fill('14');
   assert.equal(await j.getByLabel('Estrela, em Conhecimento').isVisible(), false);
   assert.ok(await j.locator('.classe-atual img').evaluate((i) => i.decode().then(() => i.naturalWidth > 0)));

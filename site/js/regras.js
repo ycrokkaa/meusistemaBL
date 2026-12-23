@@ -64,25 +64,32 @@ export const valoresFixos = [
   { nome: 'DT de atenção', base: ATENCAO_BASE, soma: 'Conhecimento + Visão de Jogo', uso: 'DT de quem usa Enganação em você.' },
 ];
 
-// Fôlego inicial: um dado, mais a base, mais metade da Potência, arredondada para baixo.
+// Fôlego inicial: um dado, mais a base, mais metade de um atributo que o jogador escolhe, arredondada para baixo.
 const FOLEGO_BASE = 10;
 const FOLEGO_LADOS = 6;
-export const contaDoFolego = `1d${FOLEGO_LADOS} + ${FOLEGO_BASE} + metade da Potência, arredondada para baixo`;
-export const folegoDaPotencia = (f) => Math.floor(f.atributos.potencia / 2);
-export function rolarFolego(f, dado = d(FOLEGO_LADOS)) {
-  f.folego = { atual: 0, max: FOLEGO_BASE + dado, dado, potencia: 0 };
-  f.folego.atual = f.folego.max;
-  acompanharPotencia(f);
+export const ATRIBUTOS_DO_FOLEGO = ['potencia', 'agilidade', 'tecnica'];
+export const contaDoFolego = `1d${FOLEGO_LADOS} + ${FOLEGO_BASE} + metade da Potência, da Agilidade ou da Técnica (o jogador escolhe), arredondada para baixo`;
+export const folegoDoAtributo = (f, id) => Math.floor(f.atributos[id] / 2);
+export function rolarFolego(f, atributo, dado = d(FOLEGO_LADOS)) {
+  const max = FOLEGO_BASE + dado;
+  f.folego = { atual: max, max, dado, atributo, soma: 0 };
+  acompanharFolego(f);
 }
-// A Potência soma sempre: se ela muda depois, o máximo muda junto. Soma só a diferença, para não perder treino.
-// Em folego.potencia fica quanto já foi somado, então ficha que rolou somando a Potência inteira também se corrige.
+// O atributo escolhido soma sempre: se ele muda depois, o máximo muda junto. Soma só a diferença, para não perder treino.
+// Em folego.soma fica quanto já foi somado.
 // Ficha com o fôlego digitado à mão ou importado não tem dado e fica como está.
-export function acompanharPotencia(f) {
-  const { atual, max, dado, potencia: somada } = f.folego;
-  const potencia = folegoDaPotencia(f);
-  if (dado == null || somada === potencia) return;
-  const novo = Math.max(0, max + potencia - somada);
-  f.folego = { ...f.folego, max: novo, atual: atual === max ? novo : Math.min(atual, novo), potencia };
+export function acompanharFolego(f) {
+  const { atual, max, dado, atributo, soma } = f.folego;
+  if (dado == null) return;
+  const nova = folegoDoAtributo(f, atributo);
+  if (soma === nova) return;
+  const novo = Math.max(0, max + nova - soma);
+  f.folego = { ...f.folego, max: novo, atual: atual === max ? novo : Math.min(atual, novo), soma: nova };
+}
+// Antes da escolha, era sempre a Potência, e o que já tinha somado ficava em folego.potencia.
+function lerFolego({ potencia, ...folego } = {}) {
+  const antigo = folego.dado != null && !folego.atributo;
+  return { atual: 0, max: 0, ...folego, ...(antigo && { atributo: 'potencia', soma: potencia ?? 0 }) };
 }
 
 export const RECUPERAR_FOLEGO = [
@@ -294,14 +301,14 @@ export function completar(d = {}) {
     pericias: base(Object.keys(PERICIAS), 0, d.pericias),
     pontosLivres: { ...(d.pontosLivres ?? acharLivres(d)) },
     periciasDeClasse: [...(d.periciasDeClasse ?? [])],
-    folego: { atual: 0, max: 0, ...d.folego },
+    folego: lerFolego(d.folego),
     // Ficha salva antes de existir a escolha: descobre o tipo de cada habilidade.
     habilidades: (d.habilidades ?? []).map(atualizarGeral).map((h) => {
       const tipo = h.tipo ?? (h.daClasse ? 'classe' : HABILIDADES_GERAIS.some((g) => g.nome === h.nome) ? 'geral' : null);
       return tipo ? { ...h, tipo } : { ...h };
     }),
   });
-  acompanharPotencia(f);
+  acompanharFolego(f);
   return f;
 }
 

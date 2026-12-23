@@ -14,12 +14,15 @@ export function painelDoJogo(f, salvar, souMestre = false) {
   const conta = (el, fazer) => { contas.push(() => fazer(el)); fazer(el); return el; };
   // Mostra o valor da ficha num campo, menos naquele em que a pessoa está digitando.
   const ligado = (el, ler) => conta(el, () => { if (document.activeElement !== el) el.value = ler(); });
-  const mudou = () => { R.acompanharPotencia(f); contas.forEach((refazer) => refazer()); salvar(); };
+  const mudou = () => { R.acompanharFolego(f); contas.forEach((refazer) => refazer()); salvar(); };
 
   /* fôlego */
   const atual = ligado(numero('Fôlego atual', f.folego.atual, 0, 999, (v) => { f.folego.atual = v; mudou(); }), () => f.folego.atual);
   const maximo = ligado(numero('Fôlego máximo', f.folego.max, 0, 999, (v) => { f.folego.max = v; mudou(); }), () => f.folego.max);
-  const rolar = h('button', { type: 'button', onclick: () => { R.rolarFolego(f); mudou(); atual.focus(); } }, 'Rolar fôlego inicial');
+  const doFolego = R.ATRIBUTOS.filter((a) => R.ATRIBUTOS_DO_FOLEGO.includes(a.id));
+  const rolar = h('div', { className: 'rolar', role: 'group', 'aria-label': 'Rolar fôlego inicial com' }, doFolego.map((a) =>
+    conta(h('button', { type: 'button', onclick: () => { R.rolarFolego(f, a.id); mudou(); atual.focus(); } }),
+      (el) => trocarTexto(el, `${a.nome} +${R.folegoDoAtributo(f, a.id)}`))));
   const somarFolego = (v) => {
     const teto = Math.max(f.folego.max, f.folego.atual);
     f.folego.atual = Math.min(teto, Math.max(0, f.folego.atual + v));
@@ -31,11 +34,11 @@ export function painelDoJogo(f, salvar, souMestre = false) {
     h('div', { className: 'recuperar' }, R.RECUPERAR_FOLEGO.map((r) =>
       h('button', { type: 'button', 'aria-label': `${r.nome} +${r.valor}`, title: `${r.nome}: +${r.valor} de fôlego`, onclick: () => somarFolego(r.valor) },
         h('b', {}, `+${r.valor}`), r.curto))),
-    conta(h('div', { className: 'folego-inicial' }, rolar, h('p', { role: 'status' })), (el) => {
-      const { dado, max } = f.folego;
+    conta(h('div', { className: 'folego-inicial' }, h('p', { role: 'status' }), rolar), (el) => {
+      const { dado, max, atributo, soma } = f.folego;
       rolar.hidden = max > 0;
-      el.lastChild.textContent = !max ? `${R.contaDoFolego}.`
-        : dado == null ? '' : `Dado inicial: ${dado}. Metade da Potência já somada: ${R.folegoDaPotencia(f)}.`;
+      el.firstChild.textContent = !max ? 'Rolar fôlego inicial, 1d6 + 10 + metade de um atributo:'
+        : dado == null ? '' : `Dado inicial: ${dado}. Metade da ${doFolego.find((a) => a.id === atributo).nome} já somada: ${soma}.`;
     }),
     conta(h('div', { className: 'tanque', 'aria-hidden': 'true' }, h('span', {})), (el) => {
       const { atual: tem, max } = f.folego;
