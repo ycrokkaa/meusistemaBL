@@ -39,6 +39,26 @@ test('notas: ficha nova dá 40, mais atributo e perícia sobem, e nunca passa de
   assert.equal(veloz[1].nota, 40);
   assert.equal(R.notas(R.completar({ atributos: { potencia: 50 }, pericias: { chute: 50, pontaria: 50, cabeceio: 50 } })).areas[1].nota, 99);
 });
+test('lê do texto da habilidade o bônus fixo de cada perícia', () => {
+  const ler = (t) => R.bonusDoTexto(t).map((b) => [b.id, b.bonus, b.dados, b.parte]);
+  assert.deepEqual(ler('+4 em chute ou pontaria.'), [['chute', 4, 0, 0.5], ['pontaria', 4, 0, 0.5]]);
+  assert.deepEqual(ler('( +4 Defesa | +4 Roubo de Bola ) ( +2 Dados )'), [['defesa', 4, 2, 1], ['roubo', 4, 2, 1]]);
+  assert.deepEqual(ler('(+5 e +1d em Reflexo)'), [['reflexo', 5, 1, 1]]);
+  assert.deepEqual(ler('(+3 Cabeceio) (Caso gaste +1 de FO ganha +1 no cabeceio)'), [['cabeceio', 3, 0, 1]]);
+  // Condição, fôlego extra, punição no rival e bônus de outra pessoa não contam.
+  for (const t of ['Se passar, +3 em pontaria.', '(-4 em reflexo do goleiro)', '(O aliado recebe +4 em passe)', '(+4 na próxima ação de quem receber o passe)', 'Passe imediato.', '']) assert.deepEqual(ler(t), [], t);
+});
+test('habilidades entram na nota pelo uso: geral 2 vezes por jogo, da classe 1', () => {
+  const chute = (...habilidades) => R.notas(R.completar({ habilidades })).areas[1].nota;
+  const hab = (tipo, efeito) => ({ nome: 'x', custo: 5, efeito, tipo });
+  const [nada, classe, geral] = [chute(), chute(hab('classe', '+6 em chute')), chute(hab('geral', '+6 em chute'))];
+  assert.ok(nada < classe && classe < geral);
+  assert.equal(chute(hab('geral', '+4 em chute')), chute(hab('geral', '+4 em pontaria'))); // as duas pesam igual
+  assert.equal(chute(hab('geral', '+4 em chute ou pontaria')), chute(hab('geral', '+4 em chute')));
+  // Muitas habilidades na mesma perícia: o ganho médio não passa do bônus de uma.
+  const muitas = chute(...Array.from({ length: 9 }, () => hab('geral', '+4 em chute')));
+  assert.ok(muitas <= nada + Math.round(4 * R.NOTA_POR_PONTO * 0.4));
+});
 test('perícia em dois atributos usa o melhor', () => {
   const dri = (atributos) => R.notas(R.completar({ atributos })).areas[3].nota;
   assert.ok(dri({ agilidade: 9 }) > dri({}));

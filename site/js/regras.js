@@ -174,7 +174,7 @@ function atualizarGeral(h) {
 // Cada área junta perícias com um peso (a soma dá 1).
 export const AREAS = [
   { sigla: 'VEL', nome: 'Velocidade', pesos: { corrida: 0.6, reflexo: 0.25, furtividade: 0.15 } },
-  { sigla: 'CHU', nome: 'Chute', pesos: { chute: 0.5, pontaria: 0.3, cabeceio: 0.2 } },
+  { sigla: 'CHU', nome: 'Chute', pesos: { chute: 0.4, pontaria: 0.4, cabeceio: 0.2 } },
   { sigla: 'PAS', nome: 'Passe', pesos: { passe: 0.7, visao: 0.3 } },
   { sigla: 'DRI', nome: 'Drible', pesos: { drible: 0.6, dominio: 0.25, enganacao: 0.15 } },
   { sigla: 'DEF', nome: 'Defesa', pesos: { roubo: 0.35, defesa: 0.25, reflexo: 0.2, carrinho: 0.2 } },
@@ -199,14 +199,84 @@ export function chance(n, x) {
   for (let v = 1; v <= 20; v++) if (passa(v)) soma += (v / 20) ** n - ((v - 1) / 20) ** n;
   return soma;
 }
+
+// ============ HABILIDADES NA NOTA ============
+// Quantas vezes por jogo se usa cada habilidade. A escrita à mão conta como a da classe.
+const USOS_POR_JOGO = { geral: 2, classe: 1 };
+// Quantas vezes por jogo cada perícia é testada, em média. É uma suposição: se for menor, as habilidades pesam mais.
+export const TESTES_POR_JOGO = 4;
+
+const semAcento = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const NA_CARTA = new Set(AREAS.flatMap((a) => Object.keys(a.pesos)));
+const NOMES_NO_TEXTO = Object.entries({
+  corrida: 'corrida', reflexo: 'reflexos?', furtividade: 'furtividade', chute: 'chutes?', pontaria: 'pontaria', cabeceio: 'cabeceio',
+  passe: 'passes?', visao: 'visao de jogo', drible: 'dribles?', dominio: 'dominio', enganacao: 'enganacao',
+  roubo: 'roubo(?: de bola)?', defesa: 'defesa', carrinho: 'carrinho', corpo: 'corpo a corpo', acrobacia: 'acrobacia|acobracia',
+}).map(([id, nome]) => [id, new RegExp(`\\b(?:${nome})\\b`)]);
+// Bônus que depende de condição, de fôlego extra ou que é de outra pessoa não conta.
+const CONDICAO = /\b(caso|se|quando|cada|gast\w*|enquanto|em vez)\b/;
+const DE_OUTRO = /\b(aliad\w*|companheir\w*|oponentes?|inimig\w*|adversari\w*|rivais|goleiro|alvos?|quem|pessoas?)\b/;
+
+// Lê o texto do efeito e devolve [{ id, bonus, dados, parte }]. Em "chute ou pontaria" cada uso serve a uma só, então parte = 1/2.
+export function bonusDoTexto(efeito) {
+  const achados = new Map();
+  let dadosSoltos = 0;
+  for (const trecho of semAcento(efeito).split(/[()[\].;\n]/)) {
+    const vale = trecho.split(CONDICAO)[0];
+    let espera = []; // "+5 e +1 dado em drible": o primeiro número espera o nome que vem depois
+    for (const [, sinal, valor, dado, resto] of vale.matchAll(/([+-])\s*(\d+)(\s*d(?:ados?)?\b)?([^+-]*)/g)) {
+      if (sinal === '-' || DE_OUTRO.test(vale.slice(0, vale.indexOf(sinal)))) { espera = []; continue; }
+      espera.push(dado ? { bonus: 0, dados: Number(valor) } : { bonus: Number(valor), dados: 0 });
+      const onde = resto.split(/\b(?:contra|para|ao|apos|depois|proxim[ao]|quem)\b/)[0];
+      let ids = NOMES_NO_TEXTO.filter(([, nome]) => nome.test(onde)).map(([id]) => id);
+      // "testes de Agilidade e Velocidade": vale para todas as perícias desses atributos.
+      if (!ids.length) ids = [...new Set(ATRIBUTOS.filter((a) => onde.includes(semAcento(a.nome))).flatMap((a) => a.pericias))].filter((id) => NA_CARTA.has(id));
+      if (!ids.length) {
+        if (dado) { dadosSoltos += Number(valor); espera.pop(); } else if (!/^\s*e\s*$/.test(resto)) espera = [];
+        continue;
+      }
+      const parte = /\bou\b|\//.test(onde) ? 1 / ids.length : 1;
+      for (const id of ids) {
+        const soma = espera.reduce((t, x) => ({ bonus: t.bonus + x.bonus, dados: t.dados + x.dados }), { bonus: 0, dados: 0 });
+        const antes = achados.get(id); // o primeiro valor de cada tipo é o básico
+        achados.set(id, antes ? { ...antes, bonus: antes.bonus || soma.bonus, dados: antes.dados || soma.dados } : { id, ...soma, parte });
+      }
+      espera = [];
+    }
+  }
+  // "+1 dado" sem perícia vale para as perícias da habilidade.
+  return [...achados.values()].map((x) => ({ ...x, dados: x.dados + dadosSoltos }));
+}
+
+// O que cada habilidade da ficha soma na nota: [{ nome, usos, bonus }].
+export const habilidadesNaNota = (f) => f.habilidades.map((hab) => ({
+  nome: hab.nome, usos: USOS_POR_JOGO[hab.tipo] ?? USOS_POR_JOGO.classe, bonus: bonusDoTexto(hab.efeito),
+}));
+
+// Quanto as habilidades somam, em média, em cada teste da perícia que rola n dados.
+function ganhoDasHabilidades(lidas, id, n) {
+  let vezes = 0;
+  let soma = 0;
+  for (const { usos, bonus } of lidas) {
+    const b = bonus.find((x) => x.id === id);
+    if (!b) continue;
+    vezes += usos * b.parte;
+    soma += usos * b.parte * (b.bonus + mediaDosDados(n + b.dados) - mediaDosDados(n));
+  }
+  return soma / Math.max(TESTES_POR_JOGO, vezes);
+}
+
 // Perícia que está em dois atributos usa o melhor deles.
-const mediaDoTeste = (f, id) => f.pericias[id]
-  + mediaDosDados(dados(Math.max(...ATRIBUTOS.filter((a) => a.pericias.includes(id)).map((a) => f.atributos[a.id]))));
+const mediaDoTeste = (f, id, lidas) => {
+  const n = dados(Math.max(...ATRIBUTOS.filter((a) => a.pericias.includes(id)).map((a) => f.atributos[a.id])));
+  return f.pericias[id] + mediaDosDados(n) + ganhoDasHabilidades(lidas, id, n);
+};
 
 const media = (lista) => lista.reduce((a, b) => a + b, 0) / lista.length;
 export function notas(f) {
+  const lidas = habilidadesNaNota(f);
   const areas = AREAS.map(({ pesos, ...area }) => {
-    const resultado = Object.entries(pesos).reduce((soma, [id, peso]) => soma + peso * mediaDoTeste(f, id), 0);
+    const resultado = Object.entries(pesos).reduce((soma, [id, peso]) => soma + peso * mediaDoTeste(f, id, lidas), 0);
     const nota = Math.round(NOTA_INICIAL + NOTA_POR_PONTO * (resultado - mediaDosDados(1)));
     return { ...area, nota: Math.min(99, Math.max(1, nota)) };
   });

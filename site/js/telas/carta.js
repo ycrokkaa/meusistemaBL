@@ -1,7 +1,7 @@
 // Carta do jogador e gráfico das seis áreas, calculados pela ficha.
 import { h, svg, semMovimento, trocarTexto } from '../dom.js';
 import { arquivoDeFoto, origemDaFoto } from './fotos.js';
-import { AREAS, NOTA_POR_PONTO, PERICIAS, notas, letra, imagemDaClasse } from '../regras.js';
+import { AREAS, NOTA_POR_PONTO, PERICIAS, TESTES_POR_JOGO, habilidadesNaNota, notas, letra, imagemDaClasse } from '../regras.js';
 
 const CENTRO = 200;
 const RAIO = 115;
@@ -64,6 +64,8 @@ export function cartaDoJogador({ foto, fotoDaCarta, lerNome, dados, mudarFoto, m
   const lista = h('ul', {});
   const retrato = h('div', { className: 'retrato' });
   const radar = grafico();
+  const contadas = h('ul', {});
+  const lerBonus = ({ id, bonus, dados: extras }) => [PERICIAS[id], bonus && `+${bonus}`, extras && `+${extras}d`].filter(Boolean).join(' ');
   const erro = h('p', { className: 'erro', role: 'alert' });
   const tirar = h('button', { type: 'button', className: 'discreto', onclick: () => trocarFoto(null) }, 'Remover foto');
 
@@ -87,6 +89,8 @@ export function cartaDoJogador({ foto, fotoDaCarta, lerNome, dados, mudarFoto, m
     nome.textContent = lerNome();
     lista.replaceChildren(...areas.map((a) => h('li', {}, h('small', {}, a.sigla), h('b', {}, String(a.nota)))));
     radar.mudar(areas);
+    contadas.replaceChildren(...habilidadesNaNota(dados).map(({ nome: hab, usos, bonus }) => h('li', {}, h('b', {}, `${hab || 'Habilidade'}: `),
+      bonus.length ? `${bonus.map(lerBonus).join(bonus.every((b) => b.parte < 1) ? ' ou ' : ', ')} (${usos}x por jogo)` : 'não muda a nota')));
     mostrarFoto();
   }
   atualizar();
@@ -106,9 +110,11 @@ export function cartaDoJogador({ foto, fotoDaCarta, lerNome, dados, mudarFoto, m
           })),
         radar.el),
       h('details', {}, h('summary', {}, 'Como cada número é calculado'),
-        h('p', {}, 'Cada área usa o resultado médio dos testes destas perícias, com os dados do atributo, o bônus da perícia e o crítico. Atributo 1 com perícia 0 dá nota 40, e cada ponto a mais no resultado médio vale ' + NOTA_POR_PONTO + '. Habilidades e passiva não entram.'),
+        h('p', {}, 'Cada área usa o resultado médio dos testes destas perícias, com os dados do atributo, o bônus da perícia e o crítico. Atributo 1 com perícia 0 dá nota 40, e cada ponto a mais no resultado médio vale ' + NOTA_POR_PONTO + '.'),
         h('ul', {}, AREAS.map((a) => h('li', {}, h('b', {}, `${a.nome}: `),
           Object.entries(a.pesos).map(([id, peso]) => `${PERICIAS[id]} ${Math.round(peso * 100)}%`).join(', ')))),
-        h('p', {}, 'O OVR é a média entre as seis áreas e as três melhores.'))),
+        h('p', {}, 'O OVR é a média entre as seis áreas e as três melhores.'),
+        h('p', {}, `As habilidades da ficha também contam: cada geral 2 vezes por jogo e cada uma da classe 1 vez, supondo ${TESTES_POR_JOGO} testes de cada perícia por jogo. Só entra o bônus fixo que está no texto. Ficam fora a passiva, a punição no rival e o bônus que depende de condição ou de fôlego extra.`),
+        contadas)),
   };
 }
