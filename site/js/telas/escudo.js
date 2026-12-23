@@ -1,16 +1,12 @@
 // Escudo do mestre: goleiro, dados, tabelas de consulta, fôlego do elenco e notas que só o mestre lê.
 import { h, campo } from '../dom.js';
 import * as banco from '../banco.js';
-import { completar, d, dados, deslocamento, defesaCorpo, atencao, rolar, DT_DO_FURTIVO, GOLEIROS, MARCADO, RECUPERAR_FOLEGO } from '../regras.js';
+import { completar, d, dados, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
 import { viva } from './partidas.js';
-import { passe } from './importantes.js';
+import { passe, tabelasDeAcoes } from './importantes.js';
 
 const CONSULTA = [
   ['Testes', ['Role os d20 do atributo, fique com o maior e some a perícia.', '20 natural soma 10. 1 natural tira 10.', 'Chute ou disputa com crítico: rola de novo.']],
-  ['Disputa pela bola', ['Roubo de Bola: o alvo responde com Drible ou Corpo a Corpo.', 'Corpo a Corpo: contra a defesa no corpo do alvo, que não rola.', 'Contra Carrinho, só Drible ou Acrobacia. Carrinho que falha: caído até o fim do próximo lance.', `Marcado: ${MARCADO.deslocamento} no deslocamento e ${MARCADO.chute} no chute.`, 'Acompanhar corrida: Reflexo contra a Corrida do outro.']],
-  ['Ações mentais', ['Visão de Jogo, Enganação e Intuição: +3 contra o alvo, +5 no crítico.', 'Enganação: contra a DT de atenção do alvo, que não rola.', 'Intimidação: alvo com -3, ou -5 no crítico. Diplomacia: aliado com +3, ou +5.', 'Perder a Intuição dá o bônus ao rival.']],
-  ['Furtividade', [`DT ${DT_DO_FURTIVO}, rolada a cada lance para manter.`, 'Quem reage a alguém saindo do furtivo tem -5.', 'Achar: Furtividade ou Visão de Jogo.']],
-  ['Interceptar passe', ['Gasta 1 reação e um teste só: Reflexo ou Roubo de Bola contra o passe.', 'A partir do 3º passe seguido no lance, +1 por passe para quem intercepta.']],
   ['Fôlego', [`${RECUPERAR_FOLEGO.map((r) => `${r.nome} +${r.valor}`).join(', ')}.`, 'Zerou: 2 lances sem agir nem reagir. Volta com -5 em tudo e 1 dado a menos.']],
   ['Depois da partida', ['Treino: 1d30 contra DT 15. Passou: 1d3 de atributos, 1d5 de perícias ou 1d10 de fôlego.', 'No crítico, soma 1d8.']],
 ];
@@ -99,7 +95,8 @@ export async function abaEscudo(c) {
     await viva(async () => [elenco(await banco.fichasDaCampanha(c.id))]),
     notas(c, texto),
     passe(),
+    ...tabelasDeAcoes(),
     h('section', { className: 'folha' }, h('h2', {}, 'Consulta rápida'),
-      h('p', { className: 'ajuda' }, 'Já com os números da versão 0.2, ainda sem teste em jogo. O turno de 3 ações e 2 reações está na aba Tabelas importantes.'),
+      h('p', { className: 'ajuda' }, 'Regras novas, ainda sem teste em jogo.'),
       h('div', { className: 'consulta' }, CONSULTA.map(([titulo, itens]) => h('div', {}, h('h3', {}, titulo), h('ul', {}, itens.map((t) => h('li', {}, t))))))));
 }

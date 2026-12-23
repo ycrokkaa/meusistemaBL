@@ -28,27 +28,70 @@ const testes = () => quadro('Dados e chance de passar', ['Atributo', 'Dados', ..
 const fixos = () => quadro('Valores fixos', ['Valor', 'Conta', 'Serve para'],
   valoresFixos.map((v) => [v.nome, `${v.base} + ${v.soma}`, v.uso]), { texto: true, ajuda: 'A sua ficha já mostra os três prontos.' });
 
-const lance = () => quadro('O lance', ['Quem', 'Tem', 'Gasta com'], [
-  ['Com a bola', '3 ações', 'Conduzir, driblar, passar, chutar ou sair da marcação. O primeiro passe é grátis.'],
-  ['Todos os outros', '2 reações', 'Disputar, interceptar, acompanhar ou jogar de primeira.'],
-], { texto: true, ajuda: 'As ações são da bola: quem rouba joga com as que sobraram. No máximo 2 rivais reagem a cada ação. Quando as 3 acabam, tudo volta.' });
+// Ações: [nome, quando, teste, efeito]. O "quando" vai embaixo do nome, para caber no celular.
+const acoes = (titulo, linhas, ajuda) => quadro(titulo, ['Ação', 'Teste', 'O que acontece'],
+  linhas.map(([nome, quando, ...resto]) => [[nome, quando && h('small', {}, quando)], ...resto]), { texto: true, ajuda });
 
-const disputas = () => quadro('Quem responde com o quê', ['Você usa', 'O rival responde', 'Atenção'], [
-  ['Roubo de Bola', 'Drible ou Corpo a Corpo', 'Quem perde não reage de novo contra o mesmo jogador neste lance.'],
-  ['Carrinho', 'Drible ou Acrobacia', 'Falhou: caído até o fim do próximo lance.'],
-  ['Corpo a Corpo', 'Não rola: vale a defesa no corpo', 'Também serve para marcar e para sair da marcação.'],
-  ['Interceptar', 'Resultado do passe', 'Reflexo ou Roubo de Bola, um teste só.'],
-  ['Acompanhar corrida', 'Deslocamento ou Corrida do rival', 'Teste de Reflexo.'],
-  ['Furtividade', `DT ${DT_DO_FURTIVO}`, 'Role a cada lance para manter. Para achar: Furtividade ou Visão de Jogo.'],
+const lance = () => quadro('Ações por lance', ['Tipo', 'Quantas', 'Quem'], [
+  ['Física', 3, 'Quem está com a bola. As ações são dela: quem rouba joga com as que sobraram.'],
+  ['Reação', 2, 'Todos os outros'],
+  ['Mental', 1, 'Todos'],
+  ['Livre', 1, 'Todos. Cada extra custa 3 de fôlego, e mais 1 a cada nova extra.'],
+], { texto: true, ajuda: 'Cada ação das tabelas gasta 1. Falar e responder a uma disputa não gastam nada. Quando as 3 físicas acabam, tudo volta.' });
+
+const fisicas = () => acoes('Ações físicas, com a bola', [
+  ['Conduzir', 'Andar com a bola', 'Nenhum', 'Anda o deslocamento -5 m.'],
+  ['Driblar', 'Rival perto', 'Drible x Reflexo', 'Passou: o rival não reage mais a você neste lance. Perdeu: ele fica com a bola.'],
+  ['Passar', 'Aliado livre', `Até ${PASSE.automatico} m, nenhum. Acima, Passe`, 'Veja a tabela do passe.'],
+  ['Cruzar', 'Da lateral, 31 m ou mais', 'Passe, na mesma tabela', 'Bola alta: quem recebe usa Domínio, Acrobacia ou Cabeceio.'],
+  ['Chutar', 'Perto do gol', 'Chute ou Pontaria x goleiro', 'Venceu, é gol. +3 dentro da sua área de gol.'],
+  ['Chute disfarçado', 'Fingir o chute e passar', 'Chute, depois Passe', 'Cada 10 no Chute dá +1 no Passe. Cada 20 natural dá +1 dado.'],
+  ['Levantar a bola', 'Antes de finalizar pelo alto', 'Nenhum', 'A próxima finalização pode ser voleio, bicicleta ou cabeceio.'],
+  ['Segurar a bola', 'Esperar o time subir', 'Nenhum', '+2 no próximo Domínio. Um aliado ganha +1 reação neste lance.'],
+  ['Sair da marcação', 'Está marcado', 'Corpo a Corpo x defesa no corpo, ou Corrida x Corpo a Corpo', 'Deixa de estar marcado.'],
+]);
+
+const reacoes = () => acoes('Reações, sem a bola', [
+  ['Roubar', 'Encostou em quem tem a bola', 'Roubo de Bola x Drible ou Corpo a Corpo', 'Fica com a bola.'],
+  ['Carrinho', 'Encostou em quem tem a bola', 'Carrinho x Drible ou Acrobacia', 'Fica com a bola e derruba. Falhou: caído até o fim do próximo lance.'],
+  ['Corpo a Corpo', 'Encostou em quem tem a bola', 'Corpo a Corpo x defesa no corpo', 'Fica com a bola.'],
+  ['Marcar', 'Rival ao lado', 'Corpo a Corpo x defesa no corpo', `Marcado: ${MARCADO.deslocamento} m no deslocamento e ${MARCADO.chute} no chute.`],
+  ['Interceptar', 'Passe perto de você', 'Reflexo ou Roubo de Bola x Passe', 'Fica com a bola. Do 3º passe seguido em diante, +1 por passe.'],
+  ['Cortar de cabeça', 'Passe alto ou cruzamento', 'Cabeceio x Passe', 'Venceu: rola Domínio, com -1 a cada 10 do passe, ou toca de cabeça direto.'],
+  ['Acompanhar', 'Rival correu perto', 'Reflexo x deslocamento dele', 'Vai junto.'],
+  ['Partir para cima', 'Quem tem a bola está dentro do seu deslocamento', 'Nenhum', 'Vai até ele. A disputa custa outra reação.'],
+  ['Disputar corrida', 'Os dois correm para o mesmo ponto', 'Corrida x Corrida', 'Quem perde fica 3 m atrás a cada 2 de diferença.'],
+  ['Toque de primeira', 'Acabou de receber', 'Passe com -2', 'Passa na hora até 25 m, sem gastar ação da bola.'],
+  ['Finalizar de cabeça', 'Recebeu bola alta', 'Cabeceio x goleiro', 'Venceu, é gol. Alcança metade da sua área de gol.'],
+  ['Proteger o gol', 'Está na linha do chute', 'Defesa x Chute', 'Venceu: a bola vai para fora.'],
+  ['Ir no rebote', 'Goleiro espalmou ou bola solta', 'Reflexo DT 15', 'Entre quem passou, o maior resultado fica com a bola.'],
+], 'No máximo 2 rivais reagem a cada ação. Quem perdeu a disputa não reage de novo ao mesmo jogador neste lance. Andar até metade do deslocamento entre as ações da bola não gasta reação.');
+
+const mentais = () => acoes('Ações mentais', [
+  ['Visão de Jogo', '', 'x Visão de Jogo', '+3 contra o alvo, ou +5 no crítico.'],
+  ['Enganação', '', 'x DT de atenção', '+3 contra o alvo, ou +5 no crítico. Sem a bola, também serve para sair da marcação.'],
+  ['Intuição', '', 'x Intuição', '+3 contra o alvo, ou +5 no crítico. Se perder, o rival ganha +3.'],
+  ['Intimidação', '', 'x teste do rival', 'Alvo com -3, ou -5 no crítico.'],
+  ['Diplomacia', '', 'Diplomacia', 'Aliado com +3, ou +5 no crítico.'],
+  ['Estudar o campo', '', 'Visão de Jogo, com DT do mestre', 'O mestre dá uma dica ou informação.'],
+  ['Preparar ação', '', 'Nenhum', 'Escolhe 1 ação. No próximo lance ela sai sem gastar.'],
+], 'O bônus dura até o fim do lance e não acumula no mesmo alvo.');
+
+const livres = () => acoes('Ações livres', [
+  ['Ficar furtivo', 'Sem a bola', `Furtividade DT ${DT_DO_FURTIVO}`, 'Some do mapa e anda +5 m. Role a cada lance para manter. Quem reage à sua saída tem -5.'],
+  ['Perceber', 'Tem alguém furtivo', 'Percepção x Furtividade', 'Acha quem está furtivo.'],
+  ['Usar habilidade', 'A habilidade não diz qual ação gasta', 'O da habilidade', 'Fora da vez, gasta 1 reação.'],
+]);
+
+const bolaParada = () => quadro('Bola parada', ['Lance', 'Como resolve'], [
+  ['Falta', 'O mestre decide pelo contato ou por um resultado muito baixo. Vira tiro livre.'],
+  ['Tiro livre', 'Pontaria x goleiro, ou Passe. Barreira de 0 a 4: cada um dá -1 na Pontaria ou +1 ao goleiro.'],
+  ['Pênalti', 'Chute DT 10 para não isolar. Depois, cobrador e goleiro escolhem em segredo 1 de 5 direções. Iguais, defendeu. Diferentes, gol.'],
+  ['Escanteio', 'Passe para a área, ou Pontaria x goleiro direto.'],
 ], { texto: true });
 
-const mentais = () => quadro('Ações mentais', ['Ação', 'Contra', 'Efeito', 'No crítico'], [
-  ['Visão de Jogo', 'Teste do rival', 'Você com +3', '+5'],
-  ['Intuição', 'Intuição do rival', 'Você com +3. Se perder, o bônus é dele', '+5'],
-  ['Enganação', 'DT de atenção', 'Você com +3', '+5'],
-  ['Intimidação', 'Teste do rival', 'Rival com -3', '-5'],
-  ['Diplomacia', 'Aliado', 'Aliado com +3', '+5'],
-], { texto: true, ajuda: 'Uma por jogador em cada lance, sem gastar ação nem reação. Dura até o fim do lance e não acumula no mesmo alvo.' });
+// O escudo mostra as mesmas tabelas, para os dois nunca discordarem.
+export const tabelasDeAcoes = () => [lance(), fisicas(), reacoes(), mentais(), livres(), bolaParada()];
 
 const ajustes = () => quadro('Bônus e punições', ['Situação', 'Quanto', 'Em quê'], [
   ['Dentro da sua área de gol', '+3', 'Chute'],
@@ -64,8 +107,12 @@ const folego = () => quadro('Fôlego', ['Situação', 'Fôlego'], [
   ['Corrida extra, 1 por lance', '-5'],
 ], { ajuda: 'Zerou: 2 lances fora. Volta com -5 em tudo e 1 dado a menos.' });
 
-export const abaImportantes = () => h('div', { className: 'viva' },
-  h('p', { className: 'ajuda' }, 'Números da versão 0.2 das regras, ainda em teste.'),
-  testes(), passe(), lance(), disputas(), mentais(),
-  h('div', { className: 'dois-times' }, ajustes(), folego()),
-  fixos());
+export function abaImportantes() {
+  const partes = [...tabelasDeAcoes(), testes(), passe(), ajustes(), folego(), fixos()];
+  return h('div', { className: 'viva importantes' },
+    h('p', { className: 'ajuda' }, 'Regras novas, ainda em teste.'),
+    h('nav', { className: 'atalhos', 'aria-label': 'Ir para a tabela' }, partes.map((parte) => h('button', {
+      type: 'button', onclick: () => parte.scrollIntoView(),
+    }, parte.querySelector('h2').textContent))),
+    partes);
+}

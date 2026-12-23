@@ -173,8 +173,15 @@ test('duas fases, da criação dos times até as artes', async () => {
   await j.getByRole('tab', { name: 'Tabelas importantes' }).click();
   await j.getByRole('heading', { name: 'Dados e chance de passar' }).waitFor();
   await j.getByText('Com 27 ou mais').waitFor();
-  assert.equal(await j.locator('#painel-importantes').getByText(/goleiro/i).count(), 0);
+  await botao(j, 'Ações livres').click();
+  await j.waitForFunction(() => {
+    const titulo = [...document.querySelectorAll('#painel-importantes h2')].find((x) => x.textContent === 'Ações livres').getBoundingClientRect();
+    return titulo.top >= document.querySelector('.fixa').getBoundingClientRect().bottom - 1 && titulo.top < innerHeight / 2;
+  });
+  assert.equal(await j.locator('#painel-importantes').getByText(/\dd20 \+ \d/).count(), 0);
   assert.ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // Nenhuma tabela de frases fica cortada no celular.
+  assert.equal(await j.evaluate(() => [...document.querySelectorAll('#painel-importantes .rolar:has(.texto)')].filter((x) => x.scrollWidth > x.clientWidth).length), 0);
   await foto(j, 'p9-importantes-celular');
   await ir(j, 'partidas');
   await j.getByRole('link', { name: /Time Z/ }).click();

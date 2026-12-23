@@ -17,8 +17,13 @@ fieldset.opcoes legend { margin-bottom: .5rem; }
 .tabela .tirar { font-size: .875rem; font-weight: 400; margin-left: .5rem; }
 
 /* tabela de frases: o texto quebra em vez de alargar a tela */
+.tabela.texto small { color: var(--tinta-leve); }
 .tabela.texto th, .tabela.texto td { text-align: left; white-space: normal; vertical-align: top; }
-@media (max-width: 40rem) { .tabela.texto th, .tabela.texto td { min-width: 0; padding-inline: .375rem; } }
+@media (max-width: 40rem) { .tabela.texto th, .tabela.texto td { min-width: 0; padding-inline: .25rem; font-size: .875rem; } }
+
+/* tabelas importantes: atalhos no topo. A margem deixa o título abaixo da barra de abas grudada */
+.atalhos { display: flex; flex-wrap: wrap; gap: .5rem; }
+.importantes > .folha { scroll-margin-top: 5rem; }
 
 /* 2ª fase: o caminho de 2 contra 2 até os 5 */
 .etapas { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 1rem; }
