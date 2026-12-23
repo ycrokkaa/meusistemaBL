@@ -7,7 +7,7 @@ const sb = configurado ? window.supabase.createClient(supabaseUrl, supabaseChave
 // Não mude o domínio depois que houver contas: elas deixariam de entrar.
 const DOMINIO = 'meusistemabl.netlify.app';
 const CAMPANHA = 'id,nome,descricao,mestre_id,criada_em,mestre:perfis!mestre_id(usuario)';
-const FICHA = '*,dono:perfis!dono_id(usuario),campanha:campanhas(id,nome,mestre_id)';
+const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,atualizada_em,dono:perfis!dono_id(usuario),campanha:campanhas(id,nome,mestre_id)';
 
 const MENSAGENS = [
   [/invalid login credentials/i, 'Usuário ou senha não conferem.'],
@@ -79,7 +79,7 @@ export const tirarParticipante = async (id, jogador) =>
 /* ---------- fichas ---------- */
 export const minhasFichas = async () => conferir(await sb.from('fichas').select(FICHA).eq('dono_id', eu.id).order('criada_em'));
 export const fichasDaCampanha = async (id) => conferir(await sb.from('fichas').select(FICHA).eq('campanha_id', id).order('criada_em'));
-export const lerFicha = async (id) => conferir(await sb.from('fichas').select(FICHA).eq('id', id).maybeSingle());
+export const lerFicha = async (id) => conferir(await sb.from('fichas').select(`${FICHA},foto`).eq('id', id).maybeSingle());
 export const criarFicha = async (dados) => conferir(await sb.from('fichas').insert(dados).select('id').single()).id;
 export const apagarFicha = async (id) => conferir(await sb.from('fichas').delete().eq('id', id));
 

@@ -3,6 +3,7 @@ import * as banco from '../banco.js';
 import { mostrar } from '../app.js';
 import { completar } from '../regras.js';
 import { painelDoJogo } from './jogo.js';
+import { cartaDoJogador } from './carta.js';
 
 const ESPERA = 700; // ms sem digitar antes de gravar
 
@@ -69,7 +70,14 @@ export async function telaFicha(id) {
   if (campanha) campanha.value = f.campanha_id ?? '';
 
   const dados = completar(f.dados);
-  const jogo = painelDoJogo(dados, () => g.mudar({ dados }));
+  const carta = cartaDoJogador({
+    foto: f.foto,
+    lerNome: () => nome.value.trim(),
+    dados,
+    mudarFoto: (foto) => g.mudar({ foto }),
+  });
+  nome.addEventListener('input', carta.atualizar);
+  const jogo = painelDoJogo(dados, () => { carta.atualizar(); g.mudar({ dados }); });
 
   const fechando = (e) => { if (g.falta()) e.preventDefault(); };
   const escondendo = () => { if (document.hidden) g.agora(); };
@@ -92,6 +100,7 @@ export async function telaFicha(id) {
           campo('Número', numero), campo('Nome do personagem', nome),
           minha && campo('Campanha', campanha)),
         h('div', { className: 'pessoais' }, jogo.pessoais)),
+      carta.secao,
       ...jogo.secoes,
       h('section', { className: 'folha' },
         h('h2', {}, 'Anotações'),

@@ -107,6 +107,9 @@ export function painelDoJogo(f, salvar) {
   const pessoais = [
     campo('Idade', h('input', texto('idade', { maxLength: 20 }))),
     campo('Altura', h('input', texto('altura', { maxLength: 20 }))),
+    campo('Perna boa', h('select', { onchange: (e) => { f.perna = e.target.value; mudou(); } },
+      [['', 'Não definida'], ['PD', 'Direita'], ['PE', 'Esquerda'], ['PD/PE', 'As duas']].map(([valor, nome]) =>
+        h('option', { value: valor, selected: f.perna === valor }, nome)))),
     campo('Despertar', numero('Despertar', f.despertar, 0, 99, (v) => { f.despertar = v; mudou(); })),
   ];
   return { pessoais, secoes: [folego, atributos, classe] };

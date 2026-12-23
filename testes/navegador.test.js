@@ -10,6 +10,7 @@ const FOTOS = process.env.FOTOS; // pasta para guardar imagens das telas (opcion
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2' };
 let servidor, base, navegador;
 const erros = [];
+let FOTO;
 
 before(async () => {
   const csp = (await readFile('netlify.toml', 'utf8')).match(/Content-Security-Policy = "(.+)"/)[1].replace("connect-src 'self'", `connect-src 'self' ${URL_LOCAL}`);
@@ -25,6 +26,11 @@ before(async () => {
   await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${servidor.address().port}/`;
   navegador = await chromium.launch();
+  // Um retrato de teste maior que o limite, desenhado na hora.
+  const p = await navegador.newPage({ viewport: { width: 900, height: 1100 } });
+  await p.setContent('<body style="margin:0;background:#9db"><div style="margin:150px auto 0;width:420px;height:520px;border-radius:50%;background:#e8b898;border-top:160px solid #222;box-sizing:border-box"></div><div style="margin:20px auto;width:800px;height:500px;border-radius:200px;background:#1a3bd1">');
+  FOTO = await p.screenshot();
+  await p.close();
 });
 after(async () => { await navegador?.close(); servidor?.close(); });
 
@@ -106,6 +112,15 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await botao(j, 'Gol +6').click();
   assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '14');
   await j.getByLabel('Classe', { exact: true }).fill('Predador');
+  // A carta acompanha a ficha e guarda a foto reduzida.
+  const antes = Number(await j.locator('.carta .geral b').textContent());
+  await j.getByLabel('Corrida, em Velocidade').fill('9');
+  await j.getByLabel('Perna boa').selectOption('PD');
+  assert.ok(Number(await j.locator('.carta .geral b').textContent()) > antes);
+  await j.getByLabel('Escolher foto').setInputFiles({ name: 'nota.txt', mimeType: 'image/png', buffer: Buffer.from('não é imagem') });
+  await j.getByText('Não consegui abrir essa imagem.').waitFor();
+  await j.getByLabel('Escolher foto').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: FOTO });
+  await j.locator('.retrato img').waitFor();
   await j.getByText('Salvo', { exact: true }).waitFor();
   await foto(j, '4b-ficha-cheia-celular');
 
@@ -123,6 +138,8 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await foto(m, '6-campanha-mestre');
   await m.getByRole('link', { name: /Isagi/ }).click();
   await titulo(m, `Ficha de ${ana}`);
+  assert.match(await m.locator('.retrato img').getAttribute('src'), /^data:image\/jpeg;base64,/);
+  assert.equal(await m.locator('.perna').textContent(), 'PD');
   assert.equal(await m.getByLabel('Fôlego atual').inputValue(), '14');
   assert.equal(await m.getByLabel('Classe', { exact: true }).inputValue(), 'Predador');
   assert.equal(await botao(m, 'Apagar ficha').count(), 0);
