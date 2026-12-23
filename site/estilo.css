@@ -379,3 +379,9 @@ dialog.janela-classes { width: min(66rem, calc(100% - 2rem)); }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* escolha de habilidades */
+.escolhas { display: grid; gap: .25rem; }
+.escolhas > p:first-child { font-weight: 600; }
+.a-mais { padding: .5rem .75rem; background: var(--destaque); color: var(--sobre-destaque); font-weight: 600; }
+.opcoes-hab { max-height: 60dvh; overflow-y: auto; }

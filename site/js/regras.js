@@ -115,6 +115,23 @@ export function notas(f) {
 // O custo pode ter vários valores, como '9/11/15': um botão para cada.
 export const custos = (h) => String(h.custo).split('/').map(Number);
 
+// ============ ESCOLHA DE HABILIDADES ============
+// O jogador começa com 1 da classe e 2 gerais, e cada despertar dá mais 1, da classe ou geral ('livre').
+export const ESCOLHAS_INICIAIS = { classe: 1, geral: 2 };
+export const ESCOLHAS_POR_DESPERTAR = { classe: 0, geral: 0, livre: 1 };
+
+// Habilidade escrita à mão não tem tipo e não gasta escolha.
+export function escolhas(f) {
+  const [classe, geral] = ['classe', 'geral'].map((tipo) => ({
+    tem: f.habilidades.filter((h) => h.tipo === tipo).length,
+    pode: ESCOLHAS_INICIAIS[tipo] + f.despertar * ESCOLHAS_POR_DESPERTAR[tipo],
+  }));
+  const livres = f.despertar * ESCOLHAS_POR_DESPERTAR.livre;
+  const usadas = [classe, geral].reduce((soma, t) => soma + Math.max(0, t.tem - t.pode), 0);
+  for (const t of [classe, geral]) t.faltam = Math.max(0, t.pode - t.tem) + Math.max(0, livres - usadas);
+  return { classe, geral, livres, livresUsadas: Math.min(usadas, livres), sobrando: Math.max(0, usadas - livres) };
+}
+
 // ============ CLASSES ============
 // A lista fica em classes/classes.json. A ficha guarda o que a classe pôs nela, para tirar só isso ao trocar.
 export const imagemDaClasse = (slug) => (/^[a-z0-9-]+$/.test(slug ?? '') ? `classes/${slug}.webp` : null);
@@ -125,21 +142,24 @@ export function tirarClasse(f) {
   }
   const passiva = f.pontosDaClasse?.passiva;
   if (passiva && f.passiva.includes(passiva)) f.passiva = f.passiva.split(passiva).join('').trim();
-  f.habilidades = f.habilidades.filter((h) => !h.daClasse);
+  // O que a pessoa editou fica, e deixa de contar como escolha da classe.
+  f.habilidades = f.habilidades.filter((h) => !h.daClasse).map(({ tipo, ...h }) => (tipo === 'geral' ? { ...h, tipo } : h));
   f.periciasDeClasse = f.periciasDeClasse.filter((id) => !f.pontosDaClasse?.pericias[id]);
   Object.assign(f, { classe: '', classeSlug: '', pontosDaClasse: null });
 }
 
-// preencher = false: a pessoa já tinha digitado tudo da classe na ficha.
+// preencher = false: a pessoa já tinha digitado os pontos e a passiva na ficha.
+// As habilidades não entram sozinhas: o jogador escolhe.
 export function usarClasse(f, c, preencher = true) {
+  const mesma = f.classeSlug === c.slug && f.habilidades;
   tirarClasse(f);
+  if (mesma) f.habilidades = [...mesma];
   Object.assign(f, { classe: c.nome, classeSlug: c.slug });
   const extras = PERICIAS_DE_CLASSE.filter((id) => c.pericias[id]);
   f.periciasDeClasse = [...new Set([...f.periciasDeClasse, ...extras])];
   if (!preencher) return;
   f.pontosDaClasse = { atributos: { ...c.atributos }, pericias: { ...c.pericias }, passiva: c.passiva };
   f.passiva = [f.passiva, c.passiva].filter(Boolean).join('\n\n');
-  f.habilidades.push(...c.habilidades.map((h) => ({ ...h, daClasse: true })));
   for (const grupo of ['atributos', 'pericias']) {
     for (const [id, v] of Object.entries(c[grupo])) f[grupo][id] += v;
   }
@@ -155,7 +175,11 @@ export function completar(d = {}) {
     pericias: base(Object.keys(PERICIAS), 0, d.pericias),
     periciasDeClasse: [...(d.periciasDeClasse ?? [])],
     folego: { atual: 0, max: 0, ...d.folego },
-    habilidades: (d.habilidades ?? []).map((h) => ({ ...h })),
+    // Ficha salva antes de existir a escolha: descobre o tipo de cada habilidade.
+    habilidades: (d.habilidades ?? []).map((h) => {
+      const tipo = h.tipo ?? (h.daClasse ? 'classe' : HABILIDADES_GERAIS.some((g) => g.nome === h.nome) ? 'geral' : null);
+      return tipo ? { ...h, tipo } : { ...h };
+    }),
   };
 }
 

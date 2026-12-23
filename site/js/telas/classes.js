@@ -3,7 +3,7 @@ import { h, abrirDialogo, avisar } from '../dom.js';
 import * as R from '../regras.js';
 
 let lista;
-async function lerClasses() {
+export async function lerClasses() {
   if (!lista) {
     const r = await fetch('classes/classes.json');
     if (!r.ok) throw new Error();
@@ -23,7 +23,7 @@ export async function escolherClasse(f, mudou) {
 
   let escolhida;
   const detalhe = h('div', { className: 'detalhe', role: 'status' });
-  // Quem digitou a classe à mão antes provavelmente já digitou o resto também.
+  // Quem digitou a classe à mão antes provavelmente já digitou os pontos também.
   const preencher = h('input', { type: 'checkbox', checked: !(f.classe && !f.pontosDaClasse) });
   const usar = h('button', {
     type: 'button', className: 'principal', disabled: true,
@@ -65,7 +65,7 @@ export async function escolherClasse(f, mudou) {
     h('div', { className: 'vitrine' },
       h('div', { className: 'classes', role: 'radiogroup', 'aria-label': 'Classes' }, itens.map((i) => i.el), nada),
       detalhe),
-    h('label', { className: 'marca-opcao' }, preencher, 'Preencher pontos, passiva e habilidades na ficha'),
+    h('label', { className: 'marca-opcao' }, preencher, 'Preencher pontos e passiva na ficha'),
     h('div', { className: 'acoes' }, usar, h('button', { type: 'button', className: 'discreto', onclick: () => d.close() }, 'Cancelar')),
   ]);
   d.classList.add('largo', 'janela-classes');
