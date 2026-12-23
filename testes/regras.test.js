@@ -107,6 +107,32 @@ test('ficha preenchida com +5 e +3 da classe passa a +2 e +1 uma vez só, sem pe
   assert.ok(CLASSES.every((c) => Object.values(c.pericias).every((v) => v === 2 || v === 1)));
 });
 
+test('ficha salva recebe os textos novos, menos no que a pessoa editou', () => {
+  const c = CLASSES.find((x) => x.passiva);
+  const [a, b] = c.habilidades;
+  const f = R.completar({
+    classe: c.nome, classeSlug: c.slug, passiva: 'Minha\n\nvelha', pontosDaClasse: { atributos: {}, pericias: {}, passiva: 'velha' },
+    habilidades: [{ ...a, custo: '1', efeito: 'velho', tipo: 'classe', daClasse: true }, { ...b, efeito: 'meu', tipo: 'classe' },
+      { nome: 'Tesoura', custo: 9, efeito: '+7 em carrinho.', tipo: 'geral' }, { nome: 'Rabona', custo: 9, efeito: 'meu', tipo: 'geral' }],
+  });
+  R.atualizarTextos(f, CLASSES);
+  assert.deepEqual(f.habilidades.map((h) => h.efeito), [a.efeito, 'meu', '+5 em carrinho.', 'meu']);
+  assert.equal(f.habilidades[0].custo, a.custo);
+  assert.equal(f.passiva, `Minha\n\n${c.passiva}`);
+  const denovo = structuredClone(f);
+  R.atualizarTextos(denovo, CLASSES);
+  assert.deepEqual(denovo, f);
+  R.tirarClasse(f);
+  assert.equal(f.passiva, 'Minha');
+});
+
+test('nenhum texto de classe ou habilidade geral guarda bônus acima da escala nova', () => {
+  const textos = [...CLASSES.flatMap((c) => c.habilidades.map((h) => [`${c.nome}, ${h.nome}`, h.efeito])), ...R.HABILIDADES_GERAIS.map((h) => [h.nome, h.efeito])];
+  const altos = textos.filter(([, t]) => /\+ ?(1[05]|13|11)\b/.test(t));
+  assert.deepEqual(altos, []);
+  assert.ok(textos.every(([, t]) => !/editado|às \d\d:\d\d/.test(t)));
+});
+
 test('chance de passar conta o crítico e o 1 natural', () => {
   assert.ok(Math.abs(R.chance(1, 20) - 0.05) < 1e-9);
   assert.ok(Math.abs(R.chance(1, 30) - 0.05) < 1e-9);

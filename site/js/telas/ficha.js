@@ -1,7 +1,8 @@
 import { h, campo, confirmar, avisar, trocarTexto } from '../dom.js';
 import * as banco from '../banco.js';
 import { mostrar } from '../app.js';
-import { completar, imagemDaClasse, notas } from '../regras.js';
+import { completar, imagemDaClasse, notas, atualizarTextos } from '../regras.js';
+import { lerClasses } from './classes.js';
 import { painelDoJogo } from './jogo.js';
 import { cartaDoJogador } from './carta.js';
 import { abas } from './abas.js';
@@ -98,6 +99,8 @@ export async function telaFicha(id, aba) {
   if (campanha) campanha.value = f.campanha_id ?? '';
 
   const dados = completar(f.dados);
+  // Sem a lista de classes, a ficha abre com os textos que já tinha.
+  if (dados.classeSlug) await lerClasses().then((classes) => atualizarTextos(dados, classes)).catch((e) => console.error(e));
   let foto = f.foto;
   const carta = cartaDoJogador({
     foto,
