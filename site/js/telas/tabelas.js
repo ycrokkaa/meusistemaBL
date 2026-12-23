@@ -1,4 +1,4 @@
-// Aba Tabelas: grupos e artilharia da 1ª fase, prova, times e eliminados da 2ª.
+// Aba Classificação: grupos e artilharia da 1ª fase, prova, times e eliminados da 2ª.
 import { h, campo, confirmar, dialogoFormulario } from '../dom.js';
 import * as banco from '../banco.js';
 import * as F from '../fases.js';

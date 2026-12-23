@@ -106,3 +106,11 @@ test('ficha preenchida com +5 e +3 da classe passa a +2 e +1 uma vez só, sem pe
   assert.deepEqual([f.pericias.passe, f.pericias.drible, f.atributos.tecnica], [2, 0, 1]);
   assert.ok(CLASSES.every((c) => Object.values(c.pericias).every((v) => v === 2 || v === 1)));
 });
+
+test('chance de passar conta o crítico e o 1 natural', () => {
+  assert.ok(Math.abs(R.chance(1, 20) - 0.05) < 1e-9);
+  assert.ok(Math.abs(R.chance(1, 30) - 0.05) < 1e-9);
+  assert.ok(Math.abs(R.chance(1, 31) - 0) < 1e-9);
+  assert.ok(Math.abs(R.chance(1, 2) - 0.95) < 1e-9);
+  assert.ok(Math.abs(R.chance(2, 15) - (1 - 0.7 ** 2)) < 1e-9);
+});

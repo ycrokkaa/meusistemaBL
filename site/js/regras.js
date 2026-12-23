@@ -38,6 +38,12 @@ export const deslocamento = (f) => DESLOCAMENTO_BASE + f.atributos.velocidade + 
 export const defesaCorpo = (f) => DEFESA_BASE + f.atributos.agilidade + f.pericias.reflexo;
 export const atencao = (f) => ATENCAO_BASE + f.atributos.conhecimento + f.pericias.visao;
 
+export const valoresFixos = [
+  { nome: 'Deslocamento', base: DESLOCAMENTO_BASE, soma: 'Velocidade + Corrida', uso: 'Metros por lance, e a DT para quem acompanha você.' },
+  { nome: 'Defesa no corpo', base: DEFESA_BASE, soma: 'Agilidade + Reflexo', uso: 'DT de quem usa Corpo a Corpo em você.' },
+  { nome: 'DT de atenção', base: ATENCAO_BASE, soma: 'Conhecimento + Visão de Jogo', uso: 'DT de quem usa Enganação em você.' },
+];
+
 export const RECUPERAR_FOLEGO = [
   { nome: 'Gol', curto: 'Gol', valor: 6 },
   { nome: 'Parado', curto: 'Parado', valor: 4 },
@@ -99,6 +105,13 @@ export function mediaDosDados(n) {
   let media = 10 * (1 - ate(19)) - 10 * ate(1);
   for (let v = 1; v <= 20; v++) media += v * (ate(v) - ate(v - 1));
   return media;
+}
+// Chance de n d20 (fica o maior, com o crítico) chegarem a x, sem bônus. De 20 a 30, só com o 20 natural.
+export function chance(n, x) {
+  const passa = (v) => v + (v === 20 ? 10 : v === 1 ? -10 : 0) >= x;
+  let soma = 0;
+  for (let v = 1; v <= 20; v++) if (passa(v)) soma += (v / 20) ** n - ((v - 1) / 20) ** n;
+  return soma;
 }
 // Perícia que está em dois atributos usa o melhor deles.
 const mediaDoTeste = (f, id) => f.pericias[id]
@@ -211,7 +224,7 @@ export const PASSE = {
   automatico: 10, // metros sem precisar de teste
   limpo: 17, // chega sem teste de Domínio
   bonus: 19, // sem contar o crítico
-  perfeito: 30, // contando o crítico
+  perfeito: 27, // contando o crítico
 };
 // [passe até, DT até 40 m, de 41 a 80 m, mais de 80 m]
 export const DT_DO_DOMINIO = [[7, 13, 21, 28], [PASSE.limpo - 1, 10, 17, 23]];

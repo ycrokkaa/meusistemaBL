@@ -16,6 +16,10 @@ fieldset.opcoes legend { margin-bottom: .5rem; }
 .tabela .fora td:first-child, .tabela .passa td:first-child { box-shadow: none; }
 .tabela .tirar { font-size: .875rem; font-weight: 400; margin-left: .5rem; }
 
+/* tabela de frases: o texto quebra em vez de alargar a tela */
+.tabela.texto th, .tabela.texto td { text-align: left; white-space: normal; vertical-align: top; }
+@media (max-width: 40rem) { .tabela.texto th, .tabela.texto td { min-width: 0; padding-inline: .375rem; } }
+
 /* 2ª fase: o caminho de 2 contra 2 até os 5 */
 .etapas { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 1rem; }
 .etapas > li { display: grid; align-content: start; gap: .75rem; padding-top: .5rem; border-top: 4px solid var(--tinta-leve); }

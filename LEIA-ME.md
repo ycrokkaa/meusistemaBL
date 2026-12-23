@@ -23,6 +23,8 @@ Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a 
 
 As regras das duas seleções (pontos, quem passa, gols para vencer, tamanho dos times) ficam em `site/js/fases.js`. A tabela e os elencos da 2ª fase são calculados pelas partidas encerradas, então reabrir ou apagar uma partida corrige tudo sozinho. Só o mestre cria e muda; os jogadores acompanham. As notas do escudo só o mestre lê.
 
+A aba **Tabelas importantes** (`site/js/telas/importantes.js`) é a consulta das regras para todos. Os números vêm de `site/js/regras.js`; os dos goleiros ficam só no escudo.
+
 As imagens (resultado, classificação, tabela de times e tabela do grupo) são desenhadas em `site/js/telas/arte.js`. Os pontos BL estão desligados em `MOSTRAR_BL`, no `fases.js`.
 
 ## Abas e visual

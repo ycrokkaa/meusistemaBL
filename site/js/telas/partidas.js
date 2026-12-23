@@ -38,7 +38,7 @@ export function criarPartidaCom(c, fase, [a, b], partidas) {
   const lista = (t, lado) => h('fieldset', { className: 'opcoes' }, h('legend', {}, t.nome),
     t.jogadores.length
       ? t.jogadores.map((j) => h('label', { className: 'escolha' }, h('input', { type: 'checkbox', name: lado, value: j.id, checked: true, disabled: fase === 2 }), nomeCom(j)))
-      : h('p', { className: 'ajuda' }, 'Sem jogadores. Os gols entram sem autor, ou coloque o elenco antes, na aba Tabelas.'));
+      : h('p', { className: 'ajuda' }, 'Sem jogadores. Os gols entram sem autor, ou coloque o elenco antes, na aba Classificação.'));
   dialogoFormulario('Quem joga?', {
     botao: 'Começar partida',
     enviar: async (d) => {
@@ -96,7 +96,7 @@ export const abaPartidas = (c, mestre) => viva(async () => {
   const semTimes = times.length < 2;
   return [
     bloco('Em andamento', abertas,
-      mestre && semTimes ? 'Primeiro monte os times na aba Tabelas. Depois a partida é criada aqui.' : 'Nenhuma partida rolando agora.',
+      mestre && semTimes ? 'Primeiro monte os times na aba Classificação. Depois a partida é criada aqui.' : 'Nenhuma partida rolando agora.',
       mestre && !semTimes && h('button', { type: 'button', className: 'principal', onclick: () => escolherTimes(c, times, partidas) }, 'Criar partida')),
     abertas.length > 0 && arteDosTimes(abertas),
     feitas.length > 0 && bloco('Encerradas', feitas, ''),

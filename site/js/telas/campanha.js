@@ -5,6 +5,7 @@ import { abas } from './abas.js';
 import { abaPartidas } from './partidas.js';
 import { abaTabelas } from './tabelas.js';
 import { abaEscudo } from './escudo.js';
+import { abaImportantes } from './importantes.js';
 import { elenco as listaDeFichas, heroi, botaoCriarFicha } from './pecas.js';
 
 const linkDe = (codigo) => `${location.origin}${location.pathname}#/convite/${codigo}`;
@@ -86,7 +87,8 @@ export async function telaCampanha(id, aba) {
     itens: [
       { id: 'elenco', nome: 'Elenco', conteudo: elenco },
       { id: 'partidas', nome: 'Partidas', conteudo: () => abaPartidas(c, mestre) },
-      { id: 'tabelas', nome: 'Tabelas', conteudo: () => abaTabelas(c, mestre) },
+      { id: 'tabelas', nome: 'Classificação', conteudo: () => abaTabelas(c, mestre) },
+      { id: 'importantes', nome: 'Tabelas importantes', conteudo: abaImportantes },
       mestre && { id: 'escudo', nome: 'Escudo do mestre', conteudo: () => abaEscudo(c) },
       { id: 'ajustes', nome: 'Ajustes', conteudo: ajustes },
     ],
