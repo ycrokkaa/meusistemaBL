@@ -9,6 +9,10 @@ export const CONTA = `${ID}/conta`; // no jogador: a conta do site com que ele e
 // Só em itens locais, que existem apenas na tela de quem os criou:
 export const COPIA = `${ID}/copia`; // cópia do token furtivo na tela do dono
 export const SELO = `${ID}/selo`; // números acima do token
+export const REGUA = `${ID}/regua`; // régua furtiva
+
+// Texto da régua, na mesma conta do Owlbear: casas da grade vezes a escala da cena.
+export const medida = (casas, { parsed: { multiplier, unit, digits } }) => `${(casas * multiplier).toFixed(digits)}${unit}`;
 
 export const fichaDoToken = (item) => item.metadata[FICHA];
 export const ehToken = (item) => item.type === 'IMAGE' && item.layer === 'CHARACTER';

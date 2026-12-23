@@ -61,6 +61,7 @@ function sala(eu) {
   const quadros = [];
   let cenaAtual = [];
   const menus = new Map();
+  const modos = [];
   const copia = (x) => JSON.parse(JSON.stringify(x));
   const avisos = [];
   const filhos = (id) => [...locais.values()].filter((l) => l.attachedTo === id);
@@ -75,7 +76,7 @@ function sala(eu) {
       el.dataset.id = i.id;
       el.style.cssText = `position:absolute;left:${i.position.x}px;top:${i.position.y}px;opacity:${i.visible ? 1 : 0.5};white-space:pre;text-align:center;`
         + (i.type === 'IMAGE' ? 'width:100px;height:100px;margin:-50px;border-radius:50%;background:#1f5bff;color:#fff;line-height:100px' : 'transform:translate(-50%,-100%);background:#0b1650;color:#fff;padding:6px;font:14px/1.25 sans-serif');
-      el.textContent = i.text?.plainText || i.name;
+      el.textContent = i.measurement ?? (i.text?.plainText || i.name);
     }
   };
   const mudouLocal = () => { desenhar(); todos('OBR_SCENE_LOCAL_EVENT_CHANGE', { items: copia([...locais.values()]) }); };
@@ -96,6 +97,11 @@ function sala(eu) {
     OBR_PARTY_GET_PLAYERS: async () => ({ players: await window.nodeJogadores() }),
     OBR_SCENE_IS_READY: () => ({ ready: true }),
     OBR_SCENE_GRID_GET_DPI: () => ({ dpi: 100 }),
+    OBR_SCENE_GRID_GET_MEASUREMENT: () => ({ measurement: 'CHEBYSHEV' }),
+    OBR_SCENE_GRID_GET_SCALE: () => ({ raw: '1.5m', parsed: { multiplier: 1.5, unit: 'm', digits: 1 } }),
+    OBR_SCENE_GRID_SNAP_POSITION: ({ position: p }) => ({ position: { x: Math.floor(p.x / 100) * 100 + 50, y: Math.floor(p.y / 100) * 100 + 50 } }),
+    OBR_SCENE_GRID_GET_DISTANCE: ({ from, to }) => ({ distance: Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y)) / 100 }),
+    OBR_TOOL_MODE_CREATE: (m) => { modos.push(m); return {}; },
     OBR_SCENE_ITEMS_GET_ALL_ITEMS: () => ({ items: copia(cenaAtual) }),
     OBR_SCENE_ITEMS_GET_ITEMS: ({ ids }) => ({ items: copia(cenaAtual.filter((i) => ids.includes(i.id))) }),
     OBR_SCENE_ITEMS_UPDATE_ITEMS: async ({ updates }) => { await window.nodeMudar(updates); return {}; },
@@ -149,6 +155,11 @@ function sala(eu) {
       const i = locais.get(id) ?? cenaAtual.find((c) => c.id === id);
       if (i.locked || i.disableHit || (eu.role !== 'GM' && (!i.visible || i.createdUserId !== eu.id))) throw new Error('não dá para pegar');
       return locais.has(id) ? mudarLocal([{ id, position: { x, y } }]) : window.nodeMudar([{ id, position: { x, y } }]);
+    },
+    // Como o Owlbear: manda para a extensão o arrasto feito com a régua dela.
+    medir(fase, x, y, alvo) {
+      const target = alvo && copia(locais.get(alvo) ?? cenaAtual.find((c) => c.id === alvo));
+      enviar(quadros[0], `OBR_TOOL_MODE_EVENT_TOOL_DRAG_${fase}`, { id: modos[0].id, context: { activeTool: 'rodeo.owlbear.tool/measure', metadata: {} }, event: { pointerPosition: { x, y }, target } });
     },
     menu(rotulo, id) {
       const item = locais.get(id) ?? cenaAtual.find((c) => c.id === id);
@@ -276,6 +287,24 @@ test('furtivo: some para o rival, e a dona continua vendo e movendo', async () =
   await ate('a cópia acompanhar', () => ana.page.evaluate((id) => document.querySelector(`[data-id="${id}"]`)?.style.left === '250px', copia));
   assert.deepEqual(cena.get('t1').position, { x: 250, y: 420 });
   assert.equal(await bia.page.locator('.item').count(), 0);
+});
+
+test('régua furtiva: só quem mede vê, e ela some ao soltar', async () => {
+  const copia = await naTela(ana, 'IMAGE').getAttribute('data-id');
+  await ana.page.evaluate((id) => window.mesa.medir('START', 280, 440, id), copia);
+  for (let x = 300; x <= 650; x += 10) await ana.page.evaluate((v) => window.mesa.medir('MOVE', v, 430), x);
+  await naTela(ana, 'RULER').filter({ hasText: '6.0m' }).waitFor(); // 4 casas, do centro da casa do token até o mouse
+  await foto(ana, 'owlbear-regua-dona');
+  for (const j of [mestre, bia]) assert.equal(await naTela(j, 'RULER').count(), 0);
+  assert.deepEqual([...cena.keys()], ['t1']); // nada foi para a cena de todos
+  await ana.page.evaluate(() => window.mesa.medir('END', 650, 430));
+  await naTela(ana, 'RULER').waitFor({ state: 'detached' });
+
+  // Soltar no mesmo instante em que começou não deixa régua esquecida.
+  await ana.page.evaluate(() => { window.mesa.medir('START', 100, 100); window.mesa.medir('END', 100, 100); });
+  await ana.page.waitForTimeout(500);
+  assert.equal(await naTela(ana, 'RULER').count(), 0);
+  assert.equal(await naTela(ana, 'IMAGE').count(), 1); // a cópia do token continua lá
 });
 
 test('sair do furtivo mostra o token onde ele está, sem cópia sobrando', async () => {
