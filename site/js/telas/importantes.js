@@ -1,6 +1,6 @@
 // Aba Tabelas importantes: o que jogador e mestre consultam durante o jogo. Os dados dos goleiros ficam só no escudo.
 import { h } from '../dom.js';
-import { chance, dados, valoresFixos, DT_DO_DOMINIO, DT_DO_FURTIVO, MARCADO, PASSE, RECUPERAR_FOLEGO } from '../regras.js';
+import { chance, dados, valoresFixos, DT_DO_DOMINIO, DT_DO_FURTIVO, MARCADO, PASSE, RECUPERAR_FOLEGO, contaDoFolego } from '../regras.js';
 
 // A primeira coluna é o nome da linha. texto = true quando as células são frases, e não números.
 export const quadro = (titulo, colunas, linhas, { texto = false, ajuda } = {}) => h('section', { className: 'folha' }, h('h2', {}, titulo),
@@ -103,6 +103,7 @@ const ajustes = () => quadro('Bônus e punições', ['Situação', 'Quanto', 'Em
 ], { texto: true });
 
 const folego = () => quadro('Fôlego', ['Situação', 'Fôlego'], [
+  ['Inicial', contaDoFolego],
   ...RECUPERAR_FOLEGO.map((r) => [r.nome, `+${r.valor}`]),
   ['Corrida extra, 1 por lance', '-5'],
 ], { ajuda: 'Zerou: 2 lances fora. Volta com -5 em tudo e 1 dado a menos.' });

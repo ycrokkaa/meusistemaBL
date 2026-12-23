@@ -215,6 +215,10 @@ meter::-moz-meter-bar { background: var(--peca); }
 .recuperar button { min-width: 3.5rem; min-height: 3rem; padding: .25rem .625rem; display: grid; justify-items: center; background: none; border-color: currentColor; color: inherit; font-size: .8125rem; line-height: 1.1; }
 .recuperar b { font-size: 1.25rem; line-height: 1; font-weight: 800; }
 .recuperar button:hover { background: var(--campo-fundo); }
+.folego-inicial { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .875rem; }
+.folego-inicial button { background: none; border-color: currentColor; color: inherit; }
+.folego-inicial button:hover { background: var(--campo-fundo); }
+.folego-inicial:not(:has(p:not(:empty))) { display: none; }
 .tanque { grid-column: 1 / -1; height: .5rem; background: var(--campo-fundo); overflow: hidden; }
 .tanque span { display: block; height: 100%; background: var(--peca); transform-origin: 0 50%; transition: scale .45s var(--chegada); }
 .tanque.baixo span { animation: alerta 1s ease-in-out 3 alternate; }
