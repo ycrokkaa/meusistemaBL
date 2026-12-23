@@ -95,14 +95,14 @@ test('escolhas: 1 da classe e 2 gerais, mais o que o despertar libera', () => {
   assert.deepEqual(faltam(4, 2, 0), [0, 0, 3]); // ficha antiga com tudo: avisa, não tira
 });
 
-test('ficha preenchida com +5 da classe passa a +2 uma vez só, sem perder o que foi posto à mão', () => {
+test('ficha preenchida com +5 e +3 da classe passa a +2 e +1 uma vez só, sem perder o que foi posto à mão', () => {
   const salva = { classe: 'Playmaker', classeSlug: '01-playmaker', atributos: { tecnica: 4 }, pericias: { passe: 7, drible: 5, chute: 5, furtividade: 3 },
     pontosDaClasse: { atributos: { tecnica: 3 }, pericias: { passe: 5, drible: 5, furtividade: 3 }, passiva: '' } };
   const f = R.completar(salva);
-  assert.deepEqual([f.pericias.passe, f.pericias.drible, f.pericias.chute, f.pericias.furtividade], [4, 2, 5, 3]);
+  assert.deepEqual([f.pericias.passe, f.pericias.drible, f.pericias.chute, f.pericias.furtividade], [4, 2, 5, 1]);
   assert.deepEqual(R.completar(f), f);
   assert.equal(salva.pontosDaClasse.pericias.passe, 5);
   R.tirarClasse(f);
   assert.deepEqual([f.pericias.passe, f.pericias.drible, f.atributos.tecnica], [2, 0, 1]);
-  assert.ok(CLASSES.every((c) => Object.values(c.pericias).every((v) => v < 5)));
+  assert.ok(CLASSES.every((c) => Object.values(c.pericias).every((v) => v === 2 || v === 1)));
 });

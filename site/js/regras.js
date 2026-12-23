@@ -137,18 +137,18 @@ export function escolhas(f) {
 }
 
 // ============ CLASSES ============
-// Cada perícia da classe já valeu +5 e agora vale +2.
-const BONUS_ANTIGO = 5;
+// As perícias da classe já valeram +5 e +3; agora valem +2 e +1.
+const BONUS_TROCADO = { 5: 2, 3: 1 };
 export const BONUS_DA_CLASSE = 2;
 
-// Ficha preenchida quando a classe dava +5: tira só a diferença, sem mexer no que o jogador somou à mão.
+// Ficha preenchida com os valores antigos: tira só a diferença, sem mexer no que o jogador somou à mão.
 function atualizarBonus(f) {
   if (!f.pontosDaClasse) return f;
   const pericias = { ...f.pontosDaClasse.pericias };
   for (const [id, v] of Object.entries(pericias)) {
-    if (v !== BONUS_ANTIGO) continue;
-    pericias[id] = BONUS_DA_CLASSE;
-    f.pericias[id] -= BONUS_ANTIGO - BONUS_DA_CLASSE;
+    const novo = BONUS_TROCADO[v] ?? v;
+    pericias[id] = novo;
+    f.pericias[id] -= v - novo;
   }
   return { ...f, pontosDaClasse: { ...f.pontosDaClasse, pericias } };
 }
