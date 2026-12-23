@@ -117,7 +117,7 @@ export const custos = (h) => String(h.custo).split('/').map(Number);
 
 // ============ CLASSES ============
 // A lista fica em classes/classes.json. A ficha guarda o que a classe pôs nela, para tirar só isso ao trocar.
-export const imagemDaClasse = (slug) => (/^[a-z0-9-]+$/.test(slug) ? `classes/${slug}.webp` : null);
+export const imagemDaClasse = (slug) => (/^[a-z0-9-]+$/.test(slug ?? '') ? `classes/${slug}.webp` : null);
 
 export function tirarClasse(f) {
   for (const grupo of ['atributos', 'pericias']) {

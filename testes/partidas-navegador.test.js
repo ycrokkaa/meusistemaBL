@@ -32,7 +32,7 @@ async function entrar(conta, tamanho) {
   const p = await (await navegador.newContext({ viewport: tamanho, acceptDownloads: true })).newPage();
   p.setDefaultTimeout(8000);
   p.on('pageerror', (e) => erros.push(e.message));
-  p.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
+  p.on('console', (m) => { if (m.type() === 'error') erros.push(`${m.text()} ${m.location().url}`); });
   await p.goto(base);
   await p.getByLabel('Usuário').fill(conta.usuario);
   await p.getByLabel('Senha').fill('senha123');
