@@ -1,6 +1,8 @@
 import { h, campo, confirmar, avisar } from '../dom.js';
 import * as banco from '../banco.js';
 import { mostrar } from '../app.js';
+import { completar } from '../regras.js';
+import { painelDoJogo } from './jogo.js';
 
 const ESPERA = 700; // ms sem digitar antes de gravar
 
@@ -66,6 +68,9 @@ export async function telaFicha(id) {
     campanhas.map((c) => h('option', { value: c.id }, c.nome)));
   if (campanha) campanha.value = f.campanha_id ?? '';
 
+  const dados = completar(f.dados);
+  const jogo = painelDoJogo(dados, () => g.mudar({ dados }));
+
   const fechando = (e) => { if (g.falta()) e.preventDefault(); };
   const escondendo = () => { if (document.hidden) g.agora(); };
   addEventListener('beforeunload', fechando);
@@ -86,7 +91,11 @@ export async function telaFicha(id) {
         h('div', { className: 'identidade' },
           campo('Número', numero), campo('Nome do personagem', nome),
           minha && campo('Campanha', campanha)),
-        campo('Anotações', anotacoes, f.campanha && !minha
+        h('div', { className: 'pessoais' }, jogo.pessoais)),
+      ...jogo.secoes,
+      h('section', { className: 'folha' },
+        h('h2', {}, 'Anotações'),
+        campo('Texto livre', anotacoes, f.campanha && !minha
           ? 'O jogador também vê e edita este texto.'
           : 'O mestre da campanha também vê e edita este texto. Os outros jogadores não.')),
       minha && h('button', {

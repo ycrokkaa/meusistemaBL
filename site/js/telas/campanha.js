@@ -63,7 +63,7 @@ export async function telaCampanha(id) {
       h('section', { className: 'folha' },
         h('div', { className: 'cabeca' }, h('h2', {}, mestre ? 'Fichas da campanha' : 'Minhas fichas nesta campanha'), botaoCriarFicha(id)),
         fichas.length
-          ? h('ul', { className: 'elenco' }, fichas.map((f) => cartaoFicha(f, f.dono_id === eu.id ? 'Sua ficha' : f.dono.usuario)))
+          ? h('ul', { className: 'elenco' }, fichas.map((f) => cartaoFicha(f, [f.dono_id === eu.id ? 'Sua ficha' : f.dono.usuario, f.dados.classe, f.dados.folego && `Fôlego ${f.dados.folego.atual} de ${f.dados.folego.max}`].filter(Boolean).join(', '))))
           : h('p', { className: 'vazio' }, mestre ? 'As fichas aparecem aqui quando os jogadores colocarem uma na campanha.' : 'Crie uma ficha aqui, ou abra uma que você já tem e escolha esta campanha.')),
       h('section', { className: 'folha' },
         h('h2', {}, 'Jogadores'),

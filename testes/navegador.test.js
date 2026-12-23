@@ -83,31 +83,55 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await titulo(j, 'Primeira seleção');
   assert.equal(await j.locator('.convite').count(), 0);
   await criarFicha(j, '<b>Isagi</b>', '11');
-  await j.getByLabel('Anotações').fill('Lê o campo antes de receber.');
+  await j.getByLabel('Texto livre').fill('Lê o campo antes de receber.');
   await j.getByText('Salvo', { exact: true }).waitFor();
   await foto(j, '4-ficha-celular');
 
+  // Atributo muda os dados; perícia em dois atributos é uma só; habilidade gasta fôlego.
+  await j.getByLabel('Agilidade', { exact: true }).fill('6');
+  await j.getByLabel('Drible, em Técnica').fill('5');
+  assert.equal(await j.getByLabel('Drible, em Agilidade').inputValue(), '5');
+  assert.equal(await j.locator('.atributo', { hasText: 'Agilidade' }).locator('li', { hasText: 'Drible' }).locator('output').textContent(), '3d20 + 5');
+  assert.equal(await j.getByLabel('Mira, em Técnica').isVisible(), false);
+  await j.getByLabel('Mira', { exact: true }).check();
+  assert.equal(await j.getByLabel('Mira, em Técnica').isVisible(), true);
+  await j.getByLabel('Fôlego máximo').fill('14');
+  await j.getByLabel('Fôlego atual').fill('10');
+  await j.getByLabel('Adicionar habilidade geral').selectOption({ label: 'Mid air elástico (9)' });
+  await j.getByRole('button', { name: /^Usar Mid air/ }).click();
+  assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '1');
+  assert.equal(await j.getByRole('button', { name: /^Usar Mid air/ }).isDisabled(), true);
+  await botao(j, 'Gol +6').click();
+  await botao(j, 'Gol +6').click();
+  await botao(j, 'Gol +6').click();
+  assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '14');
+  await j.getByLabel('Classe', { exact: true }).fill('Predador');
+  await j.getByText('Salvo', { exact: true }).waitFor();
+  await foto(j, '4b-ficha-cheia-celular');
+
   // Sair da tela logo depois de digitar não perde o texto.
-  await j.getByLabel('Anotações').fill('Texto digitado e saiu.');
+  await j.getByLabel('Texto livre').fill('Texto digitado e saiu.');
   await j.getByRole('link', { name: 'Fichas Blue Lock' }).click();
   await titulo(j, 'Campanhas');
   await foto(j, '5-inicio-celular');
   await j.getByRole('link', { name: /Isagi/ }).click();
   await titulo(j, 'Ficha');
-  assert.equal(await j.getByLabel('Anotações').inputValue(), 'Texto digitado e saiu.');
+  assert.equal(await j.getByLabel('Texto livre').inputValue(), 'Texto digitado e saiu.');
 
   // O mestre edita; a tela velha da jogadora avisa em vez de apagar o que o mestre escreveu.
   await m.reload();
   await foto(m, '6-campanha-mestre');
   await m.getByRole('link', { name: /Isagi/ }).click();
   await titulo(m, `Ficha de ${ana}`);
+  assert.equal(await m.getByLabel('Fôlego atual').inputValue(), '14');
+  assert.equal(await m.getByLabel('Classe', { exact: true }).inputValue(), 'Predador');
   assert.equal(await botao(m, 'Apagar ficha').count(), 0);
-  await m.getByLabel('Anotações').fill('Escrito pelo mestre.');
+  await m.getByLabel('Texto livre').fill('Escrito pelo mestre.');
   await m.getByText('Salvo', { exact: true }).waitFor();
   await foto(m, '7-ficha-mestre');
-  await j.getByLabel('Anotações').fill('Por cima');
+  await j.getByLabel('Texto livre').fill('Por cima');
   await botao(j, 'Carregar a versão atual').click();
-  await j.waitForFunction(() => document.querySelector('textarea')?.value === 'Escrito pelo mestre.');
+  await j.waitForFunction(() => [...document.querySelectorAll('textarea')].some((t) => t.value === 'Escrito pelo mestre.'));
 
   // Trocar a senha, sair e entrar com a nova.
   await j.getByRole('link', { name: ana }).click();
