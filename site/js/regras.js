@@ -112,11 +112,44 @@ export function notas(f) {
   return { areas, geral: Math.round((media(ordem) + media(ordem.slice(0, 3))) / 2) };
 }
 
+// O custo pode ter vários valores, como '9/11/15': um botão para cada.
+export const custos = (h) => String(h.custo).split('/').map(Number);
+
+// ============ CLASSES ============
+// A lista fica em classes/classes.json. A ficha guarda o que a classe pôs nela, para tirar só isso ao trocar.
+export const imagemDaClasse = (slug) => (/^[a-z0-9-]+$/.test(slug) ? `classes/${slug}.webp` : null);
+
+export function tirarClasse(f) {
+  for (const grupo of ['atributos', 'pericias']) {
+    for (const [id, v] of Object.entries(f.pontosDaClasse?.[grupo] ?? {})) f[grupo][id] -= v;
+  }
+  const passiva = f.pontosDaClasse?.passiva;
+  if (passiva && f.passiva.includes(passiva)) f.passiva = f.passiva.split(passiva).join('').trim();
+  f.habilidades = f.habilidades.filter((h) => !h.daClasse);
+  f.periciasDeClasse = f.periciasDeClasse.filter((id) => !f.pontosDaClasse?.pericias[id]);
+  Object.assign(f, { classe: '', classeSlug: '', pontosDaClasse: null });
+}
+
+// preencher = false: a pessoa já tinha digitado tudo da classe na ficha.
+export function usarClasse(f, c, preencher = true) {
+  tirarClasse(f);
+  Object.assign(f, { classe: c.nome, classeSlug: c.slug });
+  const extras = PERICIAS_DE_CLASSE.filter((id) => c.pericias[id]);
+  f.periciasDeClasse = [...new Set([...f.periciasDeClasse, ...extras])];
+  if (!preencher) return;
+  f.pontosDaClasse = { atributos: { ...c.atributos }, pericias: { ...c.pericias }, passiva: c.passiva };
+  f.passiva = [f.passiva, c.passiva].filter(Boolean).join('\n\n');
+  f.habilidades.push(...c.habilidades.map((h) => ({ ...h, daClasse: true })));
+  for (const grupo of ['atributos', 'pericias']) {
+    for (const [id, v] of Object.entries(c[grupo])) f[grupo][id] += v;
+  }
+}
+
 // Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
 export function completar(d = {}) {
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
   return {
-    idade: '', altura: '', perna: '', despertar: 0, classe: '', passiva: '',
+    idade: '', altura: '', perna: '', despertar: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '',
     ...d,
     atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
     pericias: base(Object.keys(PERICIAS), 0, d.pericias),

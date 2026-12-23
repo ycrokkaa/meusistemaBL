@@ -1,6 +1,6 @@
 // Carta do jogador e gráfico das seis áreas, calculados pela ficha.
 import { h, svg } from '../dom.js';
-import { AREAS, PERICIAS, notas, letra } from '../regras.js';
+import { AREAS, PERICIAS, notas, letra, imagemDaClasse } from '../regras.js';
 
 const LADO_MAXIMO = 480; // px: basta para a carta e deixa a foto leve
 
@@ -49,7 +49,8 @@ export function cartaDoJogador({ foto, lerNome, dados, mudarFoto }) {
   const tirar = h('button', { type: 'button', className: 'discreto', onclick: () => trocarFoto(null) }, 'Remover foto');
 
   function mostrarFoto() {
-    retrato.replaceChildren(...(foto ? [h('img', { src: foto, alt: '' })] : []));
+    const src = foto || imagemDaClasse(dados.classeSlug); // sem foto própria, vale a imagem da classe
+    if (retrato.firstChild?.getAttribute('src') !== src) retrato.replaceChildren(...(src ? [h('img', { src, alt: '' })] : []));
     tirar.hidden = !foto;
   }
   function trocarFoto(nova) {
@@ -76,9 +77,9 @@ export function cartaDoJogador({ foto, lerNome, dados, mudarFoto }) {
     nome.textContent = lerNome();
     lista.replaceChildren(...areas.map((a) => h('li', {}, h('small', {}, a.sigla), h('b', {}, String(a.nota)))));
     radar.replaceChildren(grafico(areas));
+    mostrarFoto();
   }
   atualizar();
-  mostrarFoto();
 
   return {
     atualizar,
