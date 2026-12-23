@@ -20,6 +20,16 @@ test('números da ficha saem das mesmas contas do site', () => {
   assert.deepEqual(r.numeros(ficha), { folego: '9/14', defesa: 16, atencao: 16, deslocamento: 16 });
 });
 
+test('a cola tem os dados do atributo, o bônus da perícia e só as perícias de classe de quem tem', () => {
+  const dados = { atributos: { potencia: 6, tecnica: 4 }, pericias: { chute: 4, passe: -2 }, periciasDeClasse: ['mira'] };
+  const [potencia, tecnica, , , presenca] = r.cola({ dados });
+  assert.equal(potencia.dados, '3d20');
+  assert.deepEqual(potencia.pericias.at(-1), { nome: 'Chute', bonus: '+4' });
+  assert.equal(tecnica.dados, '2d20');
+  assert.deepEqual(tecnica.pericias.filter((p) => ['Passe', 'Mira'].includes(p.nome)), [{ nome: 'Passe', bonus: '−2' }, { nome: 'Mira', bonus: '+0' }]);
+  assert.ok(!presenca.pericias.some((p) => p.nome === 'Predar'));
+});
+
 test('o mestre atende os pedidos de furtivo e respeita o menu do Owlbear', () => {
   const com = (furtivo, visible) => r.atenderFurtivo(token({ visible, metadata: { [r.FURTIVO]: furtivo } }));
   assert.deepEqual(com('entrar', true), { visible: false, furtivo: 'sim' });
@@ -62,6 +72,7 @@ function sala(eu) {
   let cenaAtual = [];
   const menus = new Map();
   const modos = [];
+  let selecao;
   const copia = (x) => JSON.parse(JSON.stringify(x));
   const avisos = [];
   const filhos = (id) => [...locais.values()].filter((l) => l.attachedTo === id);
@@ -92,6 +103,7 @@ function sala(eu) {
   const tirarLocal = (ids) => { for (const id of ids) { filhos(id).forEach((f) => locais.delete(f.id)); locais.delete(id); } mudouLocal(); };
   const RESPOSTAS = {
     OBR_PLAYER_GET_ID: () => ({ id: eu.id }),
+    OBR_PLAYER_GET_SELECTION: () => ({ selection: selecao }),
     OBR_PLAYER_GET_ROLE: () => ({ role: eu.role }),
     OBR_PLAYER_SET_METADATA: async ({ update }) => { await window.nodeConta(update); return {}; },
     OBR_PARTY_GET_PLAYERS: async () => ({ players: await window.nodeJogadores() }),
@@ -123,16 +135,20 @@ function sala(eu) {
       enviar(q, `${m.id}_RESPONSE${m.nonce}`, await RESPOSTAS[m.id](m.data));
     } catch (e) { console.error(`Uncaught ${e.message}`); enviar(q, `${m.id}_ERROR${m.nonce}`, { message: e.message }); }
   });
-  function abrir(url, largura, altura) {
+  function abrir(url, largura, altura, classe = 'janela') {
     const u = new URL(url);
     u.searchParams.append('obrref', btoa(`${location.origin} sala`));
     const q = { el: document.createElement('iframe'), ref: crypto.randomUUID(), origem: u.origin };
-    if (largura) { document.querySelector('iframe.janela')?.remove(); q.el.className = 'janela'; q.el.style.cssText = `position:absolute;right:0;top:0;width:${largura}px;height:${altura}px;border:0`; } else q.el.hidden = true;
+    if (largura) { document.querySelector(`iframe.${classe}`)?.remove(); q.el.className = classe; q.el.style.cssText = `position:absolute;${classe === 'cola' ? 'left' : 'right'}:0;top:0;width:${largura}px;height:${altura}px;border:0`; } else q.el.hidden = true;
     q.el.onload = () => enviar(q, 'OBR_READY', {});
     q.el.src = u.href;
     quadros.push(q);
     document.body.append(q.el);
   }
+  const vale = (item, f) => f.every((k) => {
+    const valor = Array.isArray(k.key) ? k.key.reduce((o, c) => o?.[c], item) : item[k.key];
+    return k.operator === '!=' ? valor !== k.value : valor === k.value;
+  });
   window.mesa = {
     abrir, avisos,
     receber(itens) {
@@ -161,11 +177,21 @@ function sala(eu) {
       const target = alvo && copia(locais.get(alvo) ?? cenaAtual.find((c) => c.id === alvo));
       enviar(quadros[0], `OBR_TOOL_MODE_EVENT_TOOL_DRAG_${fase}`, { id: modos[0].id, context: { activeTool: 'rodeo.owlbear.tool/measure', metadata: {} }, event: { pointerPosition: { x, y }, target } });
     },
+    // Clicar no token abre o menu do Owlbear, com a página da extensão embutida e já aberta.
+    clicar(id) {
+      const item = locais.get(id) ?? cenaAtual.find((c) => c.id === id);
+      selecao = [id];
+      document.querySelector('iframe.cola')?.remove();
+      const m = [...menus.values()].find((x) => x.embed);
+      const pode = !m.icons[0].filter.permissions.includes('UPDATE') || eu.role === 'GM' || item.createdUserId === eu.id;
+      if (!pode || !vale(item, m.icons[0].filter.every)) return false;
+      abrir(m.embed.url, 256, m.embed.height, 'cola');
+      return true;
+    },
     menu(rotulo, id) {
       const item = locais.get(id) ?? cenaAtual.find((c) => c.id === id);
-      const vale = (f) => f.every((k) => (Array.isArray(k.key) ? k.key.reduce((o, c) => o?.[c], item) : item[k.key]) === k.value);
       for (const m of menus.values()) {
-        const icone = m.icons.find((i) => vale(i.filter.every));
+        const icone = m.icons.find((i) => vale(item, i.filter.every));
         if (icone?.label === rotulo) return enviar(quadros[0], 'OBR_CONTEXT_MENU_EVENT_CLICK', { id: m.id, elementId: 'e', context: { items: copia([item]) } });
       }
       throw new Error(`sem ${rotulo} no menu`);
@@ -262,6 +288,27 @@ test('mudou o fôlego na ficha, muda no token', async () => {
   assert.equal(await naTela(ana, 'LABEL').count(), 1);
 });
 
+// Clica no token e espera a cola com as perícias.
+async function abrirCola(j, id) {
+  assert.equal(await j.page.evaluate((t) => window.mesa.clicar(t), id), true);
+  const cola = j.page.frameLocator('iframe.cola');
+  await cola.getByText('Visão de Jogo').waitFor();
+  return cola;
+}
+
+test('clicar no token mostra a cola das perícias, só para a dona e o mestre', async () => {
+  const dados = { atributos: { potencia: 6 }, pericias: { chute: 4, corpo: 12 }, periciasDeClasse: ['mira', 'estrela', 'predar'], folego: { atual: 6, max: 14 } };
+  ok(await ana.conta.sb.from('fichas').update({ dados }).eq('id', ficha.id));
+  for (const j of [mestre, ana]) {
+    const cola = await abrirCola(j, 't1');
+    assert.match(await cola.locator('section').first().innerText(), /Potência\s*3d20[\s\S]*Corpo a Corpo\s*\+12[\s\S]*Chute\s*\+4/);
+    // Cabe inteira, sem rolar, mesmo com as três perícias de classe.
+    assert.deepEqual(await cola.locator('html').evaluate((el) => [el.scrollHeight <= innerHeight, el.scrollWidth <= innerWidth]), [true, true]);
+  }
+  await foto(ana, 'owlbear-cola');
+  assert.equal(await bia.page.evaluate(() => window.mesa.clicar('t1')), false); // Owner Only ligado: nem aparece
+});
+
 test('furtivo: some para o rival, e a dona continua vendo e movendo', async () => {
   await ana.janela.getByRole('button', { name: 'Ficar furtivo' }).click();
   await ate('o mestre esconder', () => cena.get('t1').visible === false);
@@ -276,6 +323,7 @@ test('furtivo: some para o rival, e a dona continua vendo e movendo', async () =
   // A dona arrasta a cópia: o original acompanha, escondido.
   const copia = await naTela(ana, 'IMAGE').getAttribute('data-id');
   assert.notEqual(copia, 't1');
+  await abrirCola(ana, copia); // a cola também abre pela cópia
   await ana.page.evaluate((id) => window.mesa.arrastar(id, 480, 200), copia);
   await ate('o original acompanhar', () => cena.get('t1').position.x === 480 && cena.get('t1').position.y === 200);
   await foto(ana, 'owlbear-furtivo-dona');

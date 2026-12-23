@@ -54,9 +54,11 @@ A pasta `site/owlbear/` é uma extensão do Owlbear. Link de instalação: `http
 
 Fôlego, atenção, movimento e defesa aparecem no painel e acima do token, só para o dono da ficha e o mestre da campanha. O token guarda apenas o vínculo; os números vêm do banco, com as regras de acesso de sempre, e se atualizam em até 5 segundos.
 
+**Cola das perícias**: ao clicar num token ligado, o menu do Owlbear mostra os dados de cada atributo e o bônus de cada perícia, só para o dono da ficha e o mestre.
+
 **Furtivo**: o dono ou o mestre escolhe **Ficar furtivo**. O mestre precisa estar na sala, porque só ele pode esconder um token no Owlbear. O dono passa a mover uma cópia que só existe na tela dele, e o original acompanha, escondido. É segredo de mesa, não cofre: o Owlbear envia a posição de token escondido para todos os navegadores, e quem souber usar as ferramentas de programador consegue achar. A régua do Owlbear aparece para todos: para medir furtivo, use a **Régua furtiva**, que fica dentro da ferramenta de medir e só existe na tela de quem mede. Arrastando a partir do token, ela começa no centro dele.
 
-`regras.js` tem as decisões, `fundo.js` faz o trabalho, `regua.js` é a régua furtiva e `mesa.js` é o que as páginas dividem. O teste usa uma mesa de mentira, então mudança aqui precisa ser conferida no Owlbear de verdade. `site/vendor/obr.js` é o SDK num arquivo só. Para atualizar, numa pasta à parte: `npm i @owlbear-rodeo/sdk esbuild`, um `e.js` com `export { default, buildLabel, buildImage, buildRuler } from "@owlbear-rodeo/sdk";` e `npx esbuild e.js --bundle --format=esm --minify --outfile=obr.js`.
+`regras.js` tem as decisões, `fundo.js` faz o trabalho, `regua.js` é a régua furtiva, `cola.js` é a cola das perícias e `mesa.js` é o que as páginas dividem. O teste usa uma mesa de mentira, então mudança aqui precisa ser conferida no Owlbear de verdade. `site/vendor/obr.js` é o SDK num arquivo só. Para atualizar, numa pasta à parte: `npm i @owlbear-rodeo/sdk esbuild`, um `e.js` com `export { default, buildLabel, buildImage, buildRuler } from "@owlbear-rodeo/sdk";` e `npx esbuild e.js --bundle --format=esm --minify --outfile=obr.js`.
 
 ## Partidas e fases
 
