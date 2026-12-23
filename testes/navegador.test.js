@@ -150,6 +150,19 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await botao(j, 'Carregar a versão atual').click();
   await j.waitForFunction(() => [...document.querySelectorAll('textarea')].some((t) => t.value === 'Escrito pelo mestre.'));
 
+  // O tema escolhido continua depois de recarregar.
+  for (const id of FOTOS ? await m.evaluate(() => window.TEMAS.map(([t]) => t)) : []) {
+    await m.evaluate((t) => window.usarTema(t), id);
+    await foto(m, `tema-${id}`);
+  }
+  await botao(m, 'Tema').click();
+  await foto(m, '7b-temas');
+  await m.getByRole('radio', { name: /Ubers/ }).check();
+  await botao(m, 'Pronto').click();
+  await m.reload();
+  await titulo(m, `Ficha de ${ana}`);
+  assert.equal(await m.evaluate(() => document.documentElement.dataset.tema), 'ubers');
+
   // Trocar a senha, sair e entrar com a nova.
   await j.getByRole('link', { name: ana }).click();
   await j.getByLabel('Senha atual').fill('errada1');

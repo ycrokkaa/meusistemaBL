@@ -60,7 +60,7 @@ export function formulario({ botao, enviar, className = '' }, ...filhos) {
   }, ...filhos, erro, enviarBt);
 }
 
-function abrirDialogo(conteudo) {
+export function abrirDialogo(conteudo) {
   const d = h('dialog', { onclose: () => d.remove() }, ...conteudo);
   document.body.append(d);
   d.showModal();
