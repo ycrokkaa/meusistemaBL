@@ -1,5 +1,5 @@
 // Decisões da extensão, sem falar com o Owlbear nem com o banco.
-import { ATRIBUTOS, PERICIAS, PERICIAS_DE_CLASSE, completar, dados, deslocamento, defesaCorpo, atencao } from '../js/regras.js';
+import { ATRIBUTOS, PERICIAS, PERICIAS_DE_CLASSE, atualizarTextos, completar, dados, deslocamento, defesaCorpo, atencao } from '../js/regras.js';
 
 const ID = 'app.netlify.meusistemabl';
 // O que fica gravado no token todos na sala conseguem ler: por isso só o vínculo, nunca os números da ficha.
@@ -31,6 +31,15 @@ export function cola(ficha) {
     dados: `${dados(f.atributos[a.id])}d20`,
     pericias: a.pericias.filter(tem).map((id) => ({ nome: PERICIAS[id], bonus: `${f.pericias[id] < 0 ? '−' : '+'}${Math.abs(f.pericias[id])}` })),
   }));
+}
+// Segunda aba da cola. Os textos da classe vêm atualizados, como quando a ficha abre no site.
+export function colaDasHabilidades(ficha, classes) {
+  const f = completar(ficha.dados);
+  atualizarTextos(f, classes);
+  return [
+    ...f.habilidades.map((hab) => ({ nome: hab.nome || 'Habilidade sem nome', custo: String(hab.custo), efeito: hab.efeito })),
+    ...(f.passiva.trim() ? [{ nome: 'Passiva', custo: '', efeito: f.passiva.trim() }] : []),
+  ];
 }
 export function textoDoSelo(ficha) {
   const n = numeros(ficha);

@@ -10,7 +10,7 @@ import {
 const naOrigem = (caminho) => new URL(caminho, location.origin).href;
 const SO_TOKENS = [{ key: 'type', value: 'IMAGE' }, { key: 'layer', value: 'CHARACTER' }];
 
-const ALTURA_DA_COLA = 300; // cabe a ficha com todas as perícias de classe
+const ALTURA_DA_COLA = 340; // cabem as abas e a ficha com todas as perícias de classe
 
 const fichas = fichasEmDia(() => arrumar());
 const ultimoLugar = new Map(); // por token: onde o original e a cópia bateram pela última vez
@@ -144,7 +144,7 @@ async function arrumar() {
 async function criarMenus() {
   await OBR.contextMenu.create({
     id: `${FICHA}/cola`,
-    icons: [{ icon: naOrigem('/owlbear/cola.svg'), label: 'Perícias', filter: { max: 1, permissions: ['UPDATE'], every: [...SO_TOKENS, { key: ['metadata', FICHA], value: undefined, operator: '!=' }] } }],
+    icons: [{ icon: naOrigem('/owlbear/cola.svg'), label: 'Cola da ficha', filter: { max: 1, permissions: ['UPDATE'], every: [...SO_TOKENS, { key: ['metadata', FICHA], value: undefined, operator: '!=' }] } }],
     embed: { url: naOrigem('/owlbear/cola.html'), height: ALTURA_DA_COLA },
   });
   await OBR.contextMenu.create({

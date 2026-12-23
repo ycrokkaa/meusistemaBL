@@ -5,7 +5,7 @@ import * as R from '../regras.js';
 let lista;
 export async function lerClasses() {
   if (!lista) {
-    const r = await fetch('classes/classes.json');
+    const r = await fetch('/classes/classes.json');
     if (!r.ok) throw new Error();
     lista = await r.json();
   }
