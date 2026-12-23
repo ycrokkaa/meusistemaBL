@@ -74,6 +74,12 @@ export function quemMexeu(original, copia, antes) {
   return antes && !igual(copia, antes) ? 'copia' : 'original';
 }
 
+// O Owlbear mantém o texto do mesmo tamanho na tela em qualquer zoom, então de longe ele fica enorme perto do token.
+// Este é o limite: o quadro dos números nunca passa muito da largura do token, e de longe encolhe junto com ele.
+const LARGURA_DO_SELO = 200; // px do quadro em tamanho normal, com fonte 14
+const SOBRA = 1.25;
+export const limiteDoSelo = ({ scale, image, grid }, dpi) => (SOBRA * image.width * (dpi / grid.dpi) * Math.abs(scale.x)) / LARGURA_DO_SELO;
+
 export function acimaDoToken({ position, scale, image, grid }, dpi) {
   const px = dpi / grid.dpi;
   return {

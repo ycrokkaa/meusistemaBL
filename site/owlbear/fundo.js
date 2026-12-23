@@ -4,7 +4,7 @@ import * as banco from '../js/banco.js';
 import { OBR, naMesa, comErro, fichasEmDia, originais, trocarFurtivo, mostrarSelos } from './mesa.js';
 import { criarRegua, medindo } from './regua.js';
 import {
-  COPIA, CONTA, FICHA, FURTIVO, SELO, acimaDoToken, atenderFurtivo, devoVerCopia, donoCerto, ehToken, fichaDoToken, lugar, quemMexeu, textoDoSelo,
+  COPIA, CONTA, FICHA, FURTIVO, SELO, acimaDoToken, atenderFurtivo, devoVerCopia, donoCerto, ehToken, fichaDoToken, limiteDoSelo, lugar, quemMexeu, textoDoSelo,
 } from './regras.js';
 
 const naOrigem = (caminho) => new URL(caminho, location.origin).href;
@@ -107,7 +107,7 @@ async function cuidarDosSelos(tokens, copias, eu) {
   if (sobrando.length) await OBR.scene.local.deleteItems(sobrando);
   const novos = [...certos].map(([chave, { base, texto }]) => buildLabel()
     .plainText(texto).fontSize(14).lineHeight(1.25).padding(6)
-    .backgroundColor('#0b1650').backgroundOpacity(0.9).cornerRadius(6)
+    .backgroundColor('#0b1650').backgroundOpacity(0.9).cornerRadius(6).maxViewScale(limiteDoSelo(base, dpi))
     .position(acimaDoToken(base, dpi)).attachedTo(base.id).visible(base.visible)
     .disableAttachmentBehavior(['ROTATION', 'SCALE', 'COPY'])
     .disableHit(true).locked(true)
