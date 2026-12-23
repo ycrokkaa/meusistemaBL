@@ -1,0 +1,93 @@
+/* Temas do site. Cada bloco só troca cores e estampa; o resto fica em estilo.css.
+   Tema novo: copie um bloco, mude as cores e acrescente o nome na lista de js/tema.js. */
+
+:root, [data-tema="bluelock"] {
+  color-scheme: light;
+  --campo: #1a3bd1; --campo-fundo: #1530ad; --sobre-campo: #ffffff; --linha: #b9c6f2;
+  --papel: #e4eafb; --folha: #ffffff; --tinta: #0b1650; --tinta-leve: #46518a;
+  --acao: #1a3bd1; --destaque: #ffd21f; --sobre-destaque: #0b1650; --perigo: #c4162f;
+  --quadro: #0b1650; --sobre-quadro: #ffffff; --quadro-leve: #b9c6f2; --quadro-linha: #5468b8; --radar: #35c9ff;
+  --faixa: var(--campo-fundo);
+  --fundo-entrada: none;
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="despertar"] {
+  color-scheme: dark;
+  --campo: #1746d8; --campo-fundo: #0f36b0; --sobre-campo: #ffffff; --linha: #a9c0ff;
+  --papel: #060b1c; --folha: #101a38; --tinta: #eaf0ff; --tinta-leve: #9fb0dd;
+  --acao: #7fb0ff; --destaque: #35e0ff; --sobre-destaque: #04121c; --perigo: #ff8296;
+  --quadro: #0a1230; --sobre-quadro: #ffffff; --quadro-leve: #a9c0ff; --quadro-linha: #3a55a8; --radar: #35e0ff;
+  --faixa: linear-gradient(90deg, #35e0ff, #1746d8 35%, #060b1c);
+  --fundo-entrada: radial-gradient(circle at 78% 50%, #35e0ff, #1746d8 22%, #060b1c 62%);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="bastard"] {
+  color-scheme: dark;
+  --campo: #7d1128; --campo-fundo: #620c1f; --sobre-campo: #ffffff; --linha: #e6bcc4;
+  --papel: #130a0c; --folha: #251317; --tinta: #f8ecec; --tinta-leve: #cfaeb2;
+  --acao: #e6bf5a; --destaque: #d9ab3c; --sobre-destaque: #1c0d05; --perigo: #ff9a8f;
+  --quadro: #0d0608; --sobre-quadro: #ffffff; --quadro-leve: #e0b9bf; --quadro-linha: #7b4450; --radar: #e6bf5a;
+  --faixa: linear-gradient(#d9ab3c 0 25%, #000 25%);
+  --fundo-entrada: linear-gradient(90deg, #000 0 14%, #d9ab3c 14% 14.5%, transparent 14.5% 85.5%, #d9ab3c 85.5% 86%, #000 86%);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="barcha"] {
+  color-scheme: light;
+  --campo: #123a8c; --campo-fundo: #0d2c6c; --sobre-campo: #ffffff; --linha: #b8c6ee;
+  --papel: #eceefa; --folha: #ffffff; --tinta: #141a4a; --tinta-leve: #4d5485;
+  --acao: #123a8c; --destaque: #f5c518; --sobre-destaque: #141a4a; --perigo: #b0123a;
+  --quadro: #4a0a26; --sobre-quadro: #ffffff; --quadro-leve: #eebfd0; --quadro-linha: #9a4a6c; --radar: #ffce3a;
+  --faixa: linear-gradient(#a3123f 0 50%, #f5c518 50%);
+  --fundo-entrada: repeating-linear-gradient(transparent 0 70px, #8f1038 70px 140px);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="manshine"] {
+  color-scheme: light;
+  --campo: #7cc4ec; --campo-fundo: #62b2e0; --sobre-campo: #0b2440; --linha: #1f4a6b;
+  --papel: #e3f3fb; --folha: #ffffff; --tinta: #0d2a45; --tinta-leve: #46627c;
+  --acao: #1b5f8f; --destaque: #ffe27a; --sobre-destaque: #0d2a45; --perigo: #b3122a;
+  --quadro: #0d2a45; --sobre-quadro: #ffffff; --quadro-leve: #b9dcf0; --quadro-linha: #4b7797; --radar: #8fd6ff;
+  --faixa: linear-gradient(#ffffff 0 40%, #0d2a45 40%);
+  --fundo-entrada: linear-gradient(115deg, transparent 0 60%, #97d3f3 60% 75%, #b5e1f8 75%);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="pxg"] {
+  color-scheme: dark;
+  --campo: #1d2f73; --campo-fundo: #16245a; --sobre-campo: #ffffff; --linha: #b5c1ee;
+  --papel: #0a1128; --folha: #131d40; --tinta: #eef1ff; --tinta-leve: #a5afd4;
+  --acao: #9db2ff; --destaque: #d42a44; --sobre-destaque: #ffffff; --perigo: #ff8a98;
+  --quadro: #070c1e; --sobre-quadro: #ffffff; --quadro-leve: #b5c1ee; --quadro-linha: #3c4a86; --radar: #ff5a72;
+  --faixa: linear-gradient(90deg, #1d2f73 0 40%, #ffffff 40% 42%, #d42a44 42% 58%, #ffffff 58% 60%, #1d2f73 60%);
+  --fundo-entrada: linear-gradient(90deg, transparent 0 62%, #ffffff 62% 62.6%, #b81f38 62.6% 76.4%, #ffffff 76.4% 77%, transparent 77%);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="ubers"] {
+  color-scheme: light;
+  --campo: #0a0a0a; --campo-fundo: #333333; --sobre-campo: #ffffff; --linha: #c9c9c9;
+  --papel: #e4e4e6; --folha: #ffffff; --tinta: #0a0a0a; --tinta-leve: #555555;
+  --acao: #0a0a0a; --destaque: #f2c230; --sobre-destaque: #0a0a0a; --perigo: #b3122a;
+  --quadro: #0a0a0a; --sobre-quadro: #ffffff; --quadro-leve: #c9c9c9; --quadro-linha: #5c5c5c; --radar: #f2c230;
+  --faixa: repeating-linear-gradient(90deg, #0a0a0a 0 28px, #ffffff 28px 56px);
+  --fundo-entrada: repeating-linear-gradient(90deg, transparent 0 80px, #3a3a3a 80px 160px);
+  --raio: 4px; --borda-folha: 0;
+}
+
+[data-tema="manga"] {
+  color-scheme: light;
+  --campo: #000000; --campo-fundo: #333333; --sobre-campo: #ffffff; --linha: #cccccc;
+  --papel: #ffffff; --folha: #ffffff; --tinta: #000000; --tinta-leve: #444444;
+  --acao: #000000; --destaque: #000000; --sobre-destaque: #ffffff; --perigo: #b3122a;
+  --quadro: #ffffff; --sobre-quadro: #000000; --quadro-leve: #333333; --quadro-linha: #a0a0a0; --radar: #000000;
+  --faixa: radial-gradient(#fff 1.4px, transparent 1.6px) 0 0 / 6px 6px #000;
+  --fundo-entrada: repeating-conic-gradient(from 0deg at 78% 50%, transparent 0 3deg, #3d3d3d 3deg 4deg);
+  --raio: 0; --borda-folha: 3px solid #000;
+}
+
+/* Mangá: retícula no fundo da página */
+html[data-tema="manga"] body { background: radial-gradient(#c4c4c4 1.2px, transparent 1.5px) 0 0 / 8px 8px var(--papel); }

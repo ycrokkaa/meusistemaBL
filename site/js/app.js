@@ -4,6 +4,7 @@ import { telaEntrar } from './telas/entrar.js';
 import { telaInicio } from './telas/inicio.js';
 import { telaCampanha } from './telas/campanha.js';
 import { telaFicha } from './telas/ficha.js';
+import { escolherTema } from './telas/temas.js';
 import { telaConta, telaConvite } from './telas/conta.js';
 
 const ROTAS = [
@@ -24,6 +25,7 @@ function mostrarTopo(eu) {
   topo.replaceChildren(
     h('a', { href: '#/', className: 'marca' }, 'Fichas Blue Lock'),
     h('nav', {},
+      h('button', { type: 'button', className: 'discreto', onclick: escolherTema }, 'Tema'),
       h('a', { href: '#/conta' }, eu.usuario),
       h('button', { type: 'button', className: 'discreto', onclick: async () => { await aoSair?.(); aoSair = null; await sair(); } }, 'Sair')));
 }
