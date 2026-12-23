@@ -50,18 +50,25 @@ test('toda classe tem imagem e só usa atributos e perícias que existem', () =>
     assert.ok(existsSync(new URL(`../site/${R.imagemDaClasse(c.slug)}`, import.meta.url)), c.slug);
     for (const id of Object.keys(c.atributos)) assert.ok(R.ATRIBUTOS.some((a) => a.id === id), `${c.slug} ${id}`);
     for (const id of Object.keys(c.pericias)) assert.ok(R.PERICIAS[id], `${c.slug} ${id}`);
+    for (const h of c.habilidades) assert.ok(h.nome && h.efeito && R.custos(h).every((n) => n > 0 && n < 100), `${c.slug} ${h.nome}`);
   }
 });
-test('trocar e tirar a classe devolve os pontos digitados à mão', () => {
-  const f = R.completar({ pericias: { passe: 2 }, periciasDeClasse: ['mira'] });
+test('trocar e tirar a classe devolve o que foi digitado à mão', () => {
+  const f = R.completar({ pericias: { passe: 2 }, periciasDeClasse: ['mira'], passiva: 'Minha', habilidades: [{ nome: 'Toque leve', custo: 4, efeito: 'x' }] });
   const antes = structuredClone(f);
   for (const c of CLASSES) R.usarClasse(f, c);
   const ultima = CLASSES.at(-1);
   assert.equal(f.pericias.passe, 2 + (ultima.pericias.passe ?? 0));
   R.tirarClasse(f);
   assert.deepEqual(f, antes);
+  // Habilidade editada pela pessoa deixa de ser da classe e fica.
+  R.usarClasse(f, CLASSES[0]);
+  delete f.habilidades[1].daClasse;
+  R.tirarClasse(f);
+  assert.deepEqual(f.habilidades.map((h) => h.nome), ['Toque leve', CLASSES[0].habilidades[0].nome]);
+  f.habilidades.pop();
   R.usarClasse(f, CLASSES[0], false);
-  assert.deepEqual([f.classe, f.atributos], [CLASSES[0].nome, antes.atributos]);
+  assert.deepEqual([f.classe, f.atributos, f.habilidades], [CLASSES[0].nome, antes.atributos, antes.habilidades]);
 });
 test('endereço da imagem não aceita nada além do nome da classe', () => {
   assert.equal(R.imagemDaClasse('../x'), null);

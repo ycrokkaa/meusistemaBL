@@ -58,17 +58,25 @@ export function painelDoJogo(f, salvar) {
   /* classe e habilidades */
   const lista = h('ul', { className: 'habilidades' });
   const habilidade = (hab) => {
-    const usar = conta(h('button', { type: 'button', onclick: () => somarFolego(-hab.custo) }), (el) => {
-      el.textContent = `Usar −${hab.custo}`;
-      el.setAttribute('aria-label', `Usar ${hab.nome || 'habilidade'}, gasta ${hab.custo} de fôlego`);
-      el.disabled = f.folego.atual < hab.custo;
+    let feitos; // só refaz os botões quando o custo muda, para não tirar o foco deles
+    const usar = conta(h('div', { className: 'usar' }), (el) => {
+      if (feitos !== hab.custo) {
+        feitos = hab.custo;
+        el.replaceChildren(...R.custos(hab).map((c, i) => h('button', { type: 'button', value: c, onclick: () => somarFolego(-c) }, i ? `−${c}` : `Usar −${c}`)));
+      }
+      for (const bt of el.children) {
+        bt.setAttribute('aria-label', `Usar ${hab.nome || 'habilidade'}, gasta ${bt.value} de fôlego`);
+        bt.disabled = f.folego.atual < Number(bt.value);
+      }
     });
+    // Texto mudado à mão passa a ser da pessoa: trocar de classe não apaga.
+    const editar = (chave) => (e) => { if (e.target.reportValidity()) { hab[chave] = e.target.value; delete hab.daClasse; mudou(); } };
     const li = h('li', {},
       h('div', { className: 'topo-hab' },
-        h('input', { value: hab.nome, maxLength: 80, placeholder: 'Nome', 'aria-label': 'Nome da habilidade', oninput: (e) => { hab.nome = e.target.value; mudou(); } }),
-        numero('Custo de fôlego', hab.custo, 0, 99, (v) => { hab.custo = v; mudou(); }),
+        h('input', { value: hab.nome, maxLength: 80, placeholder: 'Nome', 'aria-label': 'Nome da habilidade', oninput: editar('nome') }),
+        h('input', { value: hab.custo, required: true, maxLength: 20, pattern: '\\d{1,2}(/\\d{1,2})*', title: 'Um número, ou vários separados por barra: 9/11', 'aria-label': 'Custo de fôlego', oninput: editar('custo') }),
         usar),
-      h('textarea', { rows: 2, maxLength: 2000, value: hab.efeito, placeholder: 'Efeito', 'aria-label': 'Efeito da habilidade', oninput: (e) => { hab.efeito = e.target.value; mudou(); } }),
+      h('textarea', { rows: hab.efeito.length > 160 ? 6 : 3, maxLength: 2000, value: hab.efeito, placeholder: 'Efeito', 'aria-label': 'Efeito da habilidade', oninput: editar('efeito') }),
       h('button', {
         type: 'button', className: 'discreto',
         onclick: () => { f.habilidades.splice(f.habilidades.indexOf(hab), 1); li.remove(); mudou(); },
@@ -76,13 +84,13 @@ export function painelDoJogo(f, salvar) {
     return li;
   };
   const incluir = (hab) => { f.habilidades.push(hab); const li = habilidade(hab); lista.append(li); mudou(); return li; };
-  lista.append(...f.habilidades.map(habilidade));
 
   const texto = (chave, props = {}) => ({ value: f[chave], oninput: (e) => { f[chave] = e.target.value; mudou(); }, ...props });
-  let mostrada; // só refaz quando a classe muda, para não tirar o foco dos botões
+  let mostradas; // trocar de classe cria outra lista de habilidades: só aí a tela é refeita
   const mostrarClasse = (el) => {
-    if (mostrada === f.classeSlug) return;
-    mostrada = f.classeSlug;
+    if (mostradas === f.habilidades) return;
+    mostradas = f.habilidades;
+    lista.replaceChildren(...f.habilidades.map(habilidade));
     const escolher = h('button', { type: 'button', onclick: () => escolherClasse(f, mudou) }, f.classeSlug ? 'Trocar classe' : 'Escolher classe');
     if (!f.classeSlug) {
       el.replaceChildren(campo('Classe', h('input', texto('classe', { maxLength: 80 }))), escolher);
@@ -92,7 +100,7 @@ export function painelDoJogo(f, salvar) {
     el.replaceChildren(
       h('img', { src: R.imagemDaClasse(f.classeSlug), alt: '' }),
       h('div', {}, h('small', {}, 'Classe'), h('b', {}, f.classe),
-        h('p', { className: 'ajuda' }, pontos ? `Já somado na ficha: ${resumo(pontos)}.` : 'Pontos da classe não somados pelo site.'),
+        h('p', { className: 'ajuda' }, pontos ? `Já somado na ficha: ${resumo(pontos)}.` : 'Pontos, passiva e habilidades não foram preenchidos pelo site.'),
         h('div', { className: 'acoes' }, escolher,
           h('button', { type: 'button', className: 'discreto', onclick: () => { R.tirarClasse(f); mudou(); } }, 'Tirar classe'))));
   };
@@ -105,7 +113,7 @@ export function painelDoJogo(f, salvar) {
           type: 'checkbox', checked: f.periciasDeClasse.includes(id),
           onchange: (e) => { f.periciasDeClasse = e.target.checked ? [...f.periciasDeClasse, id] : f.periciasDeClasse.filter((x) => x !== id); mudou(); },
         }), (el) => { el.checked = f.periciasDeClasse.includes(id); }), R.PERICIAS[id])))),
-    campo('Passiva', h('textarea', texto('passiva', { rows: 3, maxLength: 3000 }))),
+    campo('Passiva', ligado(h('textarea', texto('passiva', { rows: 4, maxLength: 3000 })), () => f.passiva)),
     lista,
     h('div', { className: 'acoes' },
       h('select', {

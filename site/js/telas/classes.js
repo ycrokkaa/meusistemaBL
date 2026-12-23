@@ -23,11 +23,11 @@ export async function escolherClasse(f, mudou) {
 
   let escolhida;
   const detalhe = h('div', { className: 'detalhe', role: 'status' });
-  // Quem digitou a classe à mão antes provavelmente já digitou os pontos também.
-  const somar = h('input', { type: 'checkbox', checked: !(f.classe && !f.pontosDaClasse) });
+  // Quem digitou a classe à mão antes provavelmente já digitou o resto também.
+  const preencher = h('input', { type: 'checkbox', checked: !(f.classe && !f.pontosDaClasse) });
   const usar = h('button', {
     type: 'button', className: 'principal', disabled: true,
-    onclick: () => { d.close(); R.usarClasse(f, escolhida, somar.checked); mudou(); },
+    onclick: () => { d.close(); R.usarClasse(f, escolhida, preencher.checked); mudou(); },
   }, 'Usar esta classe');
 
   const escolher = (c) => {
@@ -35,7 +35,9 @@ export async function escolherClasse(f, mudou) {
     usar.disabled = false;
     detalhe.replaceChildren(h('b', {}, c.nome), h('span', {}, resumo(c)),
       ...(c.livres ? [h('span', {}, `Depois, some +5 em ${c.livres} perícias à sua escolha.`)] : []),
-      ...(c.conferir ?? []).map((t) => h('span', {}, `${t}. O site não soma isso: combine com o mestre.`)));
+      h('details', {}, h('summary', {}, 'Ver passiva e habilidades'),
+        h('p', {}, h('b', {}, 'Passiva: '), c.passiva || 'não está escrita no Discord.'),
+        ...c.habilidades.map((x) => h('p', {}, h('b', {}, `${x.nome} (${x.custo}): `), x.efeito))));
   };
   const itens = classes.map((c) => ({
     busca: simples(c.nome),
@@ -61,7 +63,7 @@ export async function escolherClasse(f, mudou) {
     h('h2', {}, 'Escolher classe'), busca,
     h('div', { className: 'classes', role: 'radiogroup', 'aria-label': 'Classes' }, itens.map((i) => i.el), nada),
     detalhe,
-    h('label', { className: 'marca-opcao' }, somar, 'Somar os pontos da classe na ficha'),
+    h('label', { className: 'marca-opcao' }, preencher, 'Preencher pontos, passiva e habilidades na ficha'),
     h('div', { className: 'acoes' }, usar, h('button', { type: 'button', className: 'discreto', onclick: () => d.close() }, 'Cancelar')),
   ]);
   d.classList.add('largo');

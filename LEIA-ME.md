@@ -17,7 +17,7 @@ Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as cont
 
 ## Classes
 
-Nomes e pontos ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda os pontos que a classe somou, então corrigir um número no arquivo só vale para quem escolher a classe depois.
+Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu, então corrigir algo no arquivo só vale para quem escolher a classe depois.
 
 ## Temas
 

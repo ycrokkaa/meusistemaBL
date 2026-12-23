@@ -120,14 +120,23 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   assert.equal(await j.getByLabel('Agilidade', { exact: true }).inputValue(), '8');
   assert.equal(await j.getByLabel('Drible, em Técnica').inputValue(), '10');
   assert.equal(await j.getByLabel('Estrela, em Conhecimento').inputValue(), '5');
+  assert.notEqual(await j.getByLabel('Passiva').inputValue(), '');
   assert.match(await j.locator('.retrato img').getAttribute('src'), /34-jogador-estrela/);
   await botao(j, 'Trocar classe').click();
   await j.getByRole('radio', { name: 'Playmaker', exact: true }).waitFor();
   await foto(j, '4c-classes-celular');
   await j.getByRole('radio', { name: 'Playmaker', exact: true }).check();
+  await j.getByText('Ver passiva e habilidades').click();
+  await j.getByText('Análise sistemática (8):').waitFor();
   await botao(j, 'Usar esta classe').click();
   assert.equal(await j.getByLabel('Agilidade', { exact: true }).inputValue(), '8');
   assert.equal(await j.getByLabel('Corrida, em Velocidade').inputValue(), '5');
+  // Vêm a passiva e as 4 habilidades dela; a geral escolhida antes continua.
+  assert.match(await j.getByLabel('Passiva').inputValue(), /^PASSIVA PLAYMAKER/);
+  assert.equal(await j.getByLabel('Nome da habilidade').count(), 5);
+  await j.getByRole('button', { name: /^Usar Não Era para Você, gasta 11/ }).click();
+  assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '3');
+  await j.getByLabel('Fôlego atual').fill('14');
   assert.equal(await j.getByLabel('Estrela, em Conhecimento').isVisible(), false);
   assert.ok(await j.locator('.classe-atual img').evaluate((i) => i.decode().then(() => i.naturalWidth > 0)));
   // A carta acompanha a ficha e guarda a foto reduzida.
