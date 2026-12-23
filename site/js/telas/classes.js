@@ -33,7 +33,8 @@ export async function escolherClasse(f, mudou) {
   const escolher = (c) => {
     escolhida = c;
     usar.disabled = false;
-    detalhe.replaceChildren(h('b', {}, c.nome), h('span', {}, resumo(c)),
+    detalhe.replaceChildren(h('img', { src: R.imagemDaClasse(c.slug), alt: '' }), h('b', {}, c.nome),
+      h('ul', { className: 'somas' }, [...somas(c.atributos), ...somas(c.pericias)].map((s) => h('li', {}, s))),
       ...(c.livres ? [h('span', {}, `Depois, some +5 em ${c.livres} perícias à sua escolha.`)] : []),
       h('details', {}, h('summary', {}, 'Ver passiva e habilidades'),
         h('p', {}, h('b', {}, 'Passiva: '), c.passiva || 'não está escrita no Discord.'),
@@ -41,7 +42,7 @@ export async function escolherClasse(f, mudou) {
   };
   const itens = classes.map((c) => ({
     busca: simples(c.nome),
-    el: h('label', { className: 'opcao-classe' },
+    el: h('label', { className: 'escolha opcao-classe' },
       h('input', { type: 'radio', name: 'classe', 'aria-label': c.nome, checked: c.slug === f.classeSlug, onchange: () => escolher(c) }),
       h('img', { src: R.imagemDaClasse(c.slug), alt: '', loading: 'lazy' }),
       h('span', {}, c.nome)),
@@ -61,10 +62,12 @@ export async function escolherClasse(f, mudou) {
 
   const d = abrirDialogo([
     h('h2', {}, 'Escolher classe'), busca,
-    h('div', { className: 'classes', role: 'radiogroup', 'aria-label': 'Classes' }, itens.map((i) => i.el), nada),
-    detalhe,
+    h('div', { className: 'vitrine' },
+      h('div', { className: 'classes', role: 'radiogroup', 'aria-label': 'Classes' }, itens.map((i) => i.el), nada),
+      detalhe),
     h('label', { className: 'marca-opcao' }, preencher, 'Preencher pontos, passiva e habilidades na ficha'),
     h('div', { className: 'acoes' }, usar, h('button', { type: 'button', className: 'discreto', onclick: () => d.close() }, 'Cancelar')),
   ]);
-  d.classList.add('largo');
+  d.classList.add('largo', 'janela-classes');
+  itens.find((i) => i.el.querySelector(':checked'))?.el.scrollIntoView({ block: 'center' });
 }

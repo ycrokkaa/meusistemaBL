@@ -25,6 +25,10 @@ As regras das duas seleções (pontos, quem passa, gols para vencer, tamanho dos
 
 As imagens (resultado, classificação, tabela de times e tabela do grupo) são desenhadas em `site/js/telas/arte.js`. Os pontos BL estão desligados em `MOSTRAR_BL`, no `fases.js`.
 
+## Abas e visual
+
+`site/js/telas/abas.js` monta as abas de uma tela e guarda a aberta no endereço (`#/ficha/…/atributos`). A capa do alto, os cartões de jogador e outras peças repetidas ficam em `site/js/telas/pecas.js`. Para uma escolha com a animação de encaixe, use a classe `escolha` num `label` com um rádio dentro.
+
 ## Temas
 
 As cores e estampas ficam em `site/temas.css` e a lista de nomes em `site/js/tema.js`. Para um tema novo, copie um bloco, mude as cores e acrescente o nome na lista. O teste `testes/temas.test.js` reprova texto difícil de ler.

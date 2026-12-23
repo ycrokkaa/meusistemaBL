@@ -35,9 +35,9 @@ const DESLOCAMENTO_BASE = 10;
 export const deslocamento = (f) => DESLOCAMENTO_BASE + f.atributos.velocidade + f.pericias.corrida;
 
 export const RECUPERAR_FOLEGO = [
-  { nome: 'Gol', valor: 6 },
-  { nome: 'Parado', valor: 4 },
-  { nome: 'Metade do deslocamento', valor: 2 },
+  { nome: 'Gol', curto: 'Gol', valor: 6 },
+  { nome: 'Parado', curto: 'Parado', valor: 4 },
+  { nome: 'Metade do deslocamento', curto: 'Metade', valor: 2 },
 ];
 
 // [nome, custo de fôlego, efeito]

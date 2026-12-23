@@ -21,8 +21,8 @@ function lerNpcs(texto, conhecidos) {
   });
 }
 
-const caixas = (lista, marcados, titulo) => h('fieldset', { className: 'marcar' }, h('legend', {}, titulo),
-  lista.map((j) => h('label', { className: 'marca-opcao' },
+const caixas = (lista, marcados, titulo) => h('fieldset', { className: 'opcoes' }, h('legend', {}, titulo),
+  lista.map((j) => h('label', { className: 'escolha' },
     h('input', { type: 'checkbox', name: 'jogador', value: j.id, checked: marcados.has(j.id) }), `${camisaDe(j)}${j.nome}`)));
 
 // Devolve os campos e a função que lê a escolha.
@@ -232,19 +232,18 @@ function segunda({ c, mestre, times, partidas, fichas, resultados }) {
   ];
 }
 
-export function abaTabelas(c, mestre) {
-  let fase; // a escolhida continua aberta quando a tabela é refeita
-  return viva(async (refazer) => {
+export async function abaTabelas(c, mestre) {
+  let fase;
+  const tabelas = await viva(async () => {
     const [times, partidas, resultados, fichas] = await Promise.all([
       banco.listarTimes(c.id), banco.listarPartidas(c.id), banco.lerProva(c.id), mestre ? banco.fichasDaCampanha(c.id) : [],
     ]);
     fase ??= times.some((t) => t.fase === 2) || resultados.length ? 2 : 1;
-    const tudo = { c, mestre, times, partidas, resultados, fichas };
-    return [
-      h('div', { className: 'escolha-fase', role: 'group', 'aria-label': 'Fase' }, [1, 2].map((n) => h('button', {
-        type: 'button', 'aria-pressed': String(fase === n), onclick: () => { fase = n; refazer(); },
-      }, `${n}ª fase`))),
-      ...(fase === 1 ? primeira(tudo) : segunda(tudo)),
-    ];
+    return (fase === 1 ? primeira : segunda)({ c, mestre, times, partidas, resultados, fichas });
   });
+  return [
+    h('fieldset', { className: 'opcoes' }, h('legend', {}, 'Fase'), [1, 2].map((n) => h('label', { className: 'escolha' },
+      h('input', { type: 'radio', name: 'fase', value: n, checked: fase === n, onchange: () => { fase = n; mudou(); } }), `${n}ª fase`))),
+    tabelas,
+  ];
 }

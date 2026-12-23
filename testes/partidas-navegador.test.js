@@ -120,7 +120,7 @@ test('duas fases, da criação dos times até as artes', async () => {
   await foto(m, 'p4-primeira');
 
   // 2ª fase: prova, times, partida e jogador roubado.
-  await botao(m, '2ª fase').click();
+  await m.getByRole('radio', { name: '2ª fase' }).check();
   await botao(m, 'Colocar jogadores').click();
   await m.getByLabel('11 Isagi').check();
   await botao(m, 'Colocar na prova').click();
@@ -164,7 +164,8 @@ test('duas fases, da criação dos times até as artes', async () => {
   await j.getByText('Batalha de rivais').waitFor();
   assert.equal(await j.getByRole('tab', { name: 'Escudo do mestre' }).count(), 0);
   assert.equal(await botao(j, 'Criar time').count(), 0);
-  await botao(j, '1ª fase').click();
+  await j.getByRole('radio', { name: '1ª fase' }).check();
+  await j.getByText('1ª fase: grupos').waitFor();
   await foto(j, 'p7-tabela-celular');
   await ir(j, 'partidas');
   await j.getByRole('link', { name: /Time Z/ }).click();

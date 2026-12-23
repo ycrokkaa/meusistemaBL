@@ -1,5 +1,5 @@
 // Aba Partidas e a tela de uma partida: criar, marcar gols, encerrar e gerar a arte.
-import { h, campo, avisar, confirmar, abrirDialogo, dialogoFormulario } from '../dom.js';
+import { h, campo, avisar, confirmar, abrirDialogo, dialogoFormulario, trocarTexto } from '../dom.js';
 import * as banco from '../banco.js';
 import * as F from '../fases.js';
 import { arteDoResultado, arteDaRodada, arteDosTimes } from './arte.js';
@@ -14,7 +14,7 @@ export async function viva(carregar) {
   let vez = 0;
   const refazer = async () => {
     const minha = ++vez;
-    const nos = (await carregar(refazer)).flat().filter(Boolean);
+    const nos = (await carregar()).flat().filter(Boolean);
     if (minha === vez) caixa.replaceChildren(...nos);
   };
   const ouvir = () => {
@@ -35,9 +35,9 @@ const outro = (lado) => (lado === 'a' ? 'b' : 'a');
 export function criarPartidaCom(c, fase, [a, b], partidas) {
   const aberta = partidas.find((p) => !p.encerrada_em && [p.time_a, p.time_b].some((id) => id === a.id || id === b.id));
   if (fase === 2 && aberta) { avisar('Um desses times já está numa partida aberta. Encerre ela antes.'); return; }
-  const lista = (t, lado) => h('fieldset', { className: 'marcar' }, h('legend', {}, t.nome),
+  const lista = (t, lado) => h('fieldset', { className: 'opcoes' }, h('legend', {}, t.nome),
     t.jogadores.length
-      ? t.jogadores.map((j) => h('label', { className: 'marca-opcao' }, h('input', { type: 'checkbox', name: lado, value: j.id, checked: true, disabled: fase === 2 }), nomeCom(j)))
+      ? t.jogadores.map((j) => h('label', { className: 'escolha' }, h('input', { type: 'checkbox', name: lado, value: j.id, checked: true, disabled: fase === 2 }), nomeCom(j)))
       : h('p', { className: 'ajuda' }, 'Sem jogadores. Os gols entram sem autor, ou coloque o elenco antes, na aba Tabelas.'));
   dialogoFormulario('Quem joga?', {
     botao: 'Começar partida',
@@ -111,6 +111,11 @@ export async function telaPartida(id) {
   const mestre = c.mestre_id === banco.quemSou().id;
   const voltar = `#/campanha/${c.id}/partidas`;
   const caixa = h('div', { className: 'viva' });
+  const situacao = h('p', {});
+  const levou = h('p', { role: 'status' });
+  const [golsA, golsB] = [h('b', {}), h('b', {})];
+  const numeros = h('h1', { className: 'numeros' }, h('span', {}, p.dados.a.nome), golsA, h('i', {}, 'x'), golsB, h('span', {}, p.dados.b.nome));
+  const encerrarBt = h('button', { type: 'button', className: 'principal', onclick: () => encerrar() }, 'Encerrar partida');
 
   const gravar = async (dados, resto = {}) => {
     p = await banco.salvarPartida(p, { dados: { ...p.dados, ...dados }, ...resto });
@@ -174,8 +179,8 @@ export async function telaPartida(id) {
     },
     h('p', {}, `${p.dados.a.nome} ${a} x ${b} ${p.dados.b.nome}`),
     p.fase === 2 && lider < F.GOLS_PARA_VENCER && h('p', { className: 'alerta' }, `Ninguém chegou a ${F.GOLS_PARA_VENCER} gols, que é a regra da 2ª fase. Dá para encerrar mesmo assim.`),
-    p.fase === 2 && h('fieldset', { className: 'marcar' }, h('legend', {}, `Quem o ${p.dados[ganhou].nome} leva?`),
-      p.dados[outro(ganhou)].jogadores.map((j) => h('label', { className: 'marca-opcao' }, h('input', { type: 'radio', name: 'roubado', value: j.id, required: true }), nomeCom(j)))));
+    p.fase === 2 && h('fieldset', { className: 'opcoes' }, h('legend', {}, `Quem o ${p.dados[ganhou].nome} leva?`),
+      p.dados[outro(ganhou)].jogadores.map((j) => h('label', { className: 'escolha' }, h('input', { type: 'radio', name: 'roubado', value: j.id, required: true }), nomeCom(j)))));
   }
 
   const reabrir = async () => {
@@ -192,13 +197,14 @@ export async function telaPartida(id) {
     const [a, b] = F.placar(p.dados);
     const roubado = p.dados.roubado && jogador(p.dados.roubado);
     const ganhou = F.vencedor(p.dados);
+    // O alto da tela continua o mesmo elemento: assim o número que mudou se mexe.
+    situacao.textContent = `${p.fase}ª fase${p.fase === 2 ? `, ${F.nomeDaEtapa(p.dados.a.jogadores.length)}` : ''}. ${p.encerrada_em ? 'Encerrada' : 'Em andamento'}.`;
+    numeros.setAttribute('aria-label', `${p.dados.a.nome} ${a}, ${p.dados.b.nome} ${b}`);
+    trocarTexto(golsA, a);
+    trocarTexto(golsB, b);
+    levou.textContent = roubado ? `${p.dados[ganhou].nome} levou ${roubado.nome}.` : '';
+    encerrarBt.hidden = !mestre || Boolean(p.encerrada_em);
     caixa.replaceChildren(...[
-      h('section', { className: 'folha marcador' },
-        h('p', { className: 'ajuda' }, `${p.fase}ª fase${p.fase === 2 ? `, ${F.nomeDaEtapa(p.dados.a.jogadores.length)}` : ''}. ${p.encerrada_em ? 'Encerrada' : 'Em andamento'}.`),
-        h('h1', { className: 'numeros', 'aria-label': `${p.dados.a.nome} ${a}, ${p.dados.b.nome} ${b}` },
-          h('span', {}, p.dados.a.nome), h('b', { role: 'status' }, `${a} x ${b}`), h('span', {}, p.dados.b.nome)),
-        roubado && h('p', {}, `${p.dados[ganhou].nome} levou ${roubado.nome}.`),
-        mestre && !p.encerrada_em && h('button', { type: 'button', className: 'principal', onclick: encerrar }, 'Encerrar partida')),
       p.encerrada_em && arteDoResultado(p),
       p.encerrada_em && p.fase === 2 && arteDaRodada(p, c),
       h('div', { className: 'dois-times' }, LADOS.map(time)),
@@ -217,5 +223,5 @@ export async function telaPartida(id) {
     ].filter(Boolean));
   }
   desenhar();
-  return { titulo: `${p.dados.a.nome} x ${p.dados.b.nome}`, conteudo: caixa };
+  return { titulo: `${p.dados.a.nome} x ${p.dados.b.nome}`, conteudo: [h('section', { className: 'heroi marcador' }, situacao, numeros, levou, encerrarBt), caixa] };
 }

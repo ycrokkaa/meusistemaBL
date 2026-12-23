@@ -1,5 +1,5 @@
 // A parte da ficha que segue as regras: fôlego, atributos, perícias, classe e habilidades.
-import { h, campo } from '../dom.js';
+import { h, campo, trocarTexto, semMovimento } from '../dom.js';
 import * as R from '../regras.js';
 import { escolherClasse, resumo } from './classes.js';
 
@@ -23,19 +23,21 @@ export function painelDoJogo(f, salvar) {
     atual.value = f.folego.atual;
     mudou();
   };
-  const folego = h('section', { className: 'folha folego' },
-    h('div', { className: 'medidor' },
-      h('h2', {}, 'Fôlego'),
-      h('div', { className: 'fracao' }, atual, h('span', {}, 'de'),
-        numero('Fôlego máximo', f.folego.max, 0, 999, (v) => { f.folego.max = v; mudou(); })),
-      conta(h('p', { className: 'exausto', role: 'status' }), (el) => {
-        el.textContent = f.folego.max > 0 && f.folego.atual === 0 ? 'Exausto: 2 rodadas sem agir nem reagir. Volta com -5 em tudo e 1 dado a menos.' : '';
-      })),
-    h('div', { className: 'acoes' }, R.RECUPERAR_FOLEGO.map((r) =>
-      h('button', { type: 'button', onclick: () => somarFolego(r.valor) }, `${r.nome} +${r.valor}`))),
-    conta(h('p', { className: 'andar' }), (el) => {
-      el.replaceChildren(h('b', {}, `${R.deslocamento(f)} m`), ' de deslocamento por vez. Regra em teste, pode mudar.');
+  const folego = h('section', { className: 'folego', 'aria-label': 'Fôlego' },
+    h('div', { className: 'fracao' }, h('span', {}, 'Fôlego'), atual, h('span', {}, 'de'),
+      numero('Fôlego máximo', f.folego.max, 0, 999, (v) => { f.folego.max = v; mudou(); })),
+    h('div', { className: 'recuperar' }, R.RECUPERAR_FOLEGO.map((r) =>
+      h('button', { type: 'button', 'aria-label': `${r.nome} +${r.valor}`, title: `${r.nome}: +${r.valor} de fôlego`, onclick: () => somarFolego(r.valor) },
+        h('b', {}, `+${r.valor}`), r.curto))),
+    conta(h('div', { className: 'tanque', 'aria-hidden': 'true' }, h('span', {})), (el) => {
+      const { atual: tem, max } = f.folego;
+      el.firstChild.style.scale = `${max > 0 ? Math.min(1, tem / max) : 0} 1`;
+      el.classList.toggle('baixo', max > 0 && tem / max <= 0.25);
+    }),
+    conta(h('p', { className: 'exausto', role: 'status' }), (el) => {
+      el.textContent = f.folego.max > 0 && f.folego.atual === 0 ? 'Exausto: 2 rodadas sem agir nem reagir. Volta com -5 em tudo e 1 dado a menos.' : '';
     }));
+  const deslocamento = conta(h('dd', {}), (el) => trocarTexto(el, `${R.deslocamento(f)} m`));
 
   /* atributos e perícias */
   const linha = (a, id) => {
@@ -43,13 +45,13 @@ export function painelDoJogo(f, salvar) {
     const entrada = ligado(numero(`${nome}, em ${a.nome}`, f.pericias[id], -20, R.MAXIMO_DA_PERICIA[id] ?? 50,
       (v) => { f.pericias[id] = v; mudou(); }), () => f.pericias[id]);
     const li = h('li', {}, h('span', {}, nome), entrada,
-      conta(h('output', {}), (el) => { el.textContent = R.rolagem(f.atributos[a.id], f.pericias[id]); }));
+      conta(h('output', {}), (el) => trocarTexto(el, R.rolagem(f.atributos[a.id], f.pericias[id]))));
     if (R.PERICIAS_DE_CLASSE.includes(id)) conta(li, (el) => { el.hidden = !f.periciasDeClasse.includes(id); });
     return li;
   };
   const atributos = h('section', { className: 'folha' },
     h('h2', {}, 'Atributos e perícias'),
-    h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10, 1 natural tira 10.'),
+    h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10, 1 natural tira 10. O deslocamento é 10 + Velocidade + Corrida, regra ainda em teste.'),
     h('div', { className: 'atributos' }, R.ATRIBUTOS.map((a) => h('div', { className: 'atributo' },
       h('div', { className: 'titulo' }, h('h3', {}, a.nome),
         ligado(numero(a.nome, f.atributos[a.id], 0, 50, (v) => { f.atributos[a.id] = v; mudou(); }), () => f.atributos[a.id])),
@@ -57,7 +59,7 @@ export function painelDoJogo(f, salvar) {
 
   /* classe e habilidades */
   const lista = h('ul', { className: 'habilidades' });
-  const habilidade = (hab) => {
+  const habilidade = (hab, editando = false) => {
     let feitos; // só refaz os botões quando o custo muda, para não tirar o foco deles
     const usar = conta(h('div', { className: 'usar' }), (el) => {
       if (feitos !== hab.custo) {
@@ -71,26 +73,45 @@ export function painelDoJogo(f, salvar) {
     });
     // Texto mudado à mão passa a ser da pessoa: trocar de classe não apaga.
     const editar = (chave) => (e) => { if (e.target.reportValidity()) { hab[chave] = e.target.value; delete hab.daClasse; mudou(); } };
-    const li = h('li', {},
-      h('div', { className: 'topo-hab' },
-        h('input', { value: hab.nome, maxLength: 80, placeholder: 'Nome', 'aria-label': 'Nome da habilidade', oninput: editar('nome') }),
-        h('input', { value: hab.custo, required: true, maxLength: 20, pattern: '\\d{1,2}(/\\d{1,2})*', title: 'Um número, ou vários separados por barra: 9/11', 'aria-label': 'Custo de fôlego', oninput: editar('custo') }),
-        usar),
-      h('textarea', { rows: hab.efeito.length > 160 ? 6 : 3, maxLength: 2000, value: hab.efeito, placeholder: 'Efeito', 'aria-label': 'Efeito da habilidade', oninput: editar('efeito') }),
+    const nome = conta(h('h3', {}), (el) => { el.textContent = hab.nome || 'Habilidade sem nome'; });
+    const efeito = conta(h('p', { className: 'descricao' }), (el) => { el.textContent = hab.efeito; });
+    const campos = h('div', { className: 'editar-hab', hidden: !editando },
+      h('input', { value: hab.nome, maxLength: 80, placeholder: 'Nome', 'aria-label': 'Nome da habilidade', oninput: editar('nome') }),
+      h('input', { value: hab.custo, required: true, maxLength: 20, pattern: '\\d{1,2}(/\\d{1,2})*', title: 'Um número, ou vários separados por barra: 9/11', 'aria-label': 'Custo de fôlego', oninput: editar('custo') }),
+      h('textarea', { rows: 3, maxLength: 2000, value: hab.efeito, placeholder: 'Efeito', 'aria-label': 'Efeito da habilidade', oninput: editar('efeito') }),
       h('button', {
-        type: 'button', className: 'discreto',
+        type: 'button', className: 'discreto perigo',
         onclick: () => { f.habilidades.splice(f.habilidades.indexOf(hab), 1); li.remove(); mudou(); },
       }, 'Tirar habilidade'));
+    const abrirEdicao = h('button', {
+      type: 'button', className: 'discreto', 'aria-expanded': String(editando),
+      onclick: () => {
+        campos.hidden = !campos.hidden;
+        efeito.hidden = !campos.hidden;
+        abrirEdicao.setAttribute('aria-expanded', String(!campos.hidden));
+        abrirEdicao.textContent = campos.hidden ? 'Editar' : 'Fechar edição';
+        if (!campos.hidden) campos.querySelector('input').focus();
+      },
+    }, editando ? 'Fechar edição' : 'Editar');
+    efeito.hidden = editando;
+    const li = h('li', {}, h('div', { className: 'topo-hab' }, nome, usar), efeito, campos, abrirEdicao);
     return li;
   };
-  const incluir = (hab) => { f.habilidades.push(hab); const li = habilidade(hab); lista.append(li); mudou(); return li; };
+  const incluir = (hab, editando) => {
+    f.habilidades.push(hab);
+    const li = habilidade(hab, editando);
+    lista.append(li);
+    mudou();
+    li.scrollIntoView({ block: 'nearest', behavior: semMovimento() ? 'auto' : 'smooth' });
+    return li;
+  };
 
   const texto = (chave, props = {}) => ({ value: f[chave], oninput: (e) => { f[chave] = e.target.value; mudou(); }, ...props });
   let mostradas; // trocar de classe cria outra lista de habilidades: só aí a tela é refeita
   const mostrarClasse = (el) => {
     if (mostradas === f.habilidades) return;
     mostradas = f.habilidades;
-    lista.replaceChildren(...f.habilidades.map(habilidade));
+    lista.replaceChildren(...f.habilidades.map((hab) => habilidade(hab)));
     const escolher = h('button', { type: 'button', onclick: () => escolherClasse(f, mudou) }, f.classeSlug ? 'Trocar classe' : 'Escolher classe');
     if (!f.classeSlug) {
       el.replaceChildren(campo('Classe', h('input', texto('classe', { maxLength: 80 }))), escolher);
@@ -125,7 +146,7 @@ export function painelDoJogo(f, salvar) {
         },
       }, h('option', { value: '' }, 'Adicionar habilidade geral'),
       R.HABILIDADES_GERAIS.map((g, i) => h('option', { value: i }, `${g.nome} (${g.custo})`))),
-      h('button', { type: 'button', onclick: () => incluir({ nome: '', custo: 0, efeito: '' }).querySelector('input').focus() }, 'Escrever habilidade da classe')));
+      h('button', { type: 'button', onclick: () => incluir({ nome: '', custo: 0, efeito: '' }, true).querySelector('input').focus() }, 'Escrever habilidade da classe')));
 
   const pessoais = [
     campo('Idade', h('input', texto('idade', { maxLength: 20 }))),
@@ -135,5 +156,5 @@ export function painelDoJogo(f, salvar) {
         h('option', { value: valor, selected: f.perna === valor }, nome)))),
     campo('Despertar', numero('Despertar', f.despertar, 0, 99, (v) => { f.despertar = v; mudou(); })),
   ];
-  return { pessoais, secoes: [folego, atributos, classe] };
+  return { pessoais, folego, deslocamento, atributos, classe };
 }

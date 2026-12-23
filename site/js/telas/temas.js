@@ -6,7 +6,7 @@ export function escolherTema() {
     h('h2', {}, 'Tema do site'),
     h('p', { className: 'ajuda' }, 'Muda só para você, neste navegador.'),
     h('div', { className: 'temas', role: 'radiogroup', 'aria-label': 'Tema do site' }, window.TEMAS.map(([id, nome, descricao]) =>
-      h('label', { className: 'tema', 'data-tema': id },
+      h('label', { className: 'escolha tema', 'data-tema': id },
         h('input', {
           type: 'radio', name: 'tema', value: id, checked: id === atual,
           onchange: () => {

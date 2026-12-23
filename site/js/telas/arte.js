@@ -285,7 +285,7 @@ function desenharGrupo(ctx, g) {
 
 /* ---------- na tela ---------- */
 function quadro({ titulo, solto = false, arquivo, descricao, largura, altura, ajuda, desenhar }) {
-  const tela = h('canvas', { width: largura, height: altura, className: 'arte', role: 'img', 'aria-label': descricao });
+  const tela = h('canvas', { width: largura, height: altura, className: 'quadro-arte', role: 'img', 'aria-label': descricao });
   const imagem = () => new Promise((certo, errado) => { tela.toBlob((b) => (b ? certo(b) : errado(new Error('O navegador não gerou a imagem.'))), 'image/png'); });
   const baixar = async () => {
     const url = URL.createObjectURL(await imagem());
