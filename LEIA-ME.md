@@ -37,7 +37,7 @@ Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a 
 
 ## Habilidades na nota da carta
 
-O site lê o bônus fixo no texto da habilidade ("+4 em chute ou pontaria") e soma na nota conforme o uso: geral 2 vezes por jogo e da classe 1 vez, supondo 4 testes de cada perícia por jogo (`USOS_POR_JOGO` e `TESTES_POR_JOGO`, em `site/js/regras.js`). Bônus depois de "caso", "se" ou "gaste", punição no rival e bônus de aliado não contam.
+O site lê o bônus fixo no texto da habilidade ("+4 em chute ou pontaria") e soma na nota conforme o uso: geral 2 vezes por jogo e da classe 1 vez, contando 15 testes de cada perícia por jogo (`USOS_POR_JOGO` e `TESTES_POR_JOGO`, em `site/js/regras.js`). Bônus depois de "caso", "se" ou "gaste", punição no rival e bônus de aliado não contam.
 
 ## Fotos, carta e token
 

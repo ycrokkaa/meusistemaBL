@@ -51,10 +51,10 @@ test('lê do texto da habilidade o bônus fixo de cada perícia', () => {
 test('habilidades entram na nota pelo uso: geral 2 vezes por jogo, da classe 1', () => {
   const chute = (...habilidades) => R.notas(R.completar({ habilidades })).areas[1].nota;
   const hab = (tipo, efeito) => ({ nome: 'x', custo: 5, efeito, tipo });
-  const [nada, classe, geral] = [chute(), chute(hab('classe', '+6 em chute')), chute(hab('geral', '+6 em chute'))];
+  const [nada, classe, geral] = [chute(), chute(hab('classe', '+20 em chute')), chute(hab('geral', '+20 em chute'))]; // bônus alto, para o arredondamento não esconder
   assert.ok(nada < classe && classe < geral);
-  assert.equal(chute(hab('geral', '+4 em chute')), chute(hab('geral', '+4 em pontaria'))); // as duas pesam igual
-  assert.equal(chute(hab('geral', '+4 em chute ou pontaria')), chute(hab('geral', '+4 em chute')));
+  assert.equal(chute(hab('geral', '+20 em chute')), chute(hab('geral', '+20 em pontaria'))); // as duas pesam igual
+  assert.equal(chute(hab('geral', '+20 em chute ou pontaria')), chute(hab('geral', '+20 em chute')));
   // Muitas habilidades na mesma perícia: o ganho médio não passa do bônus de uma.
   const muitas = chute(...Array.from({ length: 9 }, () => hab('geral', '+4 em chute')));
   assert.ok(muitas <= nada + Math.round(4 * R.NOTA_POR_PONTO * 0.4));

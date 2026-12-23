@@ -203,8 +203,8 @@ export function chance(n, x) {
 // ============ HABILIDADES NA NOTA ============
 // Quantas vezes por jogo se usa cada habilidade. A escrita à mão conta como a da classe.
 const USOS_POR_JOGO = { geral: 2, classe: 1 };
-// Quantas vezes por jogo cada perícia é testada, em média. É uma suposição: se for menor, as habilidades pesam mais.
-export const TESTES_POR_JOGO = 4;
+// Quantas vezes por jogo cada perícia é testada, em média, num jogo de umas 3 horas. Se for menor, as habilidades pesam mais.
+export const TESTES_POR_JOGO = 15;
 
 const semAcento = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const NA_CARTA = new Set(AREAS.flatMap((a) => Object.keys(a.pesos)));
