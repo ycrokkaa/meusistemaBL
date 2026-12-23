@@ -15,6 +15,17 @@ Quem garante isso é o banco (as regras estão em `supabase/migrations/`), não 
 
 Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as contas da carta (pesos, notas e letras) ficam em `site/js/regras.js`. A ficha se ajusta sozinha; as fichas já salvas não perdem nada.
 
+## Importar fichas em JSON
+
+O botão **Importar JSON** fica ao lado de **Criar ficha**, na campanha e no início. **Baixar modelo**, na mesma janela, dá um arquivo de exemplo. Só `nome` é obrigatório.
+
+- `classe` e `habilidades` vão pelo nome. O site soma os pontos e a passiva da classe do jeito que ela está hoje.
+- `atributos_a_mais` e `pericias_a_mais` levam só o que passa do atributo inicial e da classe.
+- Habilidade que não é da classe nem geral vai como `{"nome": "...", "custo": "8", "efeito": "..."}`.
+- `despertar` só o mestre importa, dentro da campanha dele.
+
+Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir. As contas ficam em `site/js/importar.js`.
+
 ## Classes
 
 Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu, então corrigir algo no arquivo só vale para quem escolher a classe depois.

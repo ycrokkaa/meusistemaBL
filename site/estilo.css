@@ -294,6 +294,9 @@ dialog { background: var(--folha); width: min(28rem, calc(100% - 2rem)); padding
 dialog[open] { display: grid; gap: 1rem; animation: chegar .3s var(--chegada); }
 dialog::backdrop { background: rgb(0 0 0 / .65); }
 dialog.largo { width: min(48rem, calc(100% - 2rem)); }
+.texto-importar { max-height: 9rem; overflow-y: auto; }
+.resultado-importar:empty { display: none; }
+.resultado-importar ul { max-height: 14rem; overflow-y: auto; margin: .5rem 0 0; padding-left: 1.25rem; overflow-wrap: anywhere; }
 #aviso { position: fixed; z-index: 7; inset: auto 1rem 1rem; margin: auto; width: fit-content; max-width: calc(100% - 2rem); padding: .75rem 1.25rem; background: var(--tinta); color: var(--folha); border-radius: var(--raio); visibility: hidden; translate: 0 150%; transition: translate .35s var(--chegada), visibility 0s .35s; }
 #aviso.visivel { visibility: visible; translate: 0; transition: translate .35s var(--encaixe); }
 
