@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as R from '../site/js/regras.js';
 
 test('um dado a mais a cada 3 pontos de atributo', () => {
-  assert.deepEqual([1, 2, 3, 5, 6, 8, 9, 12].map(R.dados), [1, 1, 2, 2, 3, 3, 4, 5]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 8, 9, 12].map(R.dados), [1, 1, 2, 2, 2, 3, 3, 4, 5]);
 });
 test('rolagem mostra o bônus com sinal', () => {
   assert.deepEqual([R.rolagem(1, 0), R.rolagem(3, 5), R.rolagem(6, -2)], ['1d20', '2d20 + 5', '3d20 − 2']);
@@ -16,6 +16,8 @@ test('ficha vazia começa com atributos em 1; a salva mantém o que tem', () => 
   assert.equal(R.completar({}).atributos.potencia, 1);
   const f = R.completar({ atributos: { velocidade: 4 }, pericias: { corrida: 5 } });
   assert.equal(R.deslocamento(f), 19);
+  const g = R.completar({ atributos: { agilidade: 3, conhecimento: 4 }, pericias: { reflexo: 2, visao: 5 } });
+  assert.deepEqual([R.defesaCorpo(g), R.atencao(g)], [15, 19]);
   assert.equal(f.atributos.tecnica, 1);
 });
 test('média dos dados conta o crítico', () => {
@@ -91,4 +93,16 @@ test('escolhas: 1 da classe e 2 gerais, mais o que o despertar libera', () => {
   assert.deepEqual(faltam(1, 2, 1), [1, 1, 0]);
   assert.deepEqual(faltam(2, 2, 1), [0, 0, 0]);
   assert.deepEqual(faltam(4, 2, 0), [0, 0, 3]); // ficha antiga com tudo: avisa, não tira
+});
+
+test('ficha preenchida com +5 da classe passa a +2 uma vez só, sem perder o que foi posto à mão', () => {
+  const salva = { classe: 'Playmaker', classeSlug: '01-playmaker', atributos: { tecnica: 4 }, pericias: { passe: 7, drible: 5, chute: 5, furtividade: 3 },
+    pontosDaClasse: { atributos: { tecnica: 3 }, pericias: { passe: 5, drible: 5, furtividade: 3 }, passiva: '' } };
+  const f = R.completar(salva);
+  assert.deepEqual([f.pericias.passe, f.pericias.drible, f.pericias.chute, f.pericias.furtividade], [4, 2, 5, 3]);
+  assert.deepEqual(R.completar(f), f);
+  assert.equal(salva.pontosDaClasse.pericias.passe, 5);
+  R.tirarClasse(f);
+  assert.deepEqual([f.pericias.passe, f.pericias.drible, f.atributos.tecnica], [2, 0, 1]);
+  assert.ok(CLASSES.every((c) => Object.values(c.pericias).every((v) => v < 5)));
 });

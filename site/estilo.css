@@ -81,7 +81,7 @@ main:focus { outline: none; }
 .heroi-arte { position: absolute; z-index: -1; inset: 0 var(--margem) 0 auto; width: min(26rem, 58%); mask: linear-gradient(90deg, transparent 20%, #000 70%, #000 90%, transparent); } /* começa tarde: o nome passa por cima e precisa ser lido */
 .heroi-arte img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; filter: grayscale(1) contrast(1.15); mix-blend-mode: luminosity; animation: entrar-arte .6s var(--chegada) backwards; }
 .heroi-classe { font-size: 1.125rem; font-weight: 600; }
-.marcas { display: flex; gap: 1.5rem; }
+.marcas { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
 .marcas > div { display: grid; }
 .marcas dt { font-size: .875rem; }
 .marcas dd { font-size: 2rem; line-height: 1; font-weight: 800; font-stretch: 65%; transform-origin: 0 50%; }

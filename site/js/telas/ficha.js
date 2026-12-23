@@ -55,7 +55,7 @@ function gravador(ficha, estado) {
 }
 
 // A capa mostra quem é o personagem e os números que valem em qualquer aba.
-function capa(f, lerNome, lerNumero, dados, deslocamento) {
+function capa(f, lerNome, lerNumero, dados, marcas) {
   const arte = h('div', { className: 'heroi-arte', 'aria-hidden': 'true' });
   const numero = h('span', { className: 'heroi-numero', 'aria-hidden': 'true' });
   const nome = h('h1', {});
@@ -66,7 +66,7 @@ function capa(f, lerNome, lerNumero, dados, deslocamento) {
       h('div', { className: 'heroi-texto' }, nome, classe,
         h('dl', { className: 'marcas' },
           h('div', {}, h('dt', {}, 'OVR'), ovr),
-          h('div', {}, h('dt', {}, 'Deslocamento'), deslocamento)))),
+          marcas))),
     atualizar(foto) {
       nome.textContent = lerNome();
       numero.textContent = lerNumero();
@@ -107,7 +107,7 @@ export async function telaFicha(id, aba) {
   });
   const refazer = () => { carta.atualizar(); alto.atualizar(foto); };
   const jogo = painelDoJogo(dados, () => { refazer(); g.mudar({ dados }); }, f.campanha?.mestre_id === eu.id);
-  const alto = capa({ donoNome: !minha && f.dono.usuario }, () => nome.value.trim(), () => numero.value, dados, jogo.deslocamento);
+  const alto = capa({ donoNome: !minha && f.dono.usuario }, () => nome.value.trim(), () => numero.value, dados, jogo.marcas);
   alto.atualizar(foto);
   nome.addEventListener('input', refazer);
   numero.addEventListener('input', refazer);

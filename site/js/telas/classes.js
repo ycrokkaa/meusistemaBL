@@ -35,7 +35,7 @@ export async function escolherClasse(f, mudou) {
     usar.disabled = false;
     detalhe.replaceChildren(h('img', { src: R.imagemDaClasse(c.slug), alt: '' }), h('b', {}, c.nome),
       h('ul', { className: 'somas' }, [...somas(c.atributos), ...somas(c.pericias)].map((s) => h('li', {}, s))),
-      ...(c.livres ? [h('span', {}, `Depois, some +5 em ${c.livres} perícias à sua escolha.`)] : []),
+      ...(c.livres ? [h('span', {}, `Depois, some +${R.BONUS_DA_CLASSE} em ${c.livres} perícias à sua escolha.`)] : []),
       h('details', {}, h('summary', {}, 'Ver passiva e habilidades'),
         h('p', {}, h('b', {}, 'Passiva: '), c.passiva || 'não está escrita no Discord.'),
         ...c.habilidades.map((x) => h('p', {}, h('b', {}, `${x.nome} (${x.custo}): `), x.efeito))));

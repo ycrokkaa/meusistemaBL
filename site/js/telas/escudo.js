@@ -1,7 +1,7 @@
 // Escudo do mestre: goleiro, dados, tabelas de consulta, fôlego do elenco e notas que só o mestre lê.
 import { h, campo } from '../dom.js';
 import * as banco from '../banco.js';
-import { completar, d, dados, deslocamento, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
+import { completar, d, dados, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
 import { viva } from './partidas.js';
 
 const DT_DO_DOMINIO = [['até 10', 16, 24, 31], ['11 a 19', 13, 20, 26], ['20 a 27', 10, 15, 22], ['28 a 30', 7, 13, 17], ['31 a 32', 4, 8, 13], ['33 ou mais', 'perfeito', 'perfeito', 'perfeito']];
@@ -72,11 +72,11 @@ function elenco(fichas) {
   return h('section', { className: 'folha' }, h('h2', {}, 'Elenco num olhar'),
     linhas.length
       ? h('div', { className: 'rolar', tabIndex: 0, role: 'region', 'aria-label': 'Elenco' }, h('table', { className: 'tabela' },
-        h('thead', {}, h('tr', {}, ['Personagem', 'Fôlego', 'Desloc.', 'Reflexo', 'Roubo', 'Visão', 'Intuição'].map((t) => h('th', { scope: 'col' }, t)))),
+        h('thead', {}, h('tr', {}, ['Personagem', 'Fôlego', 'Desloc.', 'Defesa no corpo', 'DT de atenção', 'Reflexo', 'Roubo', 'Visão', 'Intuição'].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, linhas.map(({ id, nome, d: f }) => {
           const teste = (pericia, ...atributos) => `${dados(Math.max(...atributos.map((a) => f.atributos[a])))}d ${sinal(f.pericias[pericia])}`;
           return h('tr', { className: f.folego.max > 0 && f.folego.atual === 0 ? 'fora' : '' }, h('th', { scope: 'row' }, h('a', { href: `#/ficha/${id}` }, nome)),
-            [`${f.folego.atual} de ${f.folego.max}`, `${deslocamento(f)} m`, teste('reflexo', 'agilidade'), teste('roubo', 'velocidade', 'agilidade'), teste('visao', 'conhecimento'), teste('intuicao', 'tecnica')].map((t) => h('td', {}, t)));
+            [`${f.folego.atual} de ${f.folego.max}`, `${deslocamento(f)} m`, defesaCorpo(f), atencao(f), teste('reflexo', 'agilidade'), teste('roubo', 'velocidade', 'agilidade'), teste('visao', 'conhecimento'), teste('intuicao', 'tecnica')].map((t) => h('td', {}, t)));
         }))))
       : h('p', { className: 'vazio' }, 'As fichas da campanha aparecem aqui.'));
 }
