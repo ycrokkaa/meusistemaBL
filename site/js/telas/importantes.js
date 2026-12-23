@@ -1,6 +1,6 @@
 // Aba Tabelas importantes: o que jogador e mestre consultam durante o jogo. Os dados dos goleiros ficam só no escudo.
 import { h } from '../dom.js';
-import { chance, dados, valoresFixos, DT_DO_DOMINIO, DT_DO_FURTIVO, MARCADO, PASSE, RECUPERAR_FOLEGO, contaDoFolego } from '../regras.js';
+import { AREA_DE_GOL, BONUS_NA_AREA_DE_GOL, chance, dados, valoresFixos, DT_DO_DOMINIO, DT_DO_FURTIVO, MARCADO, PASSE, RECUPERAR_FOLEGO, contaDoFolego } from '../regras.js';
 
 // A primeira coluna é o nome da linha. texto = true quando as células são frases, e não números.
 export const quadro = (titulo, colunas, linhas, { texto = false, ajuda } = {}) => h('section', { className: 'folha' }, h('h2', {}, titulo),
@@ -44,7 +44,7 @@ const fisicas = () => acoes('Ações físicas, com a bola', [
   ['Driblar', 'Rival perto', 'Drible x Reflexo', 'Passou: o rival não reage mais a você neste lance. Perdeu: ele fica com a bola.'],
   ['Passar', 'Aliado livre', `Até ${PASSE.automatico} m, nenhum. Acima, Passe`, 'Veja a tabela do passe.'],
   ['Cruzar', 'Da lateral, 31 m ou mais', 'Passe, na mesma tabela', 'Bola alta: quem recebe usa Domínio, Acrobacia ou Cabeceio.'],
-  ['Chutar', 'Perto do gol', 'Chute ou Pontaria x goleiro', 'Venceu, é gol. +3 dentro da sua área de gol.'],
+  ['Chutar', 'Perto do gol', 'Chute ou Pontaria x goleiro', `Venceu, é gol. +${BONUS_NA_AREA_DE_GOL} dentro da sua área de gol.`],
   ['Chute disfarçado', 'Fingir o chute e passar', 'Chute, depois Passe', 'Cada 10 no Chute dá +1 no Passe. Cada 20 natural dá +1 dado.'],
   ['Levantar a bola', 'Antes de finalizar pelo alto', 'Nenhum', 'A próxima finalização pode ser voleio, bicicleta ou cabeceio.'],
   ['Segurar a bola', 'Esperar o time subir', 'Nenhum', '+2 no próximo Domínio. Um aliado ganha +1 reação neste lance.'],
@@ -94,13 +94,20 @@ const bolaParada = () => quadro('Bola parada', ['Lance', 'Como resolve'], [
 export const tabelasDeAcoes = () => [lance(), fisicas(), reacoes(), mentais(), livres(), bolaParada()];
 
 const ajustes = () => quadro('Bônus e punições', ['Situação', 'Quanto', 'Em quê'], [
-  ['Dentro da sua área de gol', '+3', 'Chute'],
+  ['Dentro da sua área de gol', `+${BONUS_NA_AREA_DE_GOL}`, 'Chute ou Pontaria'],
   ['Marcado', MARCADO.chute, 'Chute'],
   ['Marcado', MARCADO.deslocamento, 'Deslocamento'],
   ['Conduzindo a bola', '-5', 'Deslocamento'],
   ['Rival saindo do furtivo', '-5', 'Sua reação'],
   ['Segurou a bola do lance anterior', '-3 por lance', 'Drible, Corpo a Corpo e Domínio'],
 ], { texto: true });
+
+const metros = (v) => `${String(v).replace('.', ',')} m`;
+export const areaDeGol = () => quadro('Área de gol', ['Atributo', 'Chute, com Potência', 'Pontaria, com Técnica'],
+  AREA_DE_GOL.map(([atributo, raio, frente, lado]) => [atributo, metros(raio), `${metros(frente)} à frente, ${metros(lado)} para cada lado`]), {
+    texto: true,
+    ajuda: `Conte a partir do centro do gol. A de Potência é um meio círculo; a de Técnica é achatada e larga. Dentro da sua área de gol, +${BONUS_NA_AREA_DE_GOL} no chute. No resto da grande área, sem bônus nem punição. Mais longe que isso tem punição, e o mestre diz quanto.`,
+  });
 
 const folego = () => quadro('Fôlego', ['Situação', 'Fôlego'], [
   ['Inicial', contaDoFolego],
@@ -109,7 +116,7 @@ const folego = () => quadro('Fôlego', ['Situação', 'Fôlego'], [
 ], { ajuda: 'Zerou: 2 lances fora. Volta com -5 em tudo e 1 dado a menos.' });
 
 export function abaImportantes() {
-  const partes = [...tabelasDeAcoes(), testes(), passe(), ajustes(), folego(), fixos()];
+  const partes = [...tabelasDeAcoes(), testes(), passe(), areaDeGol(), ajustes(), folego(), fixos()];
   return h('div', { className: 'viva importantes' },
     h('p', { className: 'ajuda' }, 'Regras novas, ainda em teste.'),
     h('nav', { className: 'atalhos', 'aria-label': 'Ir para a tabela' }, partes.map((parte) => h('button', {

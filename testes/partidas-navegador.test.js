@@ -179,6 +179,7 @@ test('duas fases, da criação dos times até as artes', async () => {
     return titulo.top >= document.querySelector('.fixa').getBoundingClientRect().bottom - 1 && titulo.top < innerHeight / 2;
   });
   assert.equal(await j.locator('#painel-importantes').getByText(/\dd20 \+ \d/).count(), 0);
+  assert.equal(await j.locator('#painel-importantes').getByRole('row', { name: '4 a 6 11 m 7,5 m à frente, 16 m para cada lado' }).count(), 1);
   assert.ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   // Nenhuma tabela de frases fica cortada no celular.
   assert.equal(await j.evaluate(() => [...document.querySelectorAll('#painel-importantes .rolar:has(.texto)')].filter((x) => x.scrollWidth > x.clientWidth).length), 0);

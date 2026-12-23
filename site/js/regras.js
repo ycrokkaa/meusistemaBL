@@ -92,6 +92,14 @@ function lerFolego({ potencia, ...folego } = {}) {
   return { atual: 0, max: 0, ...folego, ...(antigo && { atributo: 'potencia', soma: potencia ?? 0 }) };
 }
 
+// Área de gol, em metros a partir do centro do gol: [atributo, raio com Potência, à frente com Técnica, para cada lado com Técnica].
+export const AREA_DE_GOL = [
+  ['1 a 3', 5.5, 3, 11],
+  ['4 a 6', 11, 7.5, 16],
+  ['7 ou mais', 16.5, 13, 20],
+];
+export const BONUS_NA_AREA_DE_GOL = 3;
+
 export const RECUPERAR_FOLEGO = [
   { nome: 'Gol', curto: 'Gol', valor: 6 },
   { nome: 'Parado', curto: 'Parado', valor: 4 },
