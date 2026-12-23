@@ -1,9 +1,35 @@
+// Peças que mais de uma tela usa.
 import { h, camisa, campo, dialogoFormulario } from '../dom.js';
-import { criarFicha } from '../banco.js';
+import { criarFicha, lerFotos } from '../banco.js';
+import { imagemDaClasse } from '../regras.js';
 
-export function cartaoFicha(f, detalhe) {
-  return h('li', {}, h('a', { href: `#/ficha/${f.id}`, className: 'jogador' },
-    camisa(f.numero), h('span', {}, h('b', {}, f.nome), h('small', {}, detalhe))));
+// Faixa do alto de uma tela: título grande sobre a estampa do tema.
+export function heroi({ titulo, className = '' }, ...conteudo) {
+  return h('section', { className: `heroi ${className}` },
+    h('div', { className: 'heroi-texto' }, h('h1', {}, titulo), conteudo));
+}
+
+function cartaoFicha(f, detalhe) {
+  const src = imagemDaClasse(f.dados.classeSlug);
+  const { atual, max } = f.dados.folego ?? {};
+  const arte = h('span', { className: 'arte' }, src ? h('img', { src, alt: '', loading: 'lazy' }) : camisa(f.numero));
+  const li = h('li', {}, h('a', { href: `#/ficha/${f.id}`, className: 'jogador' },
+    arte,
+    f.numero != null && h('span', { className: 'numero', 'aria-hidden': 'true' }, String(f.numero)),
+    h('span', { className: 'legenda' },
+      h('b', {}, f.nome),
+      h('small', {}, [f.dados.classe, detalhe].filter(Boolean).join(', ')),
+      max > 0 && h('small', { className: 'gasto' }, `Fôlego ${atual} de ${max}`, h('meter', { min: 0, max, value: atual, 'aria-hidden': 'true' })))));
+  return { li, porFoto: (foto) => arte.replaceChildren(h('img', { src: foto, alt: '' })) };
+}
+
+// As fotos pesam mais que o resto: a lista aparece antes e elas entram depois.
+export function elenco(fichas, detalhe) {
+  const cartoes = new Map(fichas.map((f) => [f.id, cartaoFicha(f, detalhe(f))]));
+  lerFotos([...cartoes.keys()])
+    .then((fotos) => fotos.forEach(({ id, foto }) => cartoes.get(id).porFoto(foto)))
+    .catch((e) => console.error(e)); // sem a foto, fica a arte da classe
+  return h('ul', { className: 'elenco' }, [...cartoes.values()].map((c) => c.li));
 }
 
 export function botaoCriarFicha(campanhaId = null) {

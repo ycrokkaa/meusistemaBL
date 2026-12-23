@@ -3,7 +3,7 @@ import { entrar, criarConta } from '../banco.js';
 
 // Meio-campo visto de cima, com o gol à direita.
 const gramado = () => svg('svg', { viewBox: '0 0 600 680', class: 'gramado', preserveAspectRatio: 'xMaxYMid slice', 'aria-hidden': 'true' },
-  svg('path', { d: 'M0 20H580V660H0M0 20V660M0 248a92 92 0 0 1 0 184M580 138H415V542H580M580 248H525V432H580M415 267a92 92 0 0 0 0 146M580 300h16v80h-16M570 20a10 10 0 0 0 10 10M570 660a10 10 0 0 1 10-10' }),
+  svg('path', { pathLength: 1, d: 'M0 20H580V660H0M0 20V660M0 248a92 92 0 0 1 0 184M580 138H415V542H580M580 248H525V432H580M415 267a92 92 0 0 0 0 146M580 300h16v80h-16M570 20a10 10 0 0 0 10 10M570 660a10 10 0 0 1 10-10' }),
   svg('circle', { cx: 470, cy: 340, r: 4 }));
 
 export function telaEntrar() {

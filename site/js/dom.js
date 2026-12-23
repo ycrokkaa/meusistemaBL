@@ -35,6 +35,17 @@ export function campo(rotulo, entrada, ajuda) {
     ajuda && h('p', { className: 'ajuda', id: `${entrada.id}-ajuda` }, ajuda));
 }
 
+export const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Troca o texto e dá um toque no elemento, para a pessoa ver o que a mudança dela mexeu.
+export function trocarTexto(el, texto) {
+  texto = String(texto);
+  if (el.textContent === texto) return;
+  const primeira = !el.textContent;
+  el.textContent = texto;
+  if (!primeira && !semMovimento()) el.animate([{ scale: 1.35 }, { scale: 1 }], { duration: 320, easing: 'cubic-bezier(.3, 1.7, .5, 1)' });
+}
+
 let sumir;
 export function avisar(texto) {
   const el = document.getElementById('aviso');
