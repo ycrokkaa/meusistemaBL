@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "banco": "supabase start",
-    "test": "node --test --test-concurrency=1 testes/"
+    "test": "node --test \"testes/*.test.js\""
   },
   "devDependencies": {
     "@fontsource-variable/saira": "^5.3.1",
