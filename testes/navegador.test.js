@@ -245,6 +245,7 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
     await m.evaluate((t) => window.usarTema(t), id);
     await foto(m, `tema-${id}`);
   }
+  await m.evaluate(() => window.usarTema('bluelock')); // as fotos terminam no Ubers, e escolher o que já está marcado não muda nada
   await botao(m, 'Tema').click();
   await foto(m, '7b-temas');
   await m.getByRole('radio', { name: /Ubers/ }).check();
