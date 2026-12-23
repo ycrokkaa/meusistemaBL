@@ -6,6 +6,7 @@ import { abaPartidas } from './partidas.js';
 import { abaTabelas } from './tabelas.js';
 import { abaEscudo } from './escudo.js';
 import { abaImportantes } from './importantes.js';
+import { botaoImportar } from './importar.js';
 import { elenco as listaDeFichas, heroi, botaoCriarFicha } from './pecas.js';
 
 const linkDe = (codigo) => `${location.origin}${location.pathname}#/convite/${codigo}`;
@@ -52,7 +53,8 @@ export async function telaCampanha(id, aba) {
 
   const elenco = () => [
     h('section', { className: 'folha' },
-      h('div', { className: 'cabeca' }, h('h2', {}, mestre ? 'Fichas da campanha' : 'Minhas fichas nesta campanha'), botaoCriarFicha(id)),
+      h('div', { className: 'cabeca' }, h('h2', {}, mestre ? 'Fichas da campanha' : 'Minhas fichas nesta campanha'),
+        h('div', { className: 'acoes' }, botaoImportar(fichas, id, mestre), botaoCriarFicha(id))),
       fichas.length
         ? listaDeFichas(fichas, (f) => (f.dono_id === eu.id ? 'Sua ficha' : f.dono.usuario))
         : h('p', { className: 'vazio' }, mestre ? 'As fichas aparecem aqui quando os jogadores colocarem uma na campanha.' : 'Crie uma ficha aqui, ou abra uma que você já tem e escolha esta campanha.')),

@@ -280,6 +280,34 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.reload();
   await j.getByText('Sem campanha').waitFor();
 
+  // O mestre importa NPCs: arquivo com erro não cria nada, e o certo cria todos.
+  await botao(m, 'Importar JSON').click();
+  const janela = m.getByRole('dialog');
+  await janela.getByLabel('Ou cole o texto aqui').fill('{"fichas":[{"nome":"Bom"},{"nome":"Ruim","classe":"Nada"}]}');
+  await janela.getByText('Ficha 2 (Ruim): não existe a classe "Nada".').waitFor();
+  assert.equal(await botao(janela, 'Importar').isDisabled(), true);
+  await foto(m, '9-importar-erro');
+  const npcs = { fichas: [
+    { nome: 'NPC Um', numero: 4, classe: 'playmaker', atributos_a_mais: { potencia: 2 }, folego: 20, despertar: 1, habilidades: ['análise sistemática', 'Cavadinha', 'Passe longo', 'Tesoura'] },
+    { nome: 'NPC Dois' },
+  ] };
+  await janela.getByLabel('Arquivo JSON').setInputFiles({ name: 'npcs.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(npcs)) });
+  await botao(janela, 'Importar 2 fichas').waitFor();
+  await foto(m, '9b-importar');
+  await botao(janela, 'Importar 2 fichas').click();
+  await m.getByText('2 fichas importadas.').waitFor();
+  await m.getByRole('link', { name: /NPC Dois/ }).waitFor();
+  await foto(m, '9c-importadas');
+  await m.getByRole('link', { name: /NPC Um/ }).click();
+  await titulo(m, 'NPC Um');
+  assert.equal(await m.getByLabel('Fôlego máximo').inputValue(), '20');
+  await aba(m, 'Atributos');
+  assert.equal(await m.getByLabel('Potência', { exact: true }).inputValue(), '3');
+  await m.getByRole('link', { name: 'Fichas Blue Lock' }).click();
+  await titulo(m, 'Campanhas');
+  await m.locator('.campanhas').getByRole('link', { name: /Primeira seleção/ }).click();
+  await titulo(m, 'Primeira seleção');
+
   await aba(m, 'Ajustes');
   await botao(m, 'Apagar campanha').click();
   await botao(m.getByRole('dialog'), 'Apagar campanha').click();

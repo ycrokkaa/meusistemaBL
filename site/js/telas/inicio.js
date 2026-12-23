@@ -1,5 +1,6 @@
 import { h, campo, dialogoFormulario } from '../dom.js';
 import { quemSou, listarCampanhas, criarCampanha, entrarNaCampanha, minhasFichas } from '../banco.js';
+import { botaoImportar } from './importar.js';
 import { elenco, heroi, botaoCriarFicha } from './pecas.js';
 
 const criar = () => dialogoFormulario('Criar campanha', {
@@ -30,7 +31,8 @@ export async function telaInicio() {
         }))
         : h('p', { className: 'folha vazio' }, 'Você ainda não está em nenhuma campanha. Crie a sua ou entre com o código que o mestre passou.'),
       h('section', { className: 'folha' },
-        h('div', { className: 'cabeca' }, h('h2', {}, 'Minhas fichas'), botaoCriarFicha()),
+        h('div', { className: 'cabeca' }, h('h2', {}, 'Minhas fichas'),
+          h('div', { className: 'acoes' }, botaoImportar(fichas), botaoCriarFicha())),
         fichas.length
           ? elenco(fichas, (f) => f.campanha?.nome ?? 'Sem campanha')
           : h('p', { className: 'vazio' }, 'Nenhuma ficha ainda. Crie a primeira e escolha a campanha depois, se quiser.')),

@@ -79,12 +79,14 @@ export const tirarParticipante = async (id, jogador) =>
   conferir(await sb.from('participantes').delete().eq('campanha_id', id).eq('jogador_id', jogador));
 
 /* ---------- fichas ---------- */
-export const minhasFichas = async () => conferir(await sb.from('fichas').select(FICHA).eq('dono_id', eu.id).order('criada_em'));
-export const fichasDaCampanha = async (id) => conferir(await sb.from('fichas').select(FICHA).eq('campanha_id', id).order('criada_em'));
+export const minhasFichas = async () => conferir(await sb.from('fichas').select(FICHA).eq('dono_id', eu.id).order('criada_em').order('numero'));
+export const fichasDaCampanha = async (id) => conferir(await sb.from('fichas').select(FICHA).eq('campanha_id', id).order('criada_em').order('numero'));
 export const lerFicha = async (id) => conferir(await sb.from('fichas').select(`${FICHA},foto`).eq('id', id).maybeSingle());
 export const lerFotos = async (ids) => (ids.length
   ? conferir(await sb.from('fichas').select('id,foto').in('id', ids).not('foto', 'is', null)) : []);
 export const criarFicha = async (dados) => conferir(await sb.from('fichas').insert(dados).select('id').single()).id;
+// Um pedido só: ou entram todas, ou nenhuma.
+export const criarFichas = async (lista) => conferir(await sb.from('fichas').insert(lista));
 export const apagarFicha = async (id) => conferir(await sb.from('fichas').delete().eq('id', id));
 
 // Só grava se ninguém mexeu na ficha desde a versão que está na tela. Devolve a versão nova, ou nulo se alguém mexeu.
