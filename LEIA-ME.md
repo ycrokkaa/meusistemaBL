@@ -26,6 +26,10 @@ O botão **Importar JSON** fica ao lado de **Criar ficha**, na campanha e no in�
 
 Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir. As contas ficam em `site/js/importar.js`.
 
+## Fôlego
+
+**Rolar fôlego inicial** aparece enquanto o máximo é 0: 1d6 + 10 + Potência. Se a Potência mudar depois, o máximo acompanha. Quem digitou o fôlego à mão fica com o número que digitou.
+
 ## Classes
 
 Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu. Ao abrir, ela busca de novo os textos e os custos deste arquivo, menos no que a pessoa editou; mudar os pontos só vale para quem escolher a classe depois.

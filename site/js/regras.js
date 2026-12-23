@@ -46,6 +46,25 @@ export const valoresFixos = [
   { nome: 'DT de atenção', base: ATENCAO_BASE, soma: 'Conhecimento + Visão de Jogo', uso: 'DT de quem usa Enganação em você.' },
 ];
 
+// Fôlego inicial: um dado, mais a base, mais a Potência.
+const FOLEGO_BASE = 10;
+const FOLEGO_LADOS = 6;
+export const contaDoFolego = `1d${FOLEGO_LADOS} + ${FOLEGO_BASE} + Potência`;
+export function rolarFolego(f, dado = d(FOLEGO_LADOS)) {
+  f.folego = { atual: 0, max: FOLEGO_BASE + dado, dado, potencia: 0 };
+  f.folego.atual = f.folego.max;
+  acompanharPotencia(f);
+}
+// A Potência soma sempre: se ela muda depois, o máximo muda junto. Soma só a diferença, para não perder treino.
+// Ficha com o fôlego digitado à mão não tem dado e fica como está.
+export function acompanharPotencia(f) {
+  const { atual, max, dado, potencia: somada } = f.folego;
+  const { potencia } = f.atributos;
+  if (dado == null || somada === potencia) return;
+  const novo = Math.max(0, max + potencia - somada);
+  f.folego = { ...f.folego, max: novo, atual: atual === max ? novo : Math.min(atual, novo), potencia };
+}
+
 export const RECUPERAR_FOLEGO = [
   { nome: 'Gol', curto: 'Gol', valor: 6 },
   { nome: 'Parado', curto: 'Parado', valor: 4 },

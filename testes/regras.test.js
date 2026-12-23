@@ -133,6 +133,29 @@ test('nenhum texto de classe ou habilidade geral guarda bônus acima da escala n
   assert.ok(textos.every(([, t]) => !/editado|às \d\d:\d\d/.test(t)));
 });
 
+test('fôlego inicial: 1d6 + 10 + Potência, que continua somando', () => {
+  const f = R.completar({ atributos: { potencia: 2 } });
+  R.rolarFolego(f, 1);
+  assert.deepEqual([f.folego.atual, f.folego.max], [13, 13]);
+  R.rolarFolego(f, 6);
+  assert.deepEqual([f.folego.atual, f.folego.max], [18, 18]);
+  f.atributos.potencia = 5; // cheio continua cheio
+  R.acompanharPotencia(f);
+  assert.deepEqual([f.folego.atual, f.folego.max], [21, 21]);
+  f.folego.max += 6; // treino, digitado à mão
+  f.folego.atual = 3;
+  f.atributos.potencia = 6;
+  R.acompanharPotencia(f);
+  R.acompanharPotencia(f);
+  assert.deepEqual([f.folego.atual, f.folego.max], [3, 28]);
+  assert.deepEqual(R.completar(structuredClone(f)).folego, f.folego);
+  for (let i = 0; i < 200; i++) { R.rolarFolego(f); assert.ok(f.folego.max >= 17 && f.folego.max <= 22); }
+  // Fôlego que já estava digitado não muda.
+  const antiga = R.completar({ atributos: { potencia: 4 }, folego: { atual: 5, max: 14 } });
+  R.acompanharPotencia(antiga);
+  assert.deepEqual(antiga.folego, { atual: 5, max: 14 });
+});
+
 test('chance de passar conta o crítico e o 1 natural', () => {
   assert.ok(Math.abs(R.chance(1, 20) - 0.05) < 1e-9);
   assert.ok(Math.abs(R.chance(1, 30) - 0.05) < 1e-9);
