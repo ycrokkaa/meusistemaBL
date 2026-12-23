@@ -97,6 +97,16 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
 
   // Atributo muda os dados; perícia em dois atributos é uma só; habilidade gasta fôlego.
   await aba(j, 'Atributos');
+  await foto(j, '4h-livres');
+  await botao(j, '+1 Presença').click();
+  await botao(j, '+1 Presença').click();
+  await j.getByText('Já somados: Presença +2. Falta 1 ponto').waitFor();
+  await botao(j, '+1 Velocidade').click();
+  assert.equal(await j.getByLabel('Presença', { exact: true }).inputValue(), '3');
+  assert.equal(await botao(j, '+1 Presença').isVisible(), false);
+  await foto(j, '4i-livres-postos');
+  await botao(j, 'Refazer').click();
+  assert.equal(await j.getByLabel('Presença', { exact: true }).inputValue(), '1');
   await j.getByLabel('Agilidade', { exact: true }).fill('6');
   await j.getByLabel('Drible, em Técnica').fill('5');
   assert.equal(await j.getByLabel('Drible, em Agilidade').inputValue(), '5');

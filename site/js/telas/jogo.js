@@ -61,10 +61,22 @@ export function painelDoJogo(f, salvar, souMestre = false) {
     if (R.PERICIAS_DE_CLASSE.includes(id)) conta(li, (el) => { el.hidden = !f.periciasDeClasse.includes(id); });
     return li;
   };
+  const ondeForam = h('p', { role: 'status' });
+  const opcoesLivres = R.ATRIBUTOS.map((a) => h('button', { type: 'button', onclick: () => { R.porPontoLivre(f, a.id); mudou(); } }, `+1 ${a.nome}`));
+  const refazer = h('button', { type: 'button', className: 'discreto', onclick: () => { R.refazerLivres(f); mudou(); } }, 'Refazer');
+  const livres = conta(h('div', { className: 'livres' }, h('h3', {}, 'Pontos livres'), ondeForam, h('div', { className: 'acoes' }, opcoesLivres, refazer)), () => {
+    const faltam = R.livresQueFaltam(f);
+    const postos = R.ATRIBUTOS.filter((a) => f.pontosLivres[a.id]).map((a) => `${a.nome} +${f.pontosLivres[a.id]}`);
+    ondeForam.textContent = [postos.length && `Já somados: ${postos.join(', ')}.`,
+      faltam > 0 && `${faltam > 1 ? `Faltam ${faltam} pontos` : 'Falta 1 ponto'} para pôr nos atributos que quiser, além dos da classe.`].filter(Boolean).join(' ');
+    for (const bt of opcoesLivres) bt.hidden = faltam <= 0;
+    refazer.hidden = !postos.length;
+  });
   const atributos = h('section', { className: 'folha' },
     h('h2', {}, 'Atributos e perícias'),
     h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10, 1 natural tira 10.'),
     h('p', { className: 'ajuda' }, 'Sem rolar dado: deslocamento é 10 + Velocidade + Corrida, defesa no corpo a corpo é 12 + Agilidade + Reflexo, e DT de atenção é 12 + Conhecimento + Visão de Jogo.'),
+    livres,
     h('div', { className: 'atributos' }, R.ATRIBUTOS.map((a) => h('div', { className: 'atributo' },
       h('div', { className: 'titulo' }, h('h3', {}, a.nome),
         ligado(numero(a.nome, f.atributos[a.id], 0, 50, (v) => { f.atributos[a.id] = v; mudou(); }), () => f.atributos[a.id])),

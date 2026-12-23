@@ -11,7 +11,7 @@ test('o modelo que o site oferece importa sem erro', () => assert.deepEqual(ler(
 
 test('soma a classe e os pontos a mais, sem ligar para acento e maiúscula', () => {
   const c = classes.find((x) => x.nome === 'Playmaker');
-  const { fichas: [f], erros } = ler({ nome: ' Rin ', numero: 9, classe: 'PLAYMAKER', perna: 'esquerda', atributos_a_mais: { tecnica: 2 }, pericias_a_mais: { 'visao de jogo': 1, Mira: 3 }, folego: 15, passiva: 'Minha.', habilidades: [c.habilidades[0].nome.toUpperCase(), 'cavadinha', { nome: 'Inventada', custo: '9/11', efeito: 'x' }] });
+  const { fichas: [f], erros } = ler({ nome: ' Rin ', numero: 9, classe: 'PLAYMAKER', perna: 'esquerda', pontos_livres: { TECNICA: 1, potencia: 2 }, atributos_a_mais: { tecnica: 1 }, pericias_a_mais: { 'visao de jogo': 1, Mira: 3 }, folego: 15, passiva: 'Minha.', habilidades: [c.habilidades[0].nome.toUpperCase(), 'cavadinha', { nome: 'Inventada', custo: '9/11', efeito: 'x' }] });
   assert.deepEqual(erros, []);
   assert.equal(f.nome, 'Rin');
   const d = f.dados;
@@ -26,6 +26,7 @@ test('soma a classe e os pontos a mais, sem ligar para acento e maiúscula', () 
   assert.deepEqual(R.completar(structuredClone(d)), d);
   R.tirarClasse(d);
   assert.equal(d.atributos.tecnica, R.ATRIBUTO_INICIAL + 2);
+  assert.deepEqual(d.pontosLivres, { tecnica: 1, potencia: 2 });
 });
 
 test('um erro em uma ficha impede todas, e cada erro diz onde está', () => {
@@ -36,6 +37,9 @@ test('um erro em uma ficha impede todas, e cada erro diz onde está', () => {
     [{ nome: 'A', forca: 3 }, /não conheço o campo "forca"/],
     [{ nome: 'A', classe: 'Nada' }, /não existe a classe "Nada"/],
     [{ nome: 'A', numero: '7' }, /"numero" precisa ser um número/],
+    [{ nome: 'A', pontos_livres: { Potência: 2, Agilidade: 2 } }, /soma 4. O máximo é 3/],
+    [{ nome: 'A', pontos_livres: { Potência: -1 } }, /inteiro de 0 a 3/],
+    [{ nome: 'A', pontos_livres: { Força: 1 } }, /"Força", que não existe/],
     [{ nome: 'A', atributos_a_mais: { Força: 1 } }, /"Força", que não existe/],
     [{ nome: 'A', atributos_a_mais: { Potência: 50 } }, /Potência ficaria com 51/],
     [{ nome: 'A', pericias_a_mais: { Mira: 11 } }, /Mira ficaria com 11/],

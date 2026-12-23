@@ -133,6 +133,26 @@ test('nenhum texto de classe ou habilidade geral guarda bônus acima da escala n
   assert.ok(textos.every(([, t]) => !/editado|às \d\d:\d\d/.test(t)));
 });
 
+test('3 pontos livres vão para onde o jogador quiser e não se perdem com a classe', () => {
+  const f = R.completar({});
+  R.usarClasse(f, CLASSES[0]);
+  const antes = { ...f.atributos };
+  R.porPontoLivre(f, 'potencia');
+  R.porPontoLivre(f, 'potencia', 2);
+  R.porPontoLivre(f, 'presenca'); // já acabaram
+  assert.equal(R.livresQueFaltam(f), 0);
+  assert.deepEqual(f.atributos, { ...antes, potencia: antes.potencia + 3 });
+  assert.deepEqual(R.completar(structuredClone(f)), f);
+  R.tirarClasse(f);
+  assert.equal(f.atributos.potencia, R.ATRIBUTO_INICIAL + 3);
+  R.refazerLivres(f);
+  assert.deepEqual([f.atributos.potencia, R.livresQueFaltam(f)], [R.ATRIBUTO_INICIAL, 3]);
+  // Ficha de antes da regra: 3 pontos além da classe já são os livres; fora disso, ainda pode distribuir.
+  const antiga = (potencia, resto) => R.completar({ atributos: { potencia, tecnica: 4 }, pontosDaClasse: { atributos: { tecnica: 3 }, pericias: {}, passiva: '' }, ...resto });
+  assert.deepEqual(antiga(4).pontosLivres, { potencia: 3 });
+  for (const f of [antiga(1), antiga(5), antiga(0), antiga(4, { pontosLivres: {} }), antiga(4, { pontosDaClasse: null })]) assert.equal(R.livresQueFaltam(f), 3);
+});
+
 test('fôlego inicial: 1d6 + 10 + Potência, que continua somando', () => {
   const f = R.completar({ atributos: { potencia: 2 } });
   R.rolarFolego(f, 1);

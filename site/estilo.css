@@ -231,6 +231,7 @@ meter::-moz-meter-bar { background: var(--peca); }
 .identidade { display: grid; grid-template-columns: 6rem 2fr 1.5fr; gap: 1rem; }
 .pessoais { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.livres { display: grid; gap: .5rem; margin-block: 1rem; }
 .atributos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.5rem; }
 .atributo .titulo { display: flex; align-items: stretch; justify-content: space-between; background: var(--campo); color: var(--sobre-campo); }
 .atributo .titulo h3 { align-self: center; padding: .5rem .75rem; }

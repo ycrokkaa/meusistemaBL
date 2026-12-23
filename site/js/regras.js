@@ -24,6 +24,24 @@ export const PERICIAS_DE_CLASSE = ['mira', 'estrela', 'predar'];
 export const MAXIMO_DA_PERICIA = { mira: 10 };
 
 export const ATRIBUTO_INICIAL = 1;
+// Pontos que o jogador espalha ao criar a ficha, além dos da classe. A ficha guarda onde foram, em pontosLivres.
+export const PONTOS_LIVRES = 3;
+export const livresQueFaltam = (f) => PONTOS_LIVRES - Object.values(f.pontosLivres).reduce((a, b) => a + b, 0);
+export function porPontoLivre(f, id, quantos = 1) {
+  if (quantos > livresQueFaltam(f)) return;
+  f.pontosLivres[id] = (f.pontosLivres[id] ?? 0) + quantos;
+  f.atributos[id] += quantos;
+}
+// Ficha salva antes desta regra: se passa exatamente 3 pontos da classe, são os livres, digitados à mão ou importados.
+function acharLivres({ atributos, pontosDaClasse }) {
+  if (!atributos || !pontosDaClasse) return {};
+  const aMais = ATRIBUTOS.map(({ id }) => [id, (atributos[id] ?? ATRIBUTO_INICIAL) - ATRIBUTO_INICIAL - (pontosDaClasse.atributos[id] ?? 0)]).filter(([, v]) => v);
+  return aMais.every(([, v]) => v > 0) && aMais.reduce((soma, [, v]) => soma + v, 0) === PONTOS_LIVRES ? Object.fromEntries(aMais) : {};
+}
+export function refazerLivres(f) {
+  for (const [id, v] of Object.entries(f.pontosLivres)) f.atributos[id] = Math.max(0, f.atributos[id] - v);
+  f.pontosLivres = {};
+}
 const PONTOS_POR_DADO = 3;
 // O segundo dado só vem com 4 pontos; depois, mais um em 6, 9, 12...
 const SEGUNDO_DADO = 4;
@@ -272,6 +290,7 @@ export function completar(d = {}) {
     ...d,
     atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
     pericias: base(Object.keys(PERICIAS), 0, d.pericias),
+    pontosLivres: { ...(d.pontosLivres ?? acharLivres(d)) },
     periciasDeClasse: [...(d.periciasDeClasse ?? [])],
     folego: { atual: 0, max: 0, ...d.folego },
     // Ficha salva antes de existir a escolha: descobre o tipo de cada habilidade.

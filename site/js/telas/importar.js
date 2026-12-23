@@ -2,6 +2,7 @@
 import { h, campo, abrirDialogo, avisar } from '../dom.js';
 import { criarFichas } from '../banco.js';
 import { mostrar } from '../app.js';
+import { livresQueFaltam } from '../regras.js';
 import { lerFichas, MODELO } from '../importar.js';
 import { lerClasses } from './classes.js';
 
@@ -49,7 +50,7 @@ function importar(campanhaId, mestre, existentes) {
     enviar.disabled = false;
     enviar.textContent = fichas.length > 1 ? `Importar ${fichas.length} fichas` : 'Importar 1 ficha';
     resultado.replaceChildren(h('p', {}, 'Pronto para importar:'), h('ul', {}, fichas.map((f) => h('li', {}, h('b', {}, f.nome),
-      f.dados.classe && `, ${f.dados.classe}`, existentes.includes(f.nome) && '. Já existe uma ficha com esse nome; esta entra como outra.'))));
+      f.dados.classe && `, ${f.dados.classe}`, livresQueFaltam(f.dados) > 0 && `. Pontos livres por distribuir na ficha: ${livresQueFaltam(f.dados)}`, existentes.includes(f.nome) && '. Já existe uma ficha com esse nome; esta entra como outra.'))));
   }
 
   const texto = h('textarea', { className: 'texto-importar', rows: 6, spellcheck: false, oninput: () => conferir(texto.value) });

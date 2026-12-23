@@ -3,7 +3,7 @@ import * as R from './regras.js';
 
 const MAXIMO_DE_FICHAS = 50;
 const PERNAS = { direita: 'PD', pd: 'PD', esquerda: 'PE', pe: 'PE', 'as duas': 'PD/PE', 'pd/pe': 'PD/PE' };
-const CAMPOS = ['nome', 'numero', 'idade', 'altura', 'perna', 'classe', 'atributos_a_mais', 'pericias_a_mais', 'folego', 'despertar', 'passiva', 'habilidades', 'anotacoes'];
+const CAMPOS = ['nome', 'numero', 'idade', 'altura', 'perna', 'classe', 'pontos_livres', 'atributos_a_mais', 'pericias_a_mais', 'folego', 'despertar', 'passiva', 'habilidades', 'anotacoes'];
 const simples = (t) => String(t).normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/\s+/g, ' ').toLowerCase();
 const ehObjeto = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const achar = (lista, nome) => lista.find((x) => simples(x.nome) === simples(nome));
@@ -12,7 +12,8 @@ export const MODELO = {
   fichas: [{
     nome: 'Nome do personagem', numero: 10, idade: '17', altura: '1,80 m', perna: 'Direita',
     classe: 'Playmaker',
-    atributos_a_mais: { Técnica: 1 },
+    pontos_livres: { Técnica: 2, Velocidade: 1 },
+    atributos_a_mais: { Potência: 1 },
     pericias_a_mais: { Passe: 2, Corrida: 1 },
     folego: 20,
     habilidades: ['Análise sistemática', 'Passe longo', 'Cavadinha'],
@@ -66,6 +67,20 @@ function lerFicha(o, classes, mestre, erro) {
     classe = achar(classes, nomeDaClasse);
     if (classe) R.usarClasse(f, classe);
     else erro(`não existe a classe "${nomeDaClasse}".`);
+  }
+
+  const livres = o.pontos_livres ?? {};
+  if (!ehObjeto(livres)) erro('"pontos_livres" precisa ser um objeto, como {"Potência": 2, "Velocidade": 1}.');
+  else {
+    let soma = 0;
+    for (const [nomeDado, v] of Object.entries(livres)) {
+      const alvo = achar(R.ATRIBUTOS, nomeDado);
+      if (!alvo) { erro(`"pontos_livres" tem "${nomeDado}", que não existe. Opções: ${R.ATRIBUTOS.map((x) => x.nome).join(', ')}.`); continue; }
+      const pontos = inteiro(v, `"${nomeDado}" em "pontos_livres"`, 0, R.PONTOS_LIVRES);
+      soma += pontos;
+      if (pontos) R.porPontoLivre(f, alvo.id, pontos);
+    }
+    if (soma > R.PONTOS_LIVRES) erro(`"pontos_livres" soma ${soma}. O máximo é ${R.PONTOS_LIVRES}.`);
   }
 
   // Somam em cima do que a classe já deu.
