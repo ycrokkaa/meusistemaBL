@@ -7,9 +7,10 @@ import { telaFicha } from './telas/ficha.js';
 import { escolherTema } from './telas/temas.js';
 import { telaConta, telaConvite } from './telas/conta.js';
 
+// O segundo grupo do endereço, quando existe, é a aba.
 const ROTAS = [
-  [/^#\/campanha\/([\w-]+)$/, telaCampanha],
-  [/^#\/ficha\/([\w-]+)$/, telaFicha],
+  [/^#\/campanha\/([\w-]+)(?:\/([\w-]+))?$/, telaCampanha],
+  [/^#\/ficha\/([\w-]+)(?:\/([\w-]+))?$/, telaFicha],
   [/^#\/convite\/(\w+)$/, telaConvite],
   [/^#\/conta$/, telaConta],
 ];
@@ -39,9 +40,10 @@ export async function mostrar() {
 
   const eu = quemSou();
   mostrarTopo(eu);
-  const [, alvo, param] = ROTAS.map(([re, fn]) => [re, fn, location.hash.match(re)?.[1]]).find(([re]) => re.test(location.hash)) ?? [];
+  const [re, alvo] = ROTAS.find(([r]) => r.test(location.hash)) ?? [];
+  const [, ...partes] = re ? location.hash.match(re) : [];
   try {
-    const { titulo, conteudo, aoSair: fim } = await (eu ? (alvo ?? telaInicio)(param) : telaEntrar());
+    const { titulo, conteudo, aoSair: fim } = await (eu ? (alvo ?? telaInicio)(...partes) : telaEntrar());
     if (minha !== vez) return;
     aoSair = fim ?? null;
     document.title = titulo ? `${titulo} | Fichas Blue Lock` : 'Fichas Blue Lock';
