@@ -57,6 +57,15 @@ test('o token vai para o jogador que entrou com a conta dona da ficha', () => {
   assert.equal(r.donoCerto(token(), ficha, [jogador('p1', 'bia'), jogador('m', 'ana', 'GM')]), null);
 });
 
+test('de longe, os números encolhem com o token; de perto, ficam no tamanho normal', () => {
+  const max = r.limiteDoSelo(token(), 150); // token de uma casa: 150 px no mapa
+  const largura = (zoom) => 200 * Math.min(1 / zoom, max) * zoom; // a conta do Owlbear, em px na tela
+  assert.ok(largura(0.25) <= 1.25 * 150 * 0.25 + 0.01);
+  assert.equal(largura(2), 200);
+  assert.equal(largura(4), 200);
+  assert.equal(r.limiteDoSelo(token({ scale: { x: 2, y: 2 } }), 150), 2 * max);
+});
+
 test('entre a cópia e o original, vale quem mexeu', () => {
   const em = (x) => token({ position: { x, y: 0 } });
   assert.equal(r.quemMexeu(em(1), em(1), em(1)), null);
@@ -95,6 +104,7 @@ function sala(eu) {
       const el = document.body.appendChild(document.createElement('div'));
       el.className = `item ${i.type}`;
       el.dataset.id = i.id;
+      if (i.style?.maxViewScale) el.dataset.limite = i.style.maxViewScale;
       el.style.cssText = `position:absolute;left:${i.position.x}px;top:${i.position.y}px;opacity:${i.visible ? 1 : 0.5};white-space:pre;text-align:center;`
         + (i.type === 'IMAGE' ? 'width:100px;height:100px;margin:-50px;border-radius:50%;background:#1f5bff;color:#fff;line-height:100px' : 'transform:translate(-50%,-100%);background:#0b1650;color:#fff;padding:6px;font:14px/1.25 sans-serif');
       el.textContent = i.measurement ?? (i.text?.plainText || i.name);
@@ -287,6 +297,7 @@ test('o mestre liga a ficha, o token passa para a dona e só os dois veem os nú
   await ana.janela.getByRole('heading', { name: 'Isagi' }).waitFor();
   await foto(ana, 'owlbear-dona');
   assert.equal(await naTela(bia, 'LABEL').count(), 0);
+  assert.equal(await naTela(ana, 'LABEL').getAttribute('data-limite'), String(r.limiteDoSelo(token(), 100)));
   await bia.janela.getByText('Nenhum token desta cena está ligado').waitFor();
   assert.deepEqual(Object.values(cena.get('t1').metadata), [ficha.id]); // no token, só o vínculo
 });
