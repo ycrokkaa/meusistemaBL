@@ -1,9 +1,10 @@
-import { h, campo, confirmar, avisar } from '../dom.js';
+import { h, campo, confirmar, avisar, trocarTexto } from '../dom.js';
 import * as banco from '../banco.js';
 import { mostrar } from '../app.js';
-import { completar } from '../regras.js';
+import { completar, imagemDaClasse, notas } from '../regras.js';
 import { painelDoJogo } from './jogo.js';
 import { cartaDoJogador } from './carta.js';
+import { abas } from './abas.js';
 
 const ESPERA = 700; // ms sem digitar antes de gravar
 
@@ -15,26 +16,29 @@ function gravador(ficha, estado) {
   let fila = Promise.resolve();
   let parado = false;
 
+  // Problema para gravar fica preso no pé da tela: a pessoa pode estar longe do topo.
+  const dizer = (problema, ...texto) => { estado.classList.toggle('problema', problema); estado.replaceChildren(...texto); };
+
   async function gravar() {
     clearTimeout(relogio);
     if (parado || !Object.keys(pendente).length) return;
     const dados = pendente;
     pendente = {};
-    estado.replaceChildren('Salvando…');
+    dizer(false, 'Salvando…');
     try {
       const nova = await banco.salvarFicha(ficha.id, versao, dados);
       if (nova) {
         versao = nova;
-        if (!Object.keys(pendente).length) estado.replaceChildren('Salvo');
+        if (!Object.keys(pendente).length) dizer(false, 'Salvo');
         return;
       }
       parado = true;
       pendente = { ...dados, ...pendente };
-      estado.replaceChildren('Esta ficha mudou em outro lugar, e sua última alteração não foi salva. ',
+      dizer(true, 'Esta ficha mudou em outro lugar, e sua última alteração não foi salva. ',
         h('button', { type: 'button', onclick: () => { pendente = {}; mostrar(); } }, 'Carregar a versão atual'));
     } catch (e) {
       pendente = { ...dados, ...pendente };
-      estado.replaceChildren(`Não salvou. ${e.message} `, h('button', { type: 'button', onclick: agora }, 'Tentar de novo'));
+      dizer(true, `Não salvou. ${e.message} `, h('button', { type: 'button', onclick: agora }, 'Tentar de novo'));
     }
   }
   const agora = () => (fila = fila.then(gravar));
@@ -50,7 +54,31 @@ function gravador(ficha, estado) {
   };
 }
 
-export async function telaFicha(id) {
+// A capa mostra quem é o personagem e os números que valem em qualquer aba.
+function capa(f, lerNome, lerNumero, dados, deslocamento) {
+  const arte = h('div', { className: 'heroi-arte', 'aria-hidden': 'true' });
+  const numero = h('span', { className: 'heroi-numero', 'aria-hidden': 'true' });
+  const nome = h('h1', {});
+  const classe = h('p', { className: 'heroi-classe' });
+  const ovr = h('dd', {});
+  return {
+    el: h('section', { className: 'heroi heroi-ficha' }, numero, arte,
+      h('div', { className: 'heroi-texto' }, nome, classe,
+        h('dl', { className: 'marcas' },
+          h('div', {}, h('dt', {}, 'OVR'), ovr),
+          h('div', {}, h('dt', {}, 'Deslocamento'), deslocamento)))),
+    atualizar(foto) {
+      nome.textContent = lerNome();
+      numero.textContent = lerNumero();
+      classe.textContent = [dados.classe || 'Sem classe', f.donoNome && `ficha de ${f.donoNome}`].filter(Boolean).join(', ');
+      trocarTexto(ovr, notas(dados).geral);
+      const src = foto || imagemDaClasse(dados.classeSlug);
+      if ((arte.firstChild?.getAttribute('src') ?? null) !== src) arte.replaceChildren(...(src ? [h('img', { src, alt: '' })] : []));
+    },
+  };
+}
+
+export async function telaFicha(id, aba) {
   const eu = banco.quemSou();
   const f = await banco.lerFicha(id);
   if (!f) throw new Error('Esta ficha não existe mais ou você não tem acesso a ela.');
@@ -70,14 +98,54 @@ export async function telaFicha(id) {
   if (campanha) campanha.value = f.campanha_id ?? '';
 
   const dados = completar(f.dados);
+  let foto = f.foto;
   const carta = cartaDoJogador({
-    foto: f.foto,
+    foto,
     lerNome: () => nome.value.trim(),
     dados,
-    mudarFoto: (foto) => g.mudar({ foto }),
+    mudarFoto: (nova) => { foto = nova; alto.atualizar(foto); g.mudar({ foto }); },
   });
-  nome.addEventListener('input', carta.atualizar);
-  const jogo = painelDoJogo(dados, () => { carta.atualizar(); g.mudar({ dados }); });
+  const refazer = () => { carta.atualizar(); alto.atualizar(foto); };
+  const jogo = painelDoJogo(dados, () => { refazer(); g.mudar({ dados }); });
+  const alto = capa({ donoNome: !minha && f.dono.usuario }, () => nome.value.trim(), () => numero.value, dados, jogo.deslocamento);
+  alto.atualizar(foto);
+  nome.addEventListener('input', refazer);
+  numero.addEventListener('input', refazer);
+
+  const { barra, paineis } = abas({
+    rota: `#/ficha/${id}`, atual: aba, rotulo: 'Partes da ficha',
+    itens: [
+      {
+        id: 'jogador',
+        nome: 'Jogador',
+        conteudo: [
+          carta.secao,
+          h('section', { className: 'folha' },
+            h('h2', {}, 'Dados do jogador'),
+            h('div', { className: 'identidade' },
+              campo('Número', numero), campo('Nome do personagem', nome),
+              minha && campo('Campanha', campanha)),
+            h('div', { className: 'pessoais' }, jogo.pessoais)),
+          minha && h('button', {
+            type: 'button', className: 'perigo solto',
+            onclick: () => confirmar(`Apagar ${f.nome}?`, 'A ficha não volta depois de apagada.', 'Apagar ficha',
+              async () => { await banco.apagarFicha(id); g.descartar(); location.hash = '#/'; }),
+          }, 'Apagar ficha'),
+        ],
+      },
+      { id: 'atributos', nome: 'Atributos', conteudo: jogo.atributos },
+      { id: 'habilidades', nome: 'Habilidades', conteudo: jogo.classe },
+      {
+        id: 'anotacoes',
+        nome: 'Anotações',
+        conteudo: h('section', { className: 'folha' },
+          h('h2', {}, 'Anotações'),
+          campo('Texto livre', anotacoes, f.campanha && !minha
+            ? 'O jogador também vê e edita este texto.'
+            : 'O mestre da campanha também vê e edita este texto. Os outros jogadores não.')),
+      },
+    ],
+  });
 
   const fechando = (e) => { if (g.falta()) e.preventDefault(); };
   const escondendo = () => { if (document.hidden) g.agora(); };
@@ -92,26 +160,6 @@ export async function telaFicha(id) {
       await g.agora();
       if (g.falta()) avisar(`A última alteração em ${f.nome} não foi salva.`);
     },
-    conteudo: [
-      h('section', { className: 'folha ficha' },
-        h('div', { className: 'cabeca' },
-          h('h1', {}, minha ? 'Ficha' : `Ficha de ${f.dono.usuario}`), estado),
-        h('div', { className: 'identidade' },
-          campo('Número', numero), campo('Nome do personagem', nome),
-          minha && campo('Campanha', campanha)),
-        h('div', { className: 'pessoais' }, jogo.pessoais)),
-      carta.secao,
-      ...jogo.secoes,
-      h('section', { className: 'folha' },
-        h('h2', {}, 'Anotações'),
-        campo('Texto livre', anotacoes, f.campanha && !minha
-          ? 'O jogador também vê e edita este texto.'
-          : 'O mestre da campanha também vê e edita este texto. Os outros jogadores não.')),
-      minha && h('button', {
-        type: 'button', className: 'perigo solto',
-        onclick: () => confirmar(`Apagar ${f.nome}?`, 'A ficha não volta depois de apagada.', 'Apagar ficha',
-          async () => { await banco.apagarFicha(id); g.descartar(); location.hash = '#/'; }),
-      }, 'Apagar ficha'),
-    ].filter(Boolean),
+    conteudo: [alto.el, h('div', { className: 'fixa' }, jogo.folego, barra), estado, ...paineis],
   };
 }

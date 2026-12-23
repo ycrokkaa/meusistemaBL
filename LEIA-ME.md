@@ -19,6 +19,10 @@ Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as cont
 
 Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu, então corrigir algo no arquivo só vale para quem escolher a classe depois.
 
+## Abas e visual
+
+`site/js/telas/abas.js` monta as abas de uma tela e guarda a aberta no endereço (`#/ficha/…/atributos`). A capa do alto, os cartões de jogador e outras peças repetidas ficam em `site/js/telas/pecas.js`. Para uma escolha com a animação de encaixe, use a classe `escolha` num `label` com um rádio dentro.
+
 ## Temas
 
 As cores e estampas ficam em `site/temas.css` e a lista de nomes em `site/js/tema.js`. Para um tema novo, copie um bloco, mude as cores e acrescente o nome na lista. O teste `testes/temas.test.js` reprova texto difícil de ler.

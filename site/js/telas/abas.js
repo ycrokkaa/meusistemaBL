@@ -69,6 +69,7 @@ export function abas({ rota, atual, rotulo, itens }) {
     botoes[n].focus();
   }
 
+  itens.forEach((item, i) => { if (typeof item.conteudo !== 'function') encher(i); });
   abrir(atual);
   return { barra, paineis, abrir };
 }

@@ -42,9 +42,10 @@ async function pessoa(opcoes = {}) {
   p.on('console', (m) => { if (m.type() === 'error' && /Content Security|Uncaught/.test(m.text())) erros.push(m.text()); });
   return p;
 }
-const foto = (p, nome) => FOTOS && p.screenshot({ path: `${FOTOS}/${nome}.png`, fullPage: true });
+const foto = (p, nome) => FOTOS && p.evaluate(() => scrollTo(0, 0)).then(() => p.waitForTimeout(900)).then(() => p.screenshot({ path: `${FOTOS}/${nome}.png`, fullPage: true }));
 const botao = (p, name) => p.getByRole('button', { name, exact: true });
 const titulo = (p, name) => p.getByRole('heading', { name, exact: true }).waitFor();
+const aba = (p, name) => p.getByRole('tab', { name, exact: true }).click();
 async function criarConta(p, usuario) {
   await botao(p, 'Criar uma conta').click();
   await p.getByLabel('Usuário').fill(usuario);
@@ -57,7 +58,7 @@ async function criarFicha(p, nome, numero) {
   await d.getByLabel('Nome do personagem').fill(nome);
   await d.getByLabel('Número da camisa').fill(numero);
   await botao(d, 'Criar ficha').click();
-  await titulo(p, 'Ficha');
+  await titulo(p, nome);
 }
 
 test('mestre e jogadora usam o site do começo ao fim', async () => {
@@ -89,20 +90,26 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await titulo(j, 'Primeira seleção');
   assert.equal(await j.locator('.convite').count(), 0);
   await criarFicha(j, '<b>Isagi</b>', '11');
+  await aba(j, 'Anotações');
   await j.getByLabel('Texto livre').fill('Lê o campo antes de receber.');
   await j.getByText('Salvo', { exact: true }).waitFor();
   await foto(j, '4-ficha-celular');
 
   // Atributo muda os dados; perícia em dois atributos é uma só; habilidade gasta fôlego.
+  await aba(j, 'Atributos');
   await j.getByLabel('Agilidade', { exact: true }).fill('6');
   await j.getByLabel('Drible, em Técnica').fill('5');
   assert.equal(await j.getByLabel('Drible, em Agilidade').inputValue(), '5');
   assert.equal(await j.locator('.atributo', { hasText: 'Agilidade' }).locator('li', { hasText: 'Drible' }).locator('output').textContent(), '3d20 + 5');
   assert.equal(await j.getByLabel('Mira, em Técnica').isVisible(), false);
+  await aba(j, 'Habilidades');
   await j.getByLabel('Mira', { exact: true }).check();
+  await aba(j, 'Atributos');
   assert.equal(await j.getByLabel('Mira, em Técnica').isVisible(), true);
+  // O fôlego aparece em qualquer aba.
   await j.getByLabel('Fôlego máximo').fill('14');
   await j.getByLabel('Fôlego atual').fill('10');
+  await aba(j, 'Habilidades');
   await j.getByLabel('Adicionar habilidade geral').selectOption({ label: 'Mid air elástico (9)' });
   await j.getByRole('button', { name: /^Usar Mid air/ }).click();
   assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '1');
@@ -124,8 +131,8 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   assert.match(await j.locator('.retrato img').getAttribute('src'), /34-jogador-estrela/);
   await botao(j, 'Trocar classe').click();
   await j.getByRole('radio', { name: 'Playmaker', exact: true }).waitFor();
-  await foto(j, '4c-classes-celular');
   await j.getByRole('radio', { name: 'Playmaker', exact: true }).check();
+  await foto(j, '4c-classes-celular');
   await j.getByText('Ver passiva e habilidades').click();
   await j.getByText('Análise sistemática (8):').waitFor();
   await botao(j, 'Usar esta classe').click();
@@ -133,7 +140,8 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   assert.equal(await j.getByLabel('Corrida, em Velocidade').inputValue(), '5');
   // Vêm a passiva e as 4 habilidades dela; a geral escolhida antes continua.
   assert.match(await j.getByLabel('Passiva').inputValue(), /^PASSIVA PLAYMAKER/);
-  assert.equal(await j.getByLabel('Nome da habilidade').count(), 5);
+  assert.equal(await j.locator('.habilidades > li').count(), 5);
+  await foto(j, '4d-habilidades-celular');
   await j.getByRole('button', { name: /^Usar Não Era para Você, gasta 11/ }).click();
   assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '3');
   await j.getByLabel('Fôlego atual').fill('14');
@@ -141,7 +149,10 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   assert.ok(await j.locator('.classe-atual img').evaluate((i) => i.decode().then(() => i.naturalWidth > 0)));
   // A carta acompanha a ficha e guarda a foto reduzida.
   const antes = Number(await j.locator('.carta .geral b').textContent());
+  await aba(j, 'Atributos');
   await j.getByLabel('Corrida, em Velocidade').fill('9');
+  await foto(j, '4e-atributos-celular');
+  await aba(j, 'Jogador');
   await j.getByLabel('Perna boa').selectOption('PD');
   assert.ok(Number(await j.locator('.carta .geral b').textContent()) > antes);
   await j.getByLabel('Escolher foto').setInputFiles({ name: 'nota.txt', mimeType: 'image/png', buffer: Buffer.from('não é imagem') });
@@ -152,31 +163,52 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await foto(j, '4b-ficha-cheia-celular');
 
   // Sair da tela logo depois de digitar não perde o texto.
+  await aba(j, 'Anotações');
   await j.getByLabel('Texto livre').fill('Texto digitado e saiu.');
   await j.getByRole('link', { name: 'Fichas Blue Lock' }).click();
   await titulo(j, 'Campanhas');
+  await j.locator('.arte img[src^="data:"]').waitFor();
   await foto(j, '5-inicio-celular');
   await j.getByRole('link', { name: /Isagi/ }).click();
-  await titulo(j, 'Ficha');
+  await titulo(j, '<b>Isagi</b>');
   assert.equal(await j.getByLabel('Texto livre').inputValue(), 'Texto digitado e saiu.');
+
+  // A aba fica no endereço, anda com as setas e volta depois de recarregar.
+  await aba(j, 'Habilidades');
+  await j.keyboard.press('ArrowRight');
+  assert.match(j.url(), /\/anotacoes$/);
+  await j.reload();
+  await j.getByLabel('Texto livre').waitFor();
+  assert.equal(await j.getByRole('tab', { selected: true }).textContent(), 'Anotações');
+  for (const t of ['Jogador', 'Atributos', 'Habilidades', 'Anotações']) {
+    await aba(j, t);
+    const sobra = await j.evaluate(() => (document.documentElement.scrollWidth <= innerWidth ? [] : [...document.querySelectorAll('#tela *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => `${e.tagName}.${e.className}`).slice(0, 5)));
+    assert.deepEqual(sobra, [], `${t} não pode rolar para o lado no celular`);
+  }
 
   // O mestre edita; a tela velha da jogadora avisa em vez de apagar o que o mestre escreveu.
   await m.reload();
   await foto(m, '6-campanha-mestre');
   await m.getByRole('link', { name: /Isagi/ }).click();
-  await titulo(m, `Ficha de ${ana}`);
+  await m.getByText(`Playmaker, ficha de ${ana}`).waitFor();
   assert.match(await m.locator('.retrato img').getAttribute('src'), /^data:image\/jpeg;base64,/);
   assert.equal(await m.locator('.perna').textContent(), 'PD');
   assert.equal(await m.getByLabel('Fôlego atual').inputValue(), '14');
   assert.equal(await m.locator('.classe-atual b').textContent(), 'Playmaker');
+  await foto(m, '7-ficha-mestre');
+  await aba(m, 'Atributos');
+  await foto(m, '7c-atributos');
+  await aba(m, 'Habilidades');
+  await foto(m, '7d-habilidades');
   await botao(m, 'Trocar classe').click();
   await m.getByRole('radio', { name: 'Playmaker', exact: true }).waitFor();
   await foto(m, '7a-classes');
   await botao(m, 'Cancelar').click();
   assert.equal(await botao(m, 'Apagar ficha').count(), 0);
+  await aba(m, 'Anotações');
   await m.getByLabel('Texto livre').fill('Escrito pelo mestre.');
   await m.getByText('Salvo', { exact: true }).waitFor();
-  await foto(m, '7-ficha-mestre');
+  await aba(m, 'Jogador');
   await j.getByLabel('Texto livre').fill('Por cima');
   await botao(j, 'Carregar a versão atual').click();
   await j.waitForFunction(() => [...document.querySelectorAll('textarea')].some((t) => t.value === 'Escrito pelo mestre.'));
@@ -191,7 +223,7 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await m.getByRole('radio', { name: /Ubers/ }).check();
   await botao(m, 'Pronto').click();
   await m.reload();
-  await titulo(m, `Ficha de ${ana}`);
+  await titulo(m, '<b>Isagi</b>');
   assert.equal(await m.evaluate(() => document.documentElement.dataset.tema), 'ubers');
 
   // Trocar a senha, sair e entrar com a nova.
@@ -220,6 +252,7 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.reload();
   await j.getByText('Sem campanha').waitFor();
 
+  await aba(m, 'Ajustes');
   await botao(m, 'Apagar campanha').click();
   await botao(m.getByRole('dialog'), 'Apagar campanha').click();
   await m.getByText('Você ainda não está em nenhuma campanha').waitFor();
