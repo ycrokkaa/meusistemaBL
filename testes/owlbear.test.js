@@ -1,0 +1,310 @@
+// Extensão do Owlbear: as decisões, e uma mesa de mentira com o mestre, a dona do token e um rival, cada um no seu navegador.
+// A mesa imita só as mensagens do SDK que a extensão usa. O Owlbear de verdade precisa ser conferido à mão.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+import { URL_LOCAL, CHAVE_LOCAL, contaNova } from './apoio.js';
+import * as r from '../site/owlbear/regras.js';
+
+const token = (mais = {}) => ({
+  id: 't1', type: 'IMAGE', layer: 'CHARACTER', name: 'Isagi', visible: true, locked: false, createdUserId: 'obr-mestre', zIndex: 1,
+  lastModified: new Date(0).toISOString(), lastModifiedUserId: 'obr-mestre', position: { x: 300, y: 300 }, rotation: 0, scale: { x: 1, y: 1 }, metadata: {},
+  image: { width: 512, height: 512, mime: 'image/png', url: 'https://meusistemabl.netlify.app/icone.svg' }, grid: { dpi: 512, offset: { x: 256, y: 256 } },
+  text: { type: 'PLAIN', plainText: '', richText: [], width: 'AUTO', height: 'AUTO', style: {} }, textItemType: 'LABEL', ...mais,
+});
+
+/* ---------- decisões ---------- */
+test('números da ficha saem das mesmas contas do site', () => {
+  const ficha = { dados: { atributos: { velocidade: 4, agilidade: 3, conhecimento: 2 }, pericias: { corrida: 2, reflexo: 1, visao: 2 }, folego: { atual: 9, max: 14 } } };
+  assert.deepEqual(r.numeros(ficha), { folego: '9/14', defesa: 16, atencao: 16, deslocamento: 16 });
+});
+
+test('o mestre atende os pedidos de furtivo e respeita o menu do Owlbear', () => {
+  const com = (furtivo, visible) => r.atenderFurtivo(token({ visible, metadata: { [r.FURTIVO]: furtivo } }));
+  assert.deepEqual(com('entrar', true), { visible: false, furtivo: 'sim' });
+  assert.equal(com('sim', false), null);
+  assert.deepEqual(com('sair', false), { visible: true, furtivo: undefined });
+  assert.deepEqual(com('sim', true), { visible: true, furtivo: undefined });
+  assert.equal(r.atenderFurtivo(token({ visible: false })), null); // escondido pelo mestre, sem furtivo
+});
+
+test('o token vai para o jogador que entrou com a conta dona da ficha', () => {
+  const jogador = (id, conta, role = 'PLAYER') => ({ id, role, metadata: { [r.CONTA]: conta } });
+  const ficha = { dono_id: 'ana' };
+  assert.equal(r.donoCerto(token(), ficha, [jogador('p1', 'bia'), jogador('p2', 'ana')]), 'p2');
+  assert.equal(r.donoCerto(token({ createdUserId: 'p2' }), ficha, [jogador('p2', 'ana')]), null);
+  assert.equal(r.donoCerto(token(), ficha, [jogador('p1', 'bia'), jogador('m', 'ana', 'GM')]), null);
+});
+
+test('entre a cópia e o original, vale quem mexeu', () => {
+  const em = (x) => token({ position: { x, y: 0 } });
+  assert.equal(r.quemMexeu(em(1), em(1), em(1)), null);
+  assert.equal(r.quemMexeu(em(1), em(2), em(1)), 'copia');
+  assert.equal(r.quemMexeu(em(2), em(1), em(1)), 'original');
+  assert.equal(r.quemMexeu(em(1), em(2), undefined), 'original');
+});
+
+/* ---------- mesa de mentira ---------- */
+const SITE = 'https://meusistemabl.netlify.app';
+const MESA = 'https://www.owlbear.rodeo';
+const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json' };
+const FOTOS = process.env.FOTOS;
+const cena = new Map();
+const jogadores = new Map(); // id -> { page, id, role, name, metadata }
+const erros = [];
+let navegador, csp, mestre, ana, bia, ficha;
+
+// Roda dentro da página: uma sala com o fundo da extensão, uma janela para o painel e o desenho dos itens.
+function sala(eu) {
+  const locais = new Map();
+  const quadros = [];
+  let cenaAtual = [];
+  const menus = new Map();
+  const copia = (x) => JSON.parse(JSON.stringify(x));
+  const avisos = [];
+  const filhos = (id) => [...locais.values()].filter((l) => l.attachedTo === id);
+  const enviar = (q, id, data) => q.el.contentWindow?.postMessage({ id, data: { ref: q.ref, userId: eu.id, ...data } }, q.origem);
+  const todos = (id, data) => quadros.forEach((q) => enviar(q, id, data));
+  const desenhar = () => {
+    document.querySelectorAll('.item').forEach((e) => e.remove());
+    for (const i of [...cenaAtual, ...locais.values()]) {
+      if (!i.visible && eu.role !== 'GM') continue;
+      const el = document.body.appendChild(document.createElement('div'));
+      el.className = `item ${i.type}`;
+      el.dataset.id = i.id;
+      el.style.cssText = `position:absolute;left:${i.position.x}px;top:${i.position.y}px;opacity:${i.visible ? 1 : 0.5};white-space:pre;text-align:center;`
+        + (i.type === 'IMAGE' ? 'width:100px;height:100px;margin:-50px;border-radius:50%;background:#1f5bff;color:#fff;line-height:100px' : 'transform:translate(-50%,-100%);background:#0b1650;color:#fff;padding:6px;font:14px/1.25 sans-serif');
+      el.textContent = i.text?.plainText || i.name;
+    }
+  };
+  const mudouLocal = () => { desenhar(); todos('OBR_SCENE_LOCAL_EVENT_CHANGE', { items: copia([...locais.values()]) }); };
+  const mudarLocal = (updates) => {
+    for (const { id, type, ...u } of updates) {
+      const i = locais.get(id);
+      const antes = i.position;
+      Object.assign(i, copia(u));
+      for (const f of filhos(id)) f.position = { x: f.position.x + i.position.x - antes.x, y: f.position.y + i.position.y - antes.y };
+    }
+    mudouLocal();
+  };
+  const tirarLocal = (ids) => { for (const id of ids) { filhos(id).forEach((f) => locais.delete(f.id)); locais.delete(id); } mudouLocal(); };
+  const RESPOSTAS = {
+    OBR_PLAYER_GET_ID: () => ({ id: eu.id }),
+    OBR_PLAYER_GET_ROLE: () => ({ role: eu.role }),
+    OBR_PLAYER_SET_METADATA: async ({ update }) => { await window.nodeConta(update); return {}; },
+    OBR_PARTY_GET_PLAYERS: async () => ({ players: await window.nodeJogadores() }),
+    OBR_SCENE_IS_READY: () => ({ ready: true }),
+    OBR_SCENE_GRID_GET_DPI: () => ({ dpi: 100 }),
+    OBR_SCENE_ITEMS_GET_ALL_ITEMS: () => ({ items: copia(cenaAtual) }),
+    OBR_SCENE_ITEMS_GET_ITEMS: ({ ids }) => ({ items: copia(cenaAtual.filter((i) => ids.includes(i.id))) }),
+    OBR_SCENE_ITEMS_UPDATE_ITEMS: async ({ updates }) => { await window.nodeMudar(updates); return {}; },
+    OBR_SCENE_LOCAL_GET_ALL_ITEMS: () => ({ items: copia([...locais.values()]) }),
+    OBR_SCENE_LOCAL_GET_ITEMS: ({ ids }) => ({ items: copia([...locais.values()].filter((i) => ids.includes(i.id))) }),
+    OBR_SCENE_LOCAL_ADD_ITEMS: ({ items }) => { items.forEach((i) => locais.set(i.id, copia(i))); mudouLocal(); return {}; },
+    OBR_SCENE_LOCAL_UPDATE_ITEMS: ({ updates }) => { mudarLocal(updates); return {}; },
+    OBR_SCENE_LOCAL_DELETE_ITEMS: ({ ids }) => { tirarLocal(ids); return {}; },
+    OBR_CONTEXT_MENU_CREATE: (m) => { menus.set(m.id, m); return {}; },
+    OBR_NOTIFICATION_SHOW: ({ message }) => { avisos.push(message); return { id: 'x' }; },
+    OBR_POPOVER_OPEN: ({ url, width, height }) => { abrir(url, width, height); return {}; },
+    OBR_POPOVER_CLOSE: () => { document.querySelector('iframe.janela')?.remove(); return {}; },
+  };
+  addEventListener('message', async ({ data: m, source }) => {
+    const q = quadros.find((x) => x.el.contentWindow === source);
+    if (!q || m.ref !== q.ref || m.id.endsWith('SUBSCRIBE')) return;
+    try {
+      if (!RESPOSTAS[m.id]) throw new Error(`a mesa de mentira não conhece ${m.id}`);
+      enviar(q, `${m.id}_RESPONSE${m.nonce}`, await RESPOSTAS[m.id](m.data));
+    } catch (e) { console.error(`Uncaught ${e.message}`); enviar(q, `${m.id}_ERROR${m.nonce}`, { message: e.message }); }
+  });
+  function abrir(url, largura, altura) {
+    const u = new URL(url);
+    u.searchParams.append('obrref', btoa(`${location.origin} sala`));
+    const q = { el: document.createElement('iframe'), ref: crypto.randomUUID(), origem: u.origin };
+    if (largura) { document.querySelector('iframe.janela')?.remove(); q.el.className = 'janela'; q.el.style.cssText = `position:absolute;right:0;top:0;width:${largura}px;height:${altura}px;border:0`; } else q.el.hidden = true;
+    q.el.onload = () => enviar(q, 'OBR_READY', {});
+    q.el.src = u.href;
+    quadros.push(q);
+    document.body.append(q.el);
+  }
+  window.mesa = {
+    abrir, avisos,
+    receber(itens) {
+      const vivos = new Set(itens.map((i) => i.id));
+      for (const novo of itens) {
+        const velho = cenaAtual.find((i) => i.id === novo.id);
+        for (const f of filhos(novo.id)) {
+          f.visible = novo.visible;
+          if (velho) f.position = { x: f.position.x + novo.position.x - velho.position.x, y: f.position.y + novo.position.y - velho.position.y };
+        }
+      }
+      cenaAtual = itens;
+      for (const l of [...locais.values()]) if (l.attachedTo && !vivos.has(l.attachedTo) && !locais.has(l.attachedTo)) locais.delete(l.id);
+      desenhar();
+      todos('OBR_SCENE_ITEMS_EVENT_CHANGE', { items: copia(itens) });
+    },
+    grupo: (players) => todos('OBR_PARTY_EVENT_CHANGE', { players }),
+    // Como a ferramenta de mover: só pega item que aparece, não travado, e que é meu.
+    arrastar(id, x, y) {
+      const i = locais.get(id) ?? cenaAtual.find((c) => c.id === id);
+      if (i.locked || i.disableHit || (eu.role !== 'GM' && (!i.visible || i.createdUserId !== eu.id))) throw new Error('não dá para pegar');
+      return locais.has(id) ? mudarLocal([{ id, position: { x, y } }]) : window.nodeMudar([{ id, position: { x, y } }]);
+    },
+    menu(rotulo, id) {
+      const item = locais.get(id) ?? cenaAtual.find((c) => c.id === id);
+      const vale = (f) => f.every((k) => (Array.isArray(k.key) ? k.key.reduce((o, c) => o?.[c], item) : item[k.key]) === k.value);
+      for (const m of menus.values()) {
+        const icone = m.icons.find((i) => vale(i.filter.every));
+        if (icone?.label === rotulo) return enviar(quadros[0], 'OBR_CONTEXT_MENU_EVENT_CLICK', { id: m.id, elementId: 'e', context: { items: copia([item]) } });
+      }
+      throw new Error(`sem ${rotulo} no menu`);
+    },
+  };
+}
+
+const publico = () => [...jogadores.values()].map(({ id, role, name, metadata }) => ({ id, role, name, metadata, connectionId: id }));
+const paraTodos = (fn, arg) => Promise.all([...jogadores.values()].map((j) => j.page.evaluate(fn, arg)));
+const mandarCena = () => paraTodos((itens) => window.mesa.receber(itens), [...cena.values()]);
+
+async function sentar(id, role, name) {
+  const ctx = await navegador.newContext({ viewport: { width: 1000, height: 600 } });
+  await ctx.route(`${MESA}/**`, (rota) => rota.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="margin:0;background:#2f7d43">' }));
+  await ctx.route(`${SITE}/**`, async (rota) => {
+    const nome = new URL(rota.request().url()).pathname;
+    const body = nome === '/config.js' ? `window.CONFIG = ${JSON.stringify({ supabaseUrl: URL_LOCAL, supabaseChave: CHAVE_LOCAL })}` : await readFile(`site${nome}`);
+    await rota.fulfill({ body, contentType: TIPOS[nome.split('.').pop()], headers: { 'Content-Security-Policy': csp } });
+  });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  page.on('pageerror', (e) => erros.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
+  const j = { page, id, role, name, metadata: {} };
+  await page.exposeFunction('nodeJogadores', () => publico().filter((p) => p.id !== id));
+  await page.exposeFunction('nodeConta', async (update) => {
+    Object.assign(j.metadata, update);
+    for (const o of jogadores.values()) if (o !== j) await o.page.evaluate((p) => window.mesa.grupo(p), publico().filter((p) => p.id !== o.id));
+  });
+  await page.exposeFunction('nodeMudar', async (updates) => {
+    for (const { id: alvo, type, ...u } of updates) {
+      const item = cena.get(alvo);
+      if (role !== 'GM' && (item.createdUserId !== id || 'visible' in u)) throw new Error('sem permissão');
+      Object.assign(item, u);
+    }
+    await mandarCena();
+  });
+  await page.goto(`${MESA}/room/x`);
+  await page.evaluate(sala, { id, role });
+  jogadores.set(id, j);
+  await page.evaluate((itens) => window.mesa.receber(itens), [...cena.values()]);
+  await page.evaluate((u) => window.mesa.abrir(u), `${SITE}/owlbear/fundo.html`);
+  await page.evaluate((u) => window.mesa.abrir(u, 360, 520), `${SITE}/owlbear/painel.html`);
+  j.janela = page.frameLocator('iframe.janela');
+  return j;
+}
+async function entrar(j, conta) {
+  await j.janela.getByLabel('Usuário').fill(conta.usuario);
+  await j.janela.getByLabel('Senha').fill('senha123');
+  await j.janela.getByRole('button', { name: 'Entrar' }).click();
+  await j.janela.getByText(`Conta: ${conta.usuario}.`).waitFor();
+}
+const ate = async (o_que, fn) => {
+  for (let i = 0; i < 100; i++) { if (await fn()) return; await new Promise((ok) => { setTimeout(ok, 100); }); }
+  assert.fail(`não aconteceu: ${o_que}`);
+};
+const naTela = (j, tipo) => j.page.locator(`.item.${tipo}`);
+const foto = (j, nome) => FOTOS && j.page.screenshot({ path: `${FOTOS}/${nome}.png` });
+const ok = ({ data, error }) => { assert.equal(error, null, error?.message); return data; };
+
+before(async () => {
+  csp = (await readFile('netlify.toml', 'utf8')).match(/Content-Security-Policy = "(.+)"/)[1].replace("connect-src 'self'", `connect-src 'self' ${URL_LOCAL}`);
+  const contas = await Promise.all(['mestre', 'ana', 'bia'].map(contaNova));
+  const camp = ok(await contas[0].sb.from('campanhas').insert({ nome: 'Mesa' }).select('id').single());
+  const cod = ok(await contas[0].sb.rpc('codigo_da_campanha', { cid: camp.id }));
+  for (const c of contas.slice(1)) ok(await c.sb.rpc('entrar_na_campanha', { cod }));
+  ficha = ok(await contas[1].sb.from('fichas').insert({ nome: 'Isagi', campanha_id: camp.id, dados: { folego: { atual: 14, max: 14 } } }).select().single());
+  cena.set('t1', token());
+  navegador = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks'] });
+  [mestre, ana, bia] = [await sentar('obr-mestre', 'GM', 'Ego'), await sentar('obr-ana', 'PLAYER', 'Ana'), await sentar('obr-bia', 'PLAYER', 'Bia')];
+  for (const [i, j] of [mestre, ana, bia].entries()) { j.conta = contas[i]; await entrar(j, contas[i]); }
+});
+after(() => navegador?.close());
+
+test('o mestre liga a ficha, o token passa para a dona e só os dois veem os números', async () => {
+  await mestre.page.evaluate(() => window.mesa.menu('Ligar ficha', 't1'));
+  await mestre.janela.getByRole('heading', { name: 'Ficha de Isagi' }).waitFor();
+  await foto(mestre, 'owlbear-ligar');
+  assert.equal(await mestre.janela.getByText(/undefined|Desligar/).count(), 0);
+  await mestre.janela.getByRole('button', { name: /Isagi/ }).click();
+  await ate('token passar para a Ana', () => cena.get('t1').createdUserId === 'obr-ana');
+  for (const j of [mestre, ana]) await naTela(j, 'LABEL').filter({ hasText: 'Fôlego 14/14' }).waitFor();
+  await ana.janela.getByRole('heading', { name: 'Isagi' }).waitFor();
+  await foto(ana, 'owlbear-dona');
+  assert.equal(await naTela(bia, 'LABEL').count(), 0);
+  await bia.janela.getByText('Nenhum token desta cena está ligado').waitFor();
+  assert.deepEqual(Object.values(cena.get('t1').metadata), [ficha.id]); // no token, só o vínculo
+});
+
+test('mudou o fôlego na ficha, muda no token', async () => {
+  ok(await ana.conta.sb.from('fichas').update({ dados: { folego: { atual: 6, max: 14 } } }).eq('id', ficha.id));
+  await naTela(ana, 'LABEL').filter({ hasText: 'Fôlego 6/14' }).waitFor();
+  await naTela(mestre, 'LABEL').filter({ hasText: 'Fôlego 6/14' }).waitFor();
+  assert.equal(await naTela(ana, 'LABEL').count(), 1);
+});
+
+test('furtivo: some para o rival, e a dona continua vendo e movendo', async () => {
+  await ana.janela.getByRole('button', { name: 'Ficar furtivo' }).click();
+  await ate('o mestre esconder', () => cena.get('t1').visible === false);
+  await naTela(ana, 'IMAGE').filter({ hasText: 'furtivo' }).waitFor();
+  assert.equal(await naTela(ana, 'IMAGE').count(), 1);
+  assert.equal(await naTela(ana, 'LABEL').count(), 1);
+  await naTela(bia, 'IMAGE').waitFor({ state: 'detached' });
+  assert.equal(await bia.page.locator('.item').count(), 0);
+  assert.equal(await naTela(mestre, 'IMAGE').count(), 1);
+  assert.ok((await mestre.page.evaluate(() => window.mesa.avisos)).includes('Furtivo: Isagi'));
+
+  // A dona arrasta a cópia: o original acompanha, escondido.
+  const copia = await naTela(ana, 'IMAGE').getAttribute('data-id');
+  assert.notEqual(copia, 't1');
+  await ana.page.evaluate((id) => window.mesa.arrastar(id, 480, 200), copia);
+  await ate('o original acompanhar', () => cena.get('t1').position.x === 480 && cena.get('t1').position.y === 200);
+  await foto(ana, 'owlbear-furtivo-dona');
+  await foto(mestre, 'owlbear-furtivo-mestre');
+  await foto(bia, 'owlbear-furtivo-rival');
+
+  // O mestre arrasta o original: a cópia acompanha.
+  await mestre.page.evaluate(() => window.mesa.arrastar('t1', 250, 420));
+  await ate('a cópia acompanhar', () => ana.page.evaluate((id) => document.querySelector(`[data-id="${id}"]`)?.style.left === '250px', copia));
+  assert.deepEqual(cena.get('t1').position, { x: 250, y: 420 });
+  assert.equal(await bia.page.locator('.item').count(), 0);
+});
+
+test('sair do furtivo mostra o token onde ele está, sem cópia sobrando', async () => {
+  const copia = await naTela(ana, 'IMAGE').getAttribute('data-id');
+  await ana.page.evaluate((id) => window.mesa.menu('Sair do furtivo', id), copia);
+  await ate('o mestre mostrar', () => cena.get('t1').visible === true);
+  await naTela(bia, 'IMAGE').waitFor();
+  await ate('a cópia sumir', () => ana.page.evaluate(() => document.querySelectorAll('.item.IMAGE').length === 1 && document.querySelector('.item.IMAGE').dataset.id === 't1'));
+  assert.equal(r.FURTIVO in cena.get('t1').metadata, false);
+});
+
+test('o mestre esconde e revela sozinho, e o rival não pode', async () => {
+  await mestre.page.evaluate(() => window.mesa.menu('Ficar furtivo', 't1'));
+  await ate('esconder', () => cena.get('t1').visible === false && cena.get('t1').metadata[r.FURTIVO] === 'sim');
+  await naTela(ana, 'IMAGE').filter({ hasText: 'furtivo' }).waitFor();
+  await mestre.page.evaluate(() => window.nodeMudar([{ id: 't1', visible: true }])); // "Show", do próprio Owlbear
+  await ate('o furtivo acabar', () => !(r.FURTIVO in cena.get('t1').metadata));
+  assert.equal(cena.get('t1').visible, true);
+  await bia.page.evaluate(() => window.mesa.menu('Ficar furtivo', 't1'));
+  await ate('o aviso', () => bia.page.evaluate(() => window.mesa.avisos.some((a) => a.includes('Só o dono do token e o mestre'))));
+  assert.equal(cena.get('t1').visible, true);
+});
+
+test('os números acima do token podem ser desligados', async () => {
+  await ana.janela.getByLabel('Mostrar os números acima do token').uncheck();
+  await naTela(ana, 'LABEL').waitFor({ state: 'detached' });
+  assert.equal(await naTela(mestre, 'LABEL').count(), 1);
+});
+
+test('nenhum erro de código no caminho', () => {
+  assert.deepEqual(erros.filter((e) => !e.includes('Só o dono do token e o mestre')), []);
+});

@@ -39,6 +39,21 @@ Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a 
 
 A ficha tem a foto do personagem, e a carta e o token podem usar essa ou uma própria (`site/js/telas/fotos.js`). O token (`site/js/telas/token.js`) sai em PNG de 512 px com fundo transparente. Para uma borda nova, acrescente um item em `BORDAS`: `fora` é o contorno, `dentro` é onde a foto aparece, e a cor escolhida tinge o resto.
 
+## Owlbear Rodeo
+
+A pasta `site/owlbear/` é uma extensão do Owlbear. Link de instalação: `https://meusistemabl.netlify.app/owlbear/manifest.json`.
+
+1. No perfil do Owlbear, o mestre clica em **Add Extension**, cola o link e liga a extensão na sala. Os jogadores não instalam nada.
+2. Na sala, em **Player Permissions**, ligue **Owner Only** em Characters. Sem isso, qualquer jogador move o token de qualquer um.
+3. Cada pessoa abre o painel **Fichas Blue Lock**, no alto da sala, e entra com a conta do site.
+4. No menu de um token, **Ligar ficha**. Quando o dono da ficha está na sala com a conta dele, o token passa a ser dele no Owlbear.
+
+Fôlego, atenção, movimento e defesa aparecem no painel e acima do token, só para o dono da ficha e o mestre da campanha. O token guarda apenas o vínculo; os números vêm do banco, com as regras de acesso de sempre, e se atualizam em até 5 segundos.
+
+**Furtivo**: o dono ou o mestre escolhe **Ficar furtivo**. O mestre precisa estar na sala, porque só ele pode esconder um token no Owlbear. O dono passa a mover uma cópia que só existe na tela dele, e o original acompanha, escondido. É segredo de mesa, não cofre: o Owlbear envia a posição de token escondido para todos os navegadores, e quem souber usar as ferramentas de programador consegue achar. A régua também aparece para os outros: não meça com o token furtivo.
+
+`regras.js` tem as decisões, `fundo.js` faz o trabalho e `mesa.js` é o que as páginas dividem. O teste usa uma mesa de mentira, então mudança aqui precisa ser conferida no Owlbear de verdade. `site/vendor/obr.js` é o SDK num arquivo só. Para atualizar, numa pasta à parte: `npm i @owlbear-rodeo/sdk esbuild`, um `e.js` com `export { default, buildLabel, buildImage } from "@owlbear-rodeo/sdk";` e `npx esbuild e.js --bundle --format=esm --minify --outfile=obr.js`.
+
 ## Partidas e fases
 
 As regras das duas seleções (pontos, quem passa, gols para vencer, tamanho dos times) ficam em `site/js/fases.js`. A tabela e os elencos da 2ª fase são calculados pelas partidas encerradas, então reabrir ou apagar uma partida corrige tudo sozinho. Só o mestre cria e muda; os jogadores acompanham. As notas do escudo só o mestre lê.

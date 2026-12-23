@@ -84,6 +84,10 @@ export const fichasDaCampanha = async (id) => conferir(await sb.from('fichas').s
 export const lerFicha = async (id) => conferir(await sb.from('fichas').select(`${FICHA},foto,foto_carta,foto_token`).eq('id', id).maybeSingle());
 export const lerFotos = async (ids) => (ids.length
   ? conferir(await sb.from('fichas').select('id,foto').in('id', ids).not('foto', 'is', null)) : []);
+// Para a extensão do Owlbear. O banco devolve só o que a conta pode ver.
+export const fichasQueVejo = async () => conferir(await sb.from('fichas').select(FICHA).order('nome'));
+export const versoesDasFichas = async (ids) => conferir(await sb.from('fichas').select('id,atualizada_em').in('id', ids));
+export const fichasPorId = async (ids) => conferir(await sb.from('fichas').select(FICHA).in('id', ids));
 export const criarFicha = async (dados) => conferir(await sb.from('fichas').insert(dados).select('id').single()).id;
 // Um pedido só: ou entram todas, ou nenhuma.
 export const criarFichas = async (lista) => conferir(await sb.from('fichas').insert(lista));

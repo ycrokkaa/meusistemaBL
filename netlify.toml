@@ -5,6 +5,17 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors https://www.owlbear.rodeo https://owlbear.rodeo; base-uri 'none'; form-action 'self'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "same-origin"
+
+# O Owlbear Rodeo lê o manifesto e os ícones da extensão a partir do site dele.
+[[headers]]
+  for = "/owlbear/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "https://www.owlbear.rodeo"
+
+[[headers]]
+  for = "/icone.svg"
+  [headers.values]
+    Access-Control-Allow-Origin = "https://www.owlbear.rodeo"

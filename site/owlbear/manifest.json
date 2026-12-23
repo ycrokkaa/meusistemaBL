@@ -1,0 +1,17 @@
+{
+  "name": "Fichas Blue Lock",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "description": "Liga cada token à ficha do site e deixa o token furtivo só para o dono e o mestre.",
+  "author": "Fichas Blue Lock",
+  "icon": "/icone.svg",
+  "homepage_url": "https://meusistemabl.netlify.app",
+  "action": {
+    "title": "Fichas Blue Lock",
+    "icon": "/owlbear/ficha.svg",
+    "popover": "/owlbear/painel.html",
+    "width": 360,
+    "height": 520
+  },
+  "background_url": "/owlbear/fundo.html"
+}
