@@ -1,0 +1,60 @@
+// Decisões da extensão, sem falar com o Owlbear nem com o banco.
+import { completar, deslocamento, defesaCorpo, atencao } from '../js/regras.js';
+
+const ID = 'app.netlify.meusistemabl';
+// O que fica gravado no token todos na sala conseguem ler: por isso só o vínculo, nunca os números da ficha.
+export const FICHA = `${ID}/ficha`;
+export const FURTIVO = `${ID}/furtivo`; // 'entrar' e 'sair' são pedidos; o mestre atende e deixa 'sim' ou nada
+export const CONTA = `${ID}/conta`; // no jogador: a conta do site com que ele entrou
+// Só em itens locais, que existem apenas na tela de quem os criou:
+export const COPIA = `${ID}/copia`; // cópia do token furtivo na tela do dono
+export const SELO = `${ID}/selo`; // números acima do token
+
+export const fichaDoToken = (item) => item.metadata[FICHA];
+export const ehToken = (item) => item.type === 'IMAGE' && item.layer === 'CHARACTER';
+export const estaFurtivo = (item) => item.metadata[FURTIVO] === 'sim' || item.metadata[FURTIVO] === 'entrar';
+
+export function numeros(ficha) {
+  const f = completar(ficha.dados);
+  return { folego: `${f.folego.atual}/${f.folego.max}`, defesa: defesaCorpo(f), atencao: atencao(f), deslocamento: deslocamento(f) };
+}
+export function textoDoSelo(ficha) {
+  const n = numeros(ficha);
+  return `Fôlego ${n.folego}\nDefesa ${n.defesa} | Atenção ${n.atencao} | ${n.deslocamento} m`;
+}
+
+// O que o mestre precisa mudar no token, ou nulo. O Owlbear só deixa o mestre esconder e mostrar.
+export function atenderFurtivo(item) {
+  const pedido = item.metadata[FURTIVO];
+  if (pedido === 'entrar') return { visible: false, furtivo: 'sim' };
+  if (pedido === 'sair') return { visible: true, furtivo: undefined };
+  if (pedido === 'sim' && item.visible) return { visible: true, furtivo: undefined }; // o mestre mostrou pelo menu do Owlbear
+  return null;
+}
+
+// Quem deve ser o dono do token no Owlbear, ou nulo se já está certo ou se o dono da ficha não está na sala.
+export function donoCerto(item, ficha, jogadores) {
+  const daConta = jogadores.filter((j) => j.role === 'PLAYER' && j.metadata[CONTA] === ficha.dono_id);
+  return daConta.length && !daConta.some((j) => j.id === item.createdUserId) ? daConta[0].id : null;
+}
+
+export const devoVerCopia = (item, eu) => eu.role === 'PLAYER' && ehToken(item) && !item.visible
+  && item.metadata[FURTIVO] === 'sim' && item.createdUserId === eu.id;
+
+const LUGAR = ['position', 'rotation', 'scale'];
+export const lugar = (item) => structuredClone(Object.fromEntries(LUGAR.map((k) => [k, item[k]])));
+const igual = (a, b) => a.rotation === b.rotation && a.position.x === b.position.x && a.position.y === b.position.y
+  && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
+// O dono arrasta a cópia e o mestre arrasta o original. "antes" é onde os dois estavam na última vez que bateram.
+export function quemMexeu(original, copia, antes) {
+  if (igual(original, copia)) return null;
+  return antes && !igual(copia, antes) ? 'copia' : 'original';
+}
+
+export function acimaDoToken({ position, scale, image, grid }, dpi) {
+  const px = dpi / grid.dpi;
+  return {
+    x: position.x + (image.width / 2 - grid.offset.x) * px * scale.x,
+    y: position.y - grid.offset.y * px * Math.abs(scale.y),
+  };
+}

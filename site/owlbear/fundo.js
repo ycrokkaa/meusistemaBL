@@ -1,0 +1,177 @@
+// Fica rodando enquanto a sala está aberta: atende o furtivo, cuida da cópia do dono e dos números acima do token.
+import { buildImage, buildLabel } from '../vendor/obr.js';
+import * as banco from '../js/banco.js';
+import { OBR, naMesa, comErro, fichasEmDia, originais, trocarFurtivo, mostrarSelos } from './mesa.js';
+import {
+  COPIA, CONTA, FICHA, FURTIVO, SELO, acimaDoToken, atenderFurtivo, devoVerCopia, donoCerto, ehToken, fichaDoToken, lugar, quemMexeu, textoDoSelo,
+} from './regras.js';
+
+const naOrigem = (caminho) => new URL(caminho, location.origin).href;
+const SO_TOKENS = [{ key: 'type', value: 'IMAGE' }, { key: 'layer', value: 'CHARACTER' }];
+
+const fichas = fichasEmDia(() => arrumar());
+const ultimoLugar = new Map(); // por token: onde o original e a cópia bateram pela última vez
+
+/* ---------- mestre ---------- */
+async function cuidarDosTokens(tokens) {
+  const jogadores = await OBR.party.getPlayers();
+  const mudancas = new Map();
+  for (const t of tokens) {
+    const furtivo = atenderFurtivo(t);
+    const ficha = fichas.get(fichaDoToken(t));
+    const dono = ficha && donoCerto(t, ficha, jogadores);
+    if (furtivo || dono) mudancas.set(t.id, { furtivo, dono });
+  }
+  if (!mudancas.size) return;
+  await OBR.scene.items.updateItems([...mudancas.keys()], (rascunhos) => {
+    for (const r of rascunhos) {
+      const { furtivo, dono } = mudancas.get(r.id);
+      if (dono) r.createdUserId = dono;
+      if (!furtivo) continue;
+      r.visible = furtivo.visible;
+      if (furtivo.furtivo) r.metadata[FURTIVO] = furtivo.furtivo;
+      else delete r.metadata[FURTIVO];
+    }
+  });
+  const nomes = tokens.filter((t) => mudancas.get(t.id)?.furtivo?.visible === false).map((t) => t.name);
+  if (nomes.length) await OBR.notification.show(`Furtivo: ${nomes.join(', ')}`.slice(0, 250), 'INFO');
+}
+
+/* ---------- dono do token furtivo ---------- */
+const aparencia = (t) => JSON.stringify([t.image, t.grid, t.text, t.textItemType, t.name, t.zIndex]);
+function copiar(t) {
+  const copia = buildImage(structuredClone(t.image), structuredClone(t.grid))
+    .name(t.name).layer(t.layer).zIndex(t.zIndex).createdUserId(t.createdUserId)
+    .position({ ...t.position }).rotation(t.rotation).scale({ ...t.scale })
+    .text(structuredClone(t.text)).textItemType(t.textItemType)
+    .metadata({ [COPIA]: t.id, [FURTIVO]: 'sim', aparencia: aparencia(t) })
+    .build();
+  const texto = copia.text;
+  if (texto.type === 'PLAIN') texto.plainText = `${texto.plainText || t.name} (furtivo)`;
+  return copia;
+}
+
+async function cuidarDasCopias(tokens, locais, eu) {
+  const furtivos = new Map(tokens.filter((t) => devoVerCopia(t, eu)).map((t) => [t.id, t]));
+  const copias = new Map();
+  const sobrando = [];
+  for (const c of locais.filter((l) => l.metadata[COPIA])) {
+    const t = furtivos.get(c.metadata[COPIA]);
+    if (t && !copias.has(t.id) && c.metadata.aparencia === aparencia(t)) copias.set(t.id, c);
+    else sobrando.push(c.id);
+  }
+
+  const daCopia = [];
+  const doOriginal = [];
+  for (const [id, c] of copias) {
+    const mexeu = quemMexeu(furtivos.get(id), c, ultimoLugar.get(id));
+    if (mexeu === 'copia') daCopia.push(id);
+    if (mexeu === 'original') doOriginal.push(id);
+  }
+  if (daCopia.length) {
+    await OBR.scene.items.updateItems(daCopia, (rascunhos) => { for (const r of rascunhos) Object.assign(r, lugar(copias.get(r.id))); });
+  }
+  if (doOriginal.length) {
+    await OBR.scene.local.updateItems(doOriginal.map((id) => copias.get(id).id), (rascunhos) => {
+      for (const r of rascunhos) Object.assign(r, lugar(furtivos.get(r.metadata[COPIA])));
+    });
+  }
+
+  const novas = [...furtivos.values()].filter((t) => !copias.has(t.id)).map(copiar);
+  if (sobrando.length) await OBR.scene.local.deleteItems(sobrando);
+  if (novas.length) await OBR.scene.local.addItems(novas);
+  for (const c of novas) copias.set(c.metadata[COPIA], c);
+
+  ultimoLugar.clear();
+  for (const [id, c] of copias) ultimoLugar.set(id, lugar(doOriginal.includes(id) ? furtivos.get(id) : c));
+  return copias;
+}
+
+/* ---------- números acima do token ---------- */
+async function cuidarDosSelos(tokens, copias, eu) {
+  const dpi = await OBR.scene.grid.getDpi();
+  const certos = new Map();
+  for (const t of mostrarSelos() ? tokens : []) {
+    const ficha = fichas.get(fichaDoToken(t));
+    const base = copias.get(t.id) ?? (t.visible || eu.role === 'GM' ? t : null);
+    if (!ficha || !base) continue;
+    const texto = textoDoSelo(ficha);
+    certos.set(JSON.stringify([base.id, texto, base.scale, base.image, base.grid, dpi]), { base, texto });
+  }
+  const locais = await OBR.scene.local.getItems((l) => Boolean(l.metadata[SELO]));
+  const sobrando = [];
+  for (const l of locais) if (!certos.delete(l.metadata[SELO])) sobrando.push(l.id);
+  if (sobrando.length) await OBR.scene.local.deleteItems(sobrando);
+  const novos = [...certos].map(([chave, { base, texto }]) => buildLabel()
+    .plainText(texto).fontSize(14).lineHeight(1.25).padding(6)
+    .backgroundColor('#0b1650').backgroundOpacity(0.9).cornerRadius(6)
+    .position(acimaDoToken(base, dpi)).attachedTo(base.id).visible(base.visible)
+    .disableAttachmentBehavior(['ROTATION', 'SCALE', 'COPY'])
+    .disableHit(true).locked(true)
+    .name('Números da ficha').metadata({ [SELO]: chave })
+    .build());
+  if (novos.length) await OBR.scene.local.addItems(novos);
+}
+
+/* ---------- uma arrumação por vez ---------- */
+let arrumando = false;
+let deNovo = false;
+async function arrumar() {
+  if (arrumando) { deNovo = true; return; }
+  arrumando = true;
+  try {
+    do {
+      deNovo = false;
+      if (!(await OBR.scene.isReady())) { ultimoLugar.clear(); continue; }
+      const eu = { id: await OBR.player.getId(), role: await OBR.player.getRole() };
+      if (eu.role === 'GM') await cuidarDosTokens(await OBR.scene.items.getItems(ehToken));
+      const tokens = await OBR.scene.items.getItems(ehToken);
+      fichas.seguir(tokens);
+      const copias = await cuidarDasCopias(tokens, await OBR.scene.local.getItems(), eu);
+      await cuidarDosSelos(tokens, copias, eu);
+    } while (deNovo);
+  } catch (e) {
+    console.error(e); // a cena pode ter fechado no meio; a próxima mudança tenta de novo
+  } finally {
+    arrumando = false;
+  }
+}
+
+/* ---------- menu do token ---------- */
+async function criarMenus() {
+  await OBR.contextMenu.create({
+    id: `${FICHA}/ligar`,
+    icons: [{ icon: naOrigem('/owlbear/ficha.svg'), label: 'Ligar ficha', filter: { max: 1, permissions: ['UPDATE'], every: SO_TOKENS } }],
+    onClick: comErro(({ items }, elemento) => OBR.popover.open({
+      id: `${FICHA}/ligar`,
+      url: naOrigem(`/owlbear/ligar.html?token=${encodeURIComponent(originais(items)[0])}`),
+      width: 320, height: 420, anchorElementId: elemento,
+    })),
+  });
+  const furtivo = (icone, label, extra) => ({
+    icon: naOrigem(`/owlbear/${icone}.svg`), label, filter: { permissions: ['UPDATE'], every: [...SO_TOKENS, ...extra] },
+  });
+  await OBR.contextMenu.create({
+    id: `${FURTIVO}/trocar`,
+    icons: [
+      furtivo('visivel', 'Sair do furtivo', [{ key: ['metadata', FURTIVO], value: 'sim' }]),
+      furtivo('furtivo', 'Ficar furtivo', []),
+    ],
+    onClick: comErro(({ items }) => trocarFurtivo(originais(items))),
+  });
+}
+
+const dizerConta = () => OBR.player.setMetadata({ [CONTA]: banco.quemSou()?.id ?? null });
+
+await naMesa();
+await banco.iniciarSessao(() => { dizerConta().catch(console.error); fichas.olhar(); });
+await dizerConta();
+await criarMenus();
+OBR.scene.onReadyChange(arrumar);
+OBR.scene.items.onChange(arrumar);
+OBR.scene.local.onChange(arrumar);
+OBR.scene.grid.onChange(arrumar);
+OBR.party.onChange(arrumar);
+OBR.player.onChange(arrumar);
+addEventListener('storage', arrumar); // o painel ligou ou desligou os números
+arrumar();
