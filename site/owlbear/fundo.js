@@ -2,6 +2,7 @@
 import { buildImage, buildLabel } from '../vendor/obr.js';
 import * as banco from '../js/banco.js';
 import { OBR, naMesa, comErro, fichasEmDia, originais, trocarFurtivo, mostrarSelos } from './mesa.js';
+import { criarRegua, medindo } from './regua.js';
 import {
   COPIA, CONTA, FICHA, FURTIVO, SELO, acimaDoToken, atenderFurtivo, devoVerCopia, donoCerto, ehToken, fichaDoToken, lugar, quemMexeu, textoDoSelo,
 } from './regras.js';
@@ -167,9 +168,10 @@ await naMesa();
 await banco.iniciarSessao(() => { dizerConta().catch(console.error); fichas.olhar(); });
 await dizerConta();
 await criarMenus();
+await criarRegua();
 OBR.scene.onReadyChange(arrumar);
 OBR.scene.items.onChange(arrumar);
-OBR.scene.local.onChange(arrumar);
+OBR.scene.local.onChange(() => { if (!medindo()) arrumar(); });
 OBR.scene.grid.onChange(arrumar);
 OBR.party.onChange(arrumar);
 OBR.player.onChange(arrumar);
