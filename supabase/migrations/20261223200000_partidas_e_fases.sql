@@ -20,7 +20,7 @@ create table public.partidas (
   fase          smallint not null check (fase in (1, 2)),
   time_a        uuid not null,
   time_b        uuid not null,
-  dados         jsonb not null default '{}'::jsonb check (jsonb_typeof(dados) = 'object' and pg_column_size(dados) <= 60000), -- escalações, gols, destaque e quem foi roubado
+  dados         jsonb not null default '{}'::jsonb check (jsonb_typeof(dados) = 'object' and pg_column_size(dados) <= 60000), -- escalações, gols e quem foi roubado
   criada_em     timestamptz not null default now(),
   encerrada_em  timestamptz,
   atualizada_em timestamptz not null default now(),

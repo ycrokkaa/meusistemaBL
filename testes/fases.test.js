@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as F from '../site/js/fases.js';
+import { rolar } from '../site/js/regras.js';
+
+let relogio = Date.parse('2026-01-01');
+const agora = () => new Date(relogio += 60000).toISOString();
+const j = (nome) => ({ id: nome, nome, numero: null });
+const time = (id, fase, ...jogadores) => ({ id, nome: id, fase, grupo: 'G', jogadores: jogadores.map(j) });
+const gol = (lado, autor = null, assistencia = null, contra = false) => ({ lado, autor, assistencia, contra });
+function jogo(a, b, gols, roubado = null) {
+  const criada_em = agora();
+  return {
+    id: `${a.id}${b.id}${criada_em}`, fase: a.fase, time_a: a.id, time_b: b.id, criada_em, encerrada_em: agora(),
+    dados: { a: { nome: a.nome, jogadores: a.jogadores }, b: { nome: b.nome, jogadores: b.jogadores }, gols, roubado },
+  };
+}
+
+test('tabela do grupo: pontos, saldo, jogos que faltam e artilheiro de quem cai', () => {
+  const [x, y, z] = [time('X', 1, 'Barou'), time('Y', 1, 'Niko'), time('Z', 1, 'Isagi', 'Bachira')];
+  const jogos = [
+    jogo(x, z, [gol('a', 'Barou'), gol('a', 'Barou'), gol('b', 'Isagi', 'Bachira')]),
+    jogo(y, z, [gol('a', 'Niko'), gol('b', 'Isagi')]),
+  ];
+  const [g] = F.grupos([x, y, z], jogos);
+  assert.deepEqual(g.linhas.map((l) => [l.time.id, l.pontos, l.saldo, l.passa]), [['X', 3, 1, true], ['Y', 1, 0, true], ['Z', 1, -1, false]]);
+  assert.deepEqual(g.faltam.map((p) => p.map((t) => t.id)), [['X', 'Y']]);
+  assert.deepEqual(g.linhas[2].artilheiros.map((a) => [a.nome, a.gols]), [['Isagi', 2]]);
+  assert.deepEqual(F.artilharia(jogos, 1).map((a) => [a.nome, a.pontos]), [['Barou', 600], ['Isagi', 600], ['Niko', 300], ['Bachira', 150]]);
+});
+
+test('empate total no corte é avisado; partida aberta e gol contra não contam para jogador', () => {
+  const [x, y, z] = [time('X', 1, 'Barou'), time('Y', 1), time('Z', 1)];
+  const jogos = [jogo(x, y, [gol('a')]), jogo(x, z, [gol('a')]), { ...jogo(y, z, [gol('a')]), encerrada_em: null }];
+  assert.equal(F.grupos([x, y, z], jogos)[0].empateNoCorte, true);
+  const contra = [jogo(x, y, [gol('b', 'Barou', null, true)])];
+  assert.deepEqual(F.artilharia(contra, 1), []);
+  assert.equal(F.vencedor(contra[0].dados), 'b');
+});
+
+test('prova: passa quem faz os 100 gols, na ordem do tempo', () => {
+  const r = F.classificarProva([{ nome: 'A', gols: 100, minuto: 80 }, { nome: 'B', gols: 99, minuto: 90 }, { nome: 'C', gols: 100, minuto: 50 }]);
+  assert.deepEqual(r.map((x) => [x.nome, x.passou]), [['C', true], ['A', true], ['B', false]]);
+});
+
+test('2ª fase: o vencedor leva um jogador, e quem sobra sozinho no 2x2 cai', () => {
+  const [rin, isagi, barou] = [time('Rin', 2, 'Rin', 'Aryu', 'Tokimitsu'), time('Isagi', 2, 'Isagi', 'Nagi', 'Bachira'), time('Barou', 2, 'Barou', 'Naruhaya')];
+  const times = [rin, isagi, barou];
+  const primeiro = jogo(rin, isagi, [gol('a', 'Rin')], 'Bachira');
+  const segundo = jogo({ ...isagi, jogadores: [j('Isagi'), j('Nagi')] }, barou, [gol('a', 'Nagi')], 'Barou');
+  const { times: atuais, eliminados } = F.segundaFase(times, [segundo, primeiro]);
+  assert.deepEqual(atuais.map((t) => t.jogadores.map((x) => x.id)), [['Rin', 'Aryu', 'Tokimitsu', 'Bachira'], ['Isagi', 'Nagi', 'Barou']]);
+  assert.deepEqual(eliminados.map((x) => x.id), ['Naruhaya']);
+  assert.equal(isagi.jogadores.length, 3); // não mexe no que veio do banco
+  assert.equal(F.temPartidaDepois(primeiro, [primeiro, segundo]), true);
+  assert.equal(F.temPartidaDepois(segundo, [primeiro, segundo]), false);
+  // Wild Card: volta num time novo e sai da lista de eliminados.
+  assert.deepEqual(F.segundaFase([...times, time('Novo', 2, 'Naruhaya', 'Kunigami')], [primeiro, segundo]).eliminados, []);
+});
+
+test('dado do escudo: maior face, 20 soma 10 e 1 tira 10', () => {
+  const fixo = (...faces) => () => faces.shift();
+  assert.equal(rolar(2, 5, fixo(7, 12)).total, 17);
+  assert.equal(rolar(2, 5, fixo(20, 1)).total, 35);
+  assert.equal(rolar(2, 5, fixo(1, 1)).total, -4);
+});

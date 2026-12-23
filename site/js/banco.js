@@ -112,4 +112,3 @@ export const lerProva = async (cid) => conferir(await sb.from('provas').select('
 export const salvarProva = async (cid, resultados) => conferir(await sb.from('provas').upsert({ campanha_id: cid, resultados }));
 export const lerNotas = async (cid) => conferir(await sb.from('notas_do_mestre').select('texto').eq('campanha_id', cid).maybeSingle())?.texto ?? '';
 export const salvarNotas = async (cid, texto) => conferir(await sb.from('notas_do_mestre').upsert({ campanha_id: cid, texto }));
-export const fotosDasFichas = async (ids) => conferir(await sb.from('fichas').select('id,foto,classe:dados->>classeSlug').in('id', ids));

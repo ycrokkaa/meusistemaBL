@@ -158,3 +158,15 @@ export function completar(d = {}) {
     habilidades: (d.habilidades ?? []).map((h) => ({ ...h })),
   };
 }
+
+// ============ ESCUDO DO MESTRE ============
+// [dados, bônus] dos goleiros 1 a 4. O 5 rola o dado do atacante. Números da proposta v0.1, ainda sem teste em jogo.
+export const GOLEIROS = { 1: [[2, 9], [3, 11], [3, 14], [4, 16]], 2: [[3, 13], [4, 15], [4, 18], [5, 20]] };
+
+export const d = (lados) => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % lados);
+export function rolar(quantos, bonus, dado = () => d(20)) {
+  const faces = Array.from({ length: quantos }, dado);
+  const maior = Math.max(...faces);
+  const critico = maior === 20 ? 10 : maior === 1 ? -10 : 0;
+  return { faces, maior, critico, total: maior + bonus + critico };
+}

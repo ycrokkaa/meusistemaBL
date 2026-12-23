@@ -1,6 +1,8 @@
 // Regras das duas seleções do Blue Lock. Só contas: nada aqui fala com o banco nem com a tela.
 export const PONTOS = { vitoria: 3, empate: 1, derrota: 0 };
 export const CLASSIFICADOS_POR_GRUPO = 2; // dos outros times, só o artilheiro segue
+// A pessoa pediu para deixar os pontos BL de fora por enquanto. Com true, voltam à artilharia e à arte.
+export const MOSTRAR_BL = false;
 export const PONTOS_BL = { gol: 300, assistencia: 150 };
 export const TIMES_DO_GRUPO = ['Time V', 'Time W', 'Time X', 'Time Y', 'Time Z'];
 
@@ -43,29 +45,35 @@ export function artilharia(partidas, fase) {
 /* ---------- 1ª fase: todos contra todos no grupo ---------- */
 const desempate = (x, y) => y.pontos - x.pontos || y.saldo - x.saldo || y.pro - x.pro;
 
+// Conta só os jogos entre os times da lista, e já devolve em ordem.
+function somarJogos(times, jogos) {
+  const linhas = new Map(times.map((time) => [time.id, { time, pontos: 0, jogos: 0, vitorias: 0, empates: 0, derrotas: 0, pro: 0, contra: 0, saldo: 0 }]));
+  const jogados = new Map();
+  for (const p of jogos) {
+    if (!linhas.has(p.time_a) || !linhas.has(p.time_b)) continue;
+    const [a, b] = placar(p.dados);
+    jogados.set(`${p.time_a} ${p.time_b}`, [a, b]).set(`${p.time_b} ${p.time_a}`, [b, a]); // visto de cada lado
+    for (const [id, pro, contra] of [[p.time_a, a, b], [p.time_b, b, a]]) {
+      const l = linhas.get(id);
+      l.ultimo = pro > contra ? 'vitoria' : pro < contra ? 'derrota' : 'empate';
+      l.jogos++; l[`${l.ultimo}s`]++; l.pontos += PONTOS[l.ultimo];
+      l.pro += pro; l.contra += contra; l.saldo += pro - contra;
+    }
+  }
+  const ordem = [...linhas.values()].sort((x, y) => desempate(x, y) || x.time.nome.localeCompare(y.time.nome));
+  return { linhas: ordem, jogados };
+}
+
 export function grupos(times, partidas) {
   const jogos = encerradas(partidas, 1);
   const artilheiros = artilharia(partidas, 1);
   const nomes = [...new Set(times.filter((t) => t.fase === 1).map((t) => t.grupo))].sort((x, y) => x.localeCompare(y, 'pt-BR', { numeric: true }));
   return nomes.map((nome) => {
     const doGrupo = times.filter((t) => t.fase === 1 && t.grupo === nome);
-    const ids = new Set(doGrupo.map((t) => t.id));
-    const linhas = new Map(doGrupo.map((time) => [time.id, { time, pontos: 0, jogos: 0, vitorias: 0, empates: 0, derrotas: 0, pro: 0, contra: 0, saldo: 0 }]));
-    const jogados = new Set();
-    for (const p of jogos) {
-      if (!ids.has(p.time_a) || !ids.has(p.time_b)) continue;
-      jogados.add([p.time_a, p.time_b].sort().join());
-      const [a, b] = placar(p.dados);
-      for (const [id, pro, contra] of [[p.time_a, a, b], [p.time_b, b, a]]) {
-        const l = linhas.get(id);
-        const resultado = pro > contra ? 'vitoria' : pro < contra ? 'derrota' : 'empate';
-        l.jogos++; l[`${resultado}s`]++; l.pontos += PONTOS[resultado];
-        l.pro += pro; l.contra += contra; l.saldo += pro - contra;
-      }
-    }
+    const { linhas, jogados } = somarJogos(doGrupo, jogos);
     const faltam = doGrupo.flatMap((a, i) => doGrupo.slice(i + 1).map((b) => [a, b]))
-      .filter(([a, b]) => !jogados.has([a.id, b.id].sort().join()));
-    const ordem = [...linhas.values()].sort((x, y) => desempate(x, y) || x.time.nome.localeCompare(y.time.nome));
+      .filter(([a, b]) => !jogados.has(`${a.id} ${b.id}`));
+    const ordem = linhas;
     const corte = CLASSIFICADOS_POR_GRUPO;
     ordem.forEach((l, i) => {
       l.passa = i < corte;
@@ -74,7 +82,7 @@ export function grupos(times, partidas) {
       l.artilheiros = daqui.filter((j) => j.gols === daqui[0].gols);
     });
     const empateNoCorte = ordem.length > corte && ordem[corte].jogos > 0 && desempate(ordem[corte - 1], ordem[corte]) === 0;
-    return { nome, linhas: ordem, faltam, empateNoCorte };
+    return { nome, times: doGrupo, jogados, linhas: ordem, faltam, empateNoCorte };
   });
 }
 
@@ -106,6 +114,12 @@ export function segundaFase(times, partidas) {
     // Quem voltou para outro time pela repescagem (Wild Card) não conta mais como eliminado.
     eliminados: eliminados.filter((j) => !emTime.has(j.id)),
   };
+}
+
+// A classificação da arte: todos os times da fase, até a partida pedida (ou até agora).
+export function classificacao(times, partidas, ate = null) {
+  const jogos = encerradas(partidas, 2).filter((p) => !ate || Date.parse(p.encerrada_em) <= Date.parse(ate));
+  return { linhas: somarJogos(times.filter((t) => t.fase === 2), jogos).linhas, rodada: jogos.length };
 }
 
 export const nomeDaEtapa = (tamanho) => (tamanho >= TAMANHO_FINAL ? 'Classificado' : `${tamanho} contra ${tamanho}`);
