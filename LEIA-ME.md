@@ -28,7 +28,7 @@ Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir
 
 ## Classes
 
-Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu, então corrigir algo no arquivo só vale para quem escolher a classe depois.
+Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu. Ao abrir, ela busca de novo os textos e os custos deste arquivo, menos no que a pessoa editou; mudar os pontos só vale para quem escolher a classe depois.
 
 ## Partidas e fases
 

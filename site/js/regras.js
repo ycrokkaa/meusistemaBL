@@ -59,32 +59,62 @@ export const HABILIDADES_GERAIS = [
   ['Domínio simples', 4, '+1 dado em domínio.'],
   ['Toque leve', 4, 'Passe imediato ao aliado próximo, fora da vez.'],
   ['Passe longo', 5, '+3 em passe, de 60 a 120 m, fora da vez.'],
-  ['Triangulação', 6, '3 jogadores: +5 em passe entre si.'],
+  ['Triangulação', 6, '3 jogadores: +4 em passe entre si.'],
   ['Defesa contra sorte', 6, 'Escolhe 2 números na sorte.'],
   ['Bola giratória', 7, '+3 em enganação, +3 em passe e segunda chance.'],
-  ['Chute de calcanhar', 7, '+5 em pontaria. Requer Chute direto.'],
-  ['Poder de salto', 7, '+6 em acrobacia.'],
-  ['Desarme rápido', 7, '+6 em roubo de bola.'],
-  ['Físico de diamante', 7, '+5 em corpo a corpo.'],
-  ['Controle avançado', 7, '+5 em domínio. Se passar, +5 na próxima.'],
-  ['Shield Zone', 8, '+10 de defesa física na área defensiva e +1 dado.'],
-  ['Chute de precisão', 8, '+6 em chute ou pontaria.'],
-  ['Drible evasivo', 8, '+6 em drible e deslocamento curto.'],
-  ['Passos sombrios', 9, '+5 em furtividade, -5 para acharem você e +3 em pontaria na saída.'],
-  ['Mid air elástico', 9, '+7 em drible.'],
-  ['Tesoura', 9, '+7 em carrinho.'],
-  ['Rabona', 9, '+5 em enganação e +5 em pontaria ou drible.'],
-  ['Golden Zone', 9, '+7 em chute, pontaria ou cabeceio e +1 dado na área de gol.'],
-  ['Drible imóvel', 10, '+6 em drible e enganação.'],
+  ['Chute de calcanhar', 7, '+4 em pontaria. Requer Chute direto.'],
+  ['Poder de salto', 7, '+4 em acrobacia.'],
+  ['Desarme rápido', 7, '+4 em roubo de bola.'],
+  ['Físico de diamante', 7, '+4 em corpo a corpo.'],
+  ['Controle avançado', 7, '+4 em domínio. Se passar, +4 na próxima.'],
+  ['Shield Zone', 8, '+6 de defesa física na área defensiva e +1 dado.'],
+  ['Chute de precisão', 8, '+4 em chute ou pontaria.'],
+  ['Drible evasivo', 8, '+4 em drible e deslocamento curto.'],
+  ['Passos sombrios', 9, '+4 em furtividade, -4 para acharem você e +3 em pontaria na saída.'],
+  ['Mid air elástico', 9, '+5 em drible.'],
+  ['Tesoura', 9, '+5 em carrinho.'],
+  ['Rabona', 9, '+4 em enganação e +4 em pontaria ou drible.'],
+  ['Golden Zone', 9, '+5 em chute, pontaria ou cabeceio e +1 dado na área de gol.'],
+  ['Drible imóvel', 10, '+4 em drible e enganação.'],
   ['Emular arma', 10, 'Copia armas, 2 usos por jogo.'],
-  ['Enfiada', 10, '+5 em visão de jogo e +7 em passe.'],
-  ['Passes chaves', 10, '+6 em passe. O companheiro ganha +2 dados.'],
-  ['Interceptação de mestre', 10, '+7 em reflexo, domínio e roubo de bola.'],
-  ['Chute estrondoso', 12, '+6 em chute ou pontaria mesmo marcado. Rivais: -5 em reflexo. Goleiro: -5 em reflexo e -2 em defesa.'],
-  ['Velocidade aumentada', 12, '+7 em corrida e +8 em drible.'],
-  ['Jogo aéreo', 12, '+6 em acrobacia e +11 em cabeceio.'],
-  ['Técnica espacial de drible', 12, '+8 em enganação ou drible.'],
+  ['Enfiada', 10, '+4 em visão de jogo e +5 em passe.'],
+  ['Passes chaves', 10, '+4 em passe. O companheiro ganha +2 dados.'],
+  ['Interceptação de mestre', 10, '+5 em reflexo, domínio e roubo de bola.'],
+  ['Chute estrondoso', 12, '+4 em chute ou pontaria mesmo marcado. Rivais: -4 em reflexo. Goleiro: -4 em reflexo e -2 em defesa.'],
+  ['Velocidade aumentada', 12, '+5 em corrida e +5 em drible.'],
+  ['Jogo aéreo', 12, '+4 em acrobacia e +6 em cabeceio.'],
+  ['Técnica espacial de drible', 12, '+5 em enganação ou drible.'],
 ].map(([nome, custo, efeito]) => ({ nome, custo, efeito }));
+
+// Textos de antes do balanceamento de 23/12/2026: a ficha que ainda guarda um destes passa para o atual.
+const GERAIS_ANTIGAS = {
+  'Triangulação': '3 jogadores: +5 em passe entre si.',
+  'Chute de calcanhar': '+5 em pontaria. Requer Chute direto.',
+  'Poder de salto': '+6 em acrobacia.',
+  'Desarme rápido': '+6 em roubo de bola.',
+  'Físico de diamante': '+5 em corpo a corpo.',
+  'Controle avançado': '+5 em domínio. Se passar, +5 na próxima.',
+  'Shield Zone': '+10 de defesa física na área defensiva e +1 dado.',
+  'Chute de precisão': '+6 em chute ou pontaria.',
+  'Drible evasivo': '+6 em drible e deslocamento curto.',
+  'Passos sombrios': '+5 em furtividade, -5 para acharem você e +3 em pontaria na saída.',
+  'Mid air elástico': '+7 em drible.',
+  'Tesoura': '+7 em carrinho.',
+  'Rabona': '+5 em enganação e +5 em pontaria ou drible.',
+  'Golden Zone': '+7 em chute, pontaria ou cabeceio e +1 dado na área de gol.',
+  'Drible imóvel': '+6 em drible e enganação.',
+  'Enfiada': '+5 em visão de jogo e +7 em passe.',
+  'Passes chaves': '+6 em passe. O companheiro ganha +2 dados.',
+  'Interceptação de mestre': '+7 em reflexo, domínio e roubo de bola.',
+  'Chute estrondoso': '+6 em chute ou pontaria mesmo marcado. Rivais: -5 em reflexo. Goleiro: -5 em reflexo e -2 em defesa.',
+  'Velocidade aumentada': '+7 em corrida e +8 em drible.',
+  'Jogo aéreo': '+6 em acrobacia e +11 em cabeceio.',
+  'Técnica espacial de drible': '+8 em enganação ou drible.',
+};
+function atualizarGeral(h) {
+  const atual = GERAIS_ANTIGAS[h.nome] === h.efeito && HABILIDADES_GERAIS.find((g) => g.nome === h.nome);
+  return atual ? { ...h, efeito: atual.efeito } : h;
+}
 
 // ============ CARTA E GRÁFICO ============
 // Cada área junta perícias com um peso (a soma dá 1).
@@ -200,6 +230,21 @@ export function usarClasse(f, c, preencher = true) {
   }
 }
 
+// A ficha guarda cópia dos textos da classe. Traz os atuais, menos no que a pessoa editou.
+export function atualizarTextos(f, classes) {
+  const c = classes.find((x) => x.slug === f.classeSlug);
+  if (!c) return;
+  for (const h of f.habilidades) {
+    const atual = h.daClasse && c.habilidades.find((x) => x.nome === h.nome);
+    if (atual) Object.assign(h, { custo: atual.custo, efeito: atual.efeito });
+  }
+  const antiga = f.pontosDaClasse?.passiva;
+  if (antiga && c.passiva && antiga !== c.passiva && f.passiva.includes(antiga)) {
+    f.passiva = f.passiva.split(antiga).join(c.passiva);
+    f.pontosDaClasse = { ...f.pontosDaClasse, passiva: c.passiva };
+  }
+}
+
 // Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
 export function completar(d = {}) {
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
@@ -211,7 +256,7 @@ export function completar(d = {}) {
     periciasDeClasse: [...(d.periciasDeClasse ?? [])],
     folego: { atual: 0, max: 0, ...d.folego },
     // Ficha salva antes de existir a escolha: descobre o tipo de cada habilidade.
-    habilidades: (d.habilidades ?? []).map((h) => {
+    habilidades: (d.habilidades ?? []).map(atualizarGeral).map((h) => {
       const tipo = h.tipo ?? (h.daClasse ? 'classe' : HABILIDADES_GERAIS.some((g) => g.nome === h.nome) ? 'geral' : null);
       return tipo ? { ...h, tipo } : { ...h };
     }),
