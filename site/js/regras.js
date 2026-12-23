@@ -25,7 +25,9 @@ export const MAXIMO_DA_PERICIA = { mira: 10 };
 
 export const ATRIBUTO_INICIAL = 1;
 const PONTOS_POR_DADO = 3;
-export const dados = (atributo) => 1 + Math.floor(Math.max(0, atributo) / PONTOS_POR_DADO);
+// O segundo dado só vem com 4 pontos; depois, mais um em 6, 9, 12...
+const SEGUNDO_DADO = 4;
+export const dados = (atributo) => (atributo < SEGUNDO_DADO ? 1 : 1 + Math.floor(atributo / PONTOS_POR_DADO));
 
 export const rolagem = (atributo, pericia) =>
   `${dados(atributo)}d20${pericia ? ` ${pericia < 0 ? '−' : '+'} ${Math.abs(pericia)}` : ''}`;

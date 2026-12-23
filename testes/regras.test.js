@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import * as R from '../site/js/regras.js';
 
-test('um dado a mais a cada 3 pontos de atributo', () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 8, 9, 12].map(R.dados), [1, 1, 2, 2, 2, 3, 3, 4, 5]);
+test('2 dados com 4 pontos de atributo, 3 com 6, 4 com 9 e assim por diante', () => {
+  assert.deepEqual([0, 1, 3, 4, 5, 6, 8, 9, 11, 12, 14, 15].map(R.dados), [1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]);
 });
 test('rolagem mostra o bônus com sinal', () => {
-  assert.deepEqual([R.rolagem(1, 0), R.rolagem(3, 5), R.rolagem(6, -2)], ['1d20', '2d20 + 5', '3d20 − 2']);
+  assert.deepEqual([R.rolagem(1, 0), R.rolagem(4, 5), R.rolagem(6, -2)], ['1d20', '2d20 + 5', '3d20 − 2']);
 });
 test('toda perícia dos atributos tem nome, e nenhuma fica fora da ficha', () => {
   assert.deepEqual([...new Set(R.ATRIBUTOS.flatMap((a) => a.pericias))].sort(), Object.keys(R.PERICIAS).sort());
