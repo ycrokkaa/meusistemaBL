@@ -204,8 +204,19 @@ export function completar(d = {}) {
 }
 
 // ============ ESCUDO DO MESTRE ============
-// [dados, bônus] dos goleiros 1 a 4. O 5 rola o dado do atacante. Números da proposta v0.1, ainda sem teste em jogo.
-export const GOLEIROS = { 1: [[2, 9], [3, 11], [3, 14], [4, 16]], 2: [[3, 13], [4, 15], [4, 18], [5, 20]] };
+// Números da proposta v0.2, ainda sem teste em jogo.
+// [dados, bônus] dos goleiros 1 a 4. O 5 rola o dado do atacante.
+export const GOLEIROS = { 1: [[2, 6], [3, 8], [3, 11], [4, 13]], 2: [[3, 10], [4, 12], [4, 15], [5, 17]] };
+export const PASSE = {
+  automatico: 10, // metros sem precisar de teste
+  limpo: 17, // chega sem teste de Domínio
+  bonus: 19, // sem contar o crítico
+  perfeito: 33, // contando o crítico. Em aberto: com perícia +2 o máximo é 32
+};
+// [passe até, DT até 40 m, de 41 a 80 m, mais de 80 m]
+export const DT_DO_DOMINIO = [[7, 13, 21, 28], [PASSE.limpo - 1, 10, 17, 23]];
+export const MARCADO = { deslocamento: -3, chute: -5 };
+export const DT_DO_FURTIVO = 20; // em aberto
 
 export const d = (lados) => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % lados);
 export function rolar(quantos, bonus, dado = () => d(20)) {
