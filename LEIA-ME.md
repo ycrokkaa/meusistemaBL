@@ -15,6 +15,10 @@ Quem garante isso é o banco (as regras estão em `supabase/migrations/`), não 
 
 Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as contas da carta (pesos, notas e letras) ficam em `site/js/regras.js`. A ficha se ajusta sozinha; as fichas já salvas não perdem nada. O deslocamento (10 + Velocidade + Corrida) ainda é uma proposta em teste.
 
+## Classes
+
+Nomes e pontos ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda os pontos que a classe somou, então corrigir um número no arquivo só vale para quem escolher a classe depois.
+
 ## Temas
 
 As cores e estampas ficam em `site/temas.css` e a lista de nomes em `site/js/tema.js`. Para um tema novo, copie um bloco, mude as cores e acrescente o nome na lista. O teste `testes/temas.test.js` reprova texto difícil de ler.

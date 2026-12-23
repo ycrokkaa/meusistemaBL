@@ -204,3 +204,19 @@ details ul { padding: .5rem 0; }
 .tema:has(:checked) b::after { content: ' (em uso)'; font-weight: 400; }
 .tema:has(:focus-visible) { box-shadow: 0 0 0 8px var(--destaque); }
 dialog.largo { width: min(48rem, calc(100% - 2rem)); }
+
+/* classes */
+.classe-atual { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; align-content: start; }
+.classe-atual .campo { flex: 1 1 12rem; }
+.classe-atual > img { width: 7rem; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: var(--raio); align-self: start; }
+.classe-atual > img + div { flex: 1 1 12rem; display: grid; gap: .25rem; align-self: start; }
+.dupla > fieldset { align-self: start; }
+.classe-atual b { font-size: 1.375rem; line-height: 1.2; }
+.classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .75rem; max-height: 45dvh; overflow-y: auto; padding: 6px; }
+.opcao-classe { position: relative; display: grid; align-content: start; gap: .25rem; font-size: .875rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.opcao-classe[hidden] { display: none; }
+.opcao-classe input { position: absolute; inset: 0; opacity: 0; min-height: 0; height: 100%; cursor: pointer; }
+.opcao-classe img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: var(--raio); background: var(--papel); }
+.opcao-classe:has(:checked) img { outline: 4px solid var(--acao); }
+.opcao-classe:has(:focus-visible) img { box-shadow: 0 0 0 7px var(--destaque); }
+.detalhe { display: grid; gap: .125rem; min-height: 4.5rem; align-content: start; }

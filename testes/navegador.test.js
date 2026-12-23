@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { URL_LOCAL, CHAVE_LOCAL, nomeNovo } from './apoio.js';
 
 const FOTOS = process.env.FOTOS; // pasta para guardar imagens das telas (opcional)
-const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2' };
+const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json', webp: 'image/webp' };
 let servidor, base, navegador;
 const erros = [];
 let FOTO;
@@ -111,7 +111,25 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await botao(j, 'Gol +6').click();
   await botao(j, 'Gol +6').click();
   assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '14');
-  await j.getByLabel('Classe', { exact: true }).fill('Predador');
+  // Escolher a classe soma os pontos dela; trocar tira os da anterior.
+  assert.equal(await j.locator('.retrato img').count(), 0);
+  await botao(j, 'Escolher classe').click();
+  await j.getByLabel('Buscar classe').fill('estrela');
+  await j.getByRole('radio', { name: 'Jogador Estrela' }).check();
+  await botao(j, 'Usar esta classe').click();
+  assert.equal(await j.getByLabel('Agilidade', { exact: true }).inputValue(), '8');
+  assert.equal(await j.getByLabel('Drible, em Técnica').inputValue(), '10');
+  assert.equal(await j.getByLabel('Estrela, em Conhecimento').inputValue(), '5');
+  assert.match(await j.locator('.retrato img').getAttribute('src'), /34-jogador-estrela/);
+  await botao(j, 'Trocar classe').click();
+  await j.getByRole('radio', { name: 'Playmaker', exact: true }).waitFor();
+  await foto(j, '4c-classes-celular');
+  await j.getByRole('radio', { name: 'Playmaker', exact: true }).check();
+  await botao(j, 'Usar esta classe').click();
+  assert.equal(await j.getByLabel('Agilidade', { exact: true }).inputValue(), '8');
+  assert.equal(await j.getByLabel('Corrida, em Velocidade').inputValue(), '5');
+  assert.equal(await j.getByLabel('Estrela, em Conhecimento').isVisible(), false);
+  assert.ok(await j.locator('.classe-atual img').evaluate((i) => i.decode().then(() => i.naturalWidth > 0)));
   // A carta acompanha a ficha e guarda a foto reduzida.
   const antes = Number(await j.locator('.carta .geral b').textContent());
   await j.getByLabel('Corrida, em Velocidade').fill('9');
@@ -141,7 +159,11 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   assert.match(await m.locator('.retrato img').getAttribute('src'), /^data:image\/jpeg;base64,/);
   assert.equal(await m.locator('.perna').textContent(), 'PD');
   assert.equal(await m.getByLabel('Fôlego atual').inputValue(), '14');
-  assert.equal(await m.getByLabel('Classe', { exact: true }).inputValue(), 'Predador');
+  assert.equal(await m.locator('.classe-atual b').textContent(), 'Playmaker');
+  await botao(m, 'Trocar classe').click();
+  await m.getByRole('radio', { name: 'Playmaker', exact: true }).waitFor();
+  await foto(m, '7a-classes');
+  await botao(m, 'Cancelar').click();
   assert.equal(await botao(m, 'Apagar ficha').count(), 0);
   await m.getByLabel('Texto livre').fill('Escrito pelo mestre.');
   await m.getByText('Salvo', { exact: true }).waitFor();

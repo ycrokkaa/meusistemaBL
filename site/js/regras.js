@@ -112,11 +112,36 @@ export function notas(f) {
   return { areas, geral: Math.round((media(ordem) + media(ordem.slice(0, 3))) / 2) };
 }
 
+// ============ CLASSES ============
+// A lista fica em classes/classes.json. A ficha guarda os pontos que a classe somou, para tirar os mesmos ao trocar.
+export const imagemDaClasse = (slug) => (/^[a-z0-9-]+$/.test(slug) ? `classes/${slug}.webp` : null);
+
+export function tirarClasse(f) {
+  for (const grupo of ['atributos', 'pericias']) {
+    for (const [id, v] of Object.entries(f.pontosDaClasse?.[grupo] ?? {})) f[grupo][id] -= v;
+  }
+  f.periciasDeClasse = f.periciasDeClasse.filter((id) => !f.pontosDaClasse?.pericias[id]);
+  Object.assign(f, { classe: '', classeSlug: '', pontosDaClasse: null });
+}
+
+// somar = false: a pessoa já tinha digitado os pontos da classe na ficha.
+export function usarClasse(f, c, somar = true) {
+  tirarClasse(f);
+  Object.assign(f, { classe: c.nome, classeSlug: c.slug });
+  const extras = PERICIAS_DE_CLASSE.filter((id) => c.pericias[id]);
+  f.periciasDeClasse = [...new Set([...f.periciasDeClasse, ...extras])];
+  if (!somar) return;
+  f.pontosDaClasse = { atributos: { ...c.atributos }, pericias: { ...c.pericias } };
+  for (const grupo of ['atributos', 'pericias']) {
+    for (const [id, v] of Object.entries(c[grupo])) f[grupo][id] += v;
+  }
+}
+
 // Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
 export function completar(d = {}) {
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
   return {
-    idade: '', altura: '', perna: '', despertar: 0, classe: '', passiva: '',
+    idade: '', altura: '', perna: '', despertar: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '',
     ...d,
     atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
     pericias: base(Object.keys(PERICIAS), 0, d.pericias),

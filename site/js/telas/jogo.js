@@ -1,6 +1,7 @@
 // A parte da ficha que segue as regras: fôlego, atributos, perícias, classe e habilidades.
 import { h, campo } from '../dom.js';
 import * as R from '../regras.js';
+import { escolherClasse, resumo } from './classes.js';
 
 const numero = (rotulo, valor, min, max, mudar) => h('input', {
   type: 'number', min, max, value: valor, inputMode: 'numeric', 'aria-label': rotulo,
@@ -10,6 +11,8 @@ const numero = (rotulo, valor, min, max, mudar) => h('input', {
 export function painelDoJogo(f, salvar) {
   const contas = []; // textos calculados: refeitos a cada mudança, sem tirar o foco de quem digita
   const conta = (el, fazer) => { contas.push(() => fazer(el)); fazer(el); return el; };
+  // Mostra o valor da ficha num campo, menos naquele em que a pessoa está digitando.
+  const ligado = (el, ler) => conta(el, () => { if (document.activeElement !== el) el.value = ler(); });
   const mudou = () => { contas.forEach((refazer) => refazer()); salvar(); };
 
   /* fôlego */
@@ -35,15 +38,10 @@ export function painelDoJogo(f, salvar) {
     }));
 
   /* atributos e perícias */
-  const campos = {}; // perícia que aparece em dois atributos: digitar num atualiza o outro
   const linha = (a, id) => {
     const nome = R.PERICIAS[id];
-    const entrada = numero(`${nome}, em ${a.nome}`, f.pericias[id], -20, R.MAXIMO_DA_PERICIA[id] ?? 50, (v) => {
-      f.pericias[id] = v;
-      for (const outra of campos[id]) if (outra !== entrada) outra.value = v;
-      mudou();
-    });
-    (campos[id] ??= []).push(entrada);
+    const entrada = ligado(numero(`${nome}, em ${a.nome}`, f.pericias[id], -20, R.MAXIMO_DA_PERICIA[id] ?? 50,
+      (v) => { f.pericias[id] = v; mudou(); }), () => f.pericias[id]);
     const li = h('li', {}, h('span', {}, nome), entrada,
       conta(h('output', {}), (el) => { el.textContent = R.rolagem(f.atributos[a.id], f.pericias[id]); }));
     if (R.PERICIAS_DE_CLASSE.includes(id)) conta(li, (el) => { el.hidden = !f.periciasDeClasse.includes(id); });
@@ -54,7 +52,7 @@ export function painelDoJogo(f, salvar) {
     h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10, 1 natural tira 10.'),
     h('div', { className: 'atributos' }, R.ATRIBUTOS.map((a) => h('div', { className: 'atributo' },
       h('div', { className: 'titulo' }, h('h3', {}, a.nome),
-        numero(a.nome, f.atributos[a.id], 0, 50, (v) => { f.atributos[a.id] = v; mudou(); })),
+        ligado(numero(a.nome, f.atributos[a.id], 0, 50, (v) => { f.atributos[a.id] = v; mudou(); }), () => f.atributos[a.id])),
       h('ul', {}, a.pericias.map((id) => linha(a, id)))))));
 
   /* classe e habilidades */
@@ -81,15 +79,32 @@ export function painelDoJogo(f, salvar) {
   lista.append(...f.habilidades.map(habilidade));
 
   const texto = (chave, props = {}) => ({ value: f[chave], oninput: (e) => { f[chave] = e.target.value; mudou(); }, ...props });
+  let mostrada; // só refaz quando a classe muda, para não tirar o foco dos botões
+  const mostrarClasse = (el) => {
+    if (mostrada === f.classeSlug) return;
+    mostrada = f.classeSlug;
+    const escolher = h('button', { type: 'button', onclick: () => escolherClasse(f, mudou) }, f.classeSlug ? 'Trocar classe' : 'Escolher classe');
+    if (!f.classeSlug) {
+      el.replaceChildren(campo('Classe', h('input', texto('classe', { maxLength: 80 }))), escolher);
+      return;
+    }
+    const pontos = f.pontosDaClasse;
+    el.replaceChildren(
+      h('img', { src: R.imagemDaClasse(f.classeSlug), alt: '' }),
+      h('div', {}, h('small', {}, 'Classe'), h('b', {}, f.classe),
+        h('p', { className: 'ajuda' }, pontos ? `Já somado na ficha: ${resumo(pontos)}.` : 'Pontos da classe não somados pelo site.'),
+        h('div', { className: 'acoes' }, escolher,
+          h('button', { type: 'button', className: 'discreto', onclick: () => { R.tirarClasse(f); mudou(); } }, 'Tirar classe'))));
+  };
   const classe = h('section', { className: 'folha' },
     h('h2', {}, 'Classe e habilidades'),
     h('div', { className: 'dupla' },
-      campo('Classe', h('input', texto('classe', { maxLength: 80 }))),
+      conta(h('div', { className: 'classe-atual' }), mostrarClasse),
       h('fieldset', {}, h('legend', {}, 'Perícias que a classe dá'), R.PERICIAS_DE_CLASSE.map((id) => h('label', { className: 'marca-opcao' },
-        h('input', {
+        conta(h('input', {
           type: 'checkbox', checked: f.periciasDeClasse.includes(id),
           onchange: (e) => { f.periciasDeClasse = e.target.checked ? [...f.periciasDeClasse, id] : f.periciasDeClasse.filter((x) => x !== id); mudou(); },
-        }), R.PERICIAS[id])))),
+        }), (el) => { el.checked = f.periciasDeClasse.includes(id); }), R.PERICIAS[id])))),
     campo('Passiva', h('textarea', texto('passiva', { rows: 3, maxLength: 3000 }))),
     lista,
     h('div', { className: 'acoes' },
