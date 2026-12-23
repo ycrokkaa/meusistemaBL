@@ -32,8 +32,8 @@ export const rolagem = (atributo, pericia) =>
 
 // Valores fixos, sem rolar dado.
 const DESLOCAMENTO_BASE = 10; // metros
-const DEFESA_BASE = 10; // suposição: a mesa ainda não disse a base da defesa nem a da atenção
-const ATENCAO_BASE = 10;
+const DEFESA_BASE = 12;
+const ATENCAO_BASE = 12;
 export const deslocamento = (f) => DESLOCAMENTO_BASE + f.atributos.velocidade + f.pericias.corrida;
 export const defesaCorpo = (f) => DEFESA_BASE + f.atributos.agilidade + f.pericias.reflexo;
 export const atencao = (f) => ATENCAO_BASE + f.atributos.conhecimento + f.pericias.visao;
