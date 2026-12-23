@@ -13,12 +13,12 @@ Quem garante isso é o banco (as regras estão em `supabase/migrations/`), não 
 
 ## Mudar uma regra
 
-Atributos, perícias, dados, deslocamento, fôlego e habilidades gerais ficam em `site/js/regras.js`. A ficha se ajusta sozinha; as fichas já salvas não perdem nada. O deslocamento (10 + Velocidade + Corrida) ainda é uma proposta em teste.
+Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as contas da carta (pesos, notas e letras) ficam em `site/js/regras.js`. A ficha se ajusta sozinha; as fichas já salvas não perdem nada. O deslocamento (10 + Velocidade + Corrida) ainda é uma proposta em teste.
 
 ## Colocar no ar (uma vez)
 
 1. Crie um projeto novo no Supabase, separado do site antigo.
-2. **SQL Editor**: cole o arquivo de `supabase/migrations/` inteiro e clique em **Run**.
+2. **SQL Editor**: cole cada arquivo de `supabase/migrations/`, na ordem dos nomes, e clique em **Run**.
 3. **Authentication → Sign In / Providers → Email**: desligue **Confirm email**. Sem isso ninguém consegue criar conta, porque o login é só usuário e senha.
 4. Copie o endereço do projeto e a chave **publishable** para `site/config.js`. A chave secreta nunca entra no repositório, que é público.
 5. No Netlify, importe este repositório. O `netlify.toml` já diz o que publicar.

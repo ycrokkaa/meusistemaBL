@@ -74,11 +74,49 @@ export const HABILIDADES_GERAIS = [
   ['Técnica espacial de drible', 12, '+8 em enganação ou drible.'],
 ].map(([nome, custo, efeito]) => ({ nome, custo, efeito }));
 
+// ============ CARTA E GRÁFICO ============
+// Cada área junta perícias com um peso (a soma dá 1).
+export const AREAS = [
+  { sigla: 'VEL', nome: 'Velocidade', pesos: { corrida: 0.6, reflexo: 0.25, furtividade: 0.15 } },
+  { sigla: 'CHU', nome: 'Chute', pesos: { chute: 0.5, pontaria: 0.3, cabeceio: 0.2 } },
+  { sigla: 'PAS', nome: 'Passe', pesos: { passe: 0.7, visao: 0.3 } },
+  { sigla: 'DRI', nome: 'Drible', pesos: { drible: 0.6, dominio: 0.25, enganacao: 0.15 } },
+  { sigla: 'DEF', nome: 'Defesa', pesos: { roubo: 0.35, defesa: 0.25, reflexo: 0.2, carrinho: 0.2 } },
+  { sigla: 'FIS', nome: 'Físico', pesos: { corpo: 0.75, acrobacia: 0.25 } },
+];
+const NOTA_INICIAL = 40; // quem tem atributo 1 e perícia 0
+const NOTA_POR_PONTO = 3; // cada ponto a mais no resultado médio do teste
+const LETRAS = [[90, 'S'], [80, 'A'], [70, 'B'], [60, 'C'], [50, 'D'], [0, 'E']];
+export const letra = (nota) => LETRAS.find(([minimo]) => nota >= minimo)[1];
+
+// Média do maior de n d20, já com +10 no 20 natural e -10 no 1 natural.
+export function mediaDosDados(n) {
+  const ate = (v) => (v / 20) ** n; // chance de o maior dado ser no máximo v
+  let media = 10 * (1 - ate(19)) - 10 * ate(1);
+  for (let v = 1; v <= 20; v++) media += v * (ate(v) - ate(v - 1));
+  return media;
+}
+// Perícia que está em dois atributos usa o melhor deles.
+const mediaDoTeste = (f, id) => f.pericias[id]
+  + mediaDosDados(dados(Math.max(...ATRIBUTOS.filter((a) => a.pericias.includes(id)).map((a) => f.atributos[a.id]))));
+
+const media = (lista) => lista.reduce((a, b) => a + b, 0) / lista.length;
+export function notas(f) {
+  const areas = AREAS.map(({ pesos, ...area }) => {
+    const resultado = Object.entries(pesos).reduce((soma, [id, peso]) => soma + peso * mediaDoTeste(f, id), 0);
+    const nota = Math.round(NOTA_INICIAL + NOTA_POR_PONTO * (resultado - mediaDosDados(1)));
+    return { ...area, nota: Math.min(99, Math.max(1, nota)) };
+  });
+  const ordem = areas.map((a) => a.nota).sort((a, b) => b - a);
+  // Metade é a média das seis e metade a das três melhores: um especialista não é punido por ser especialista.
+  return { areas, geral: Math.round((media(ordem) + media(ordem.slice(0, 3))) / 2) };
+}
+
 // Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
 export function completar(d = {}) {
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
   return {
-    idade: '', altura: '', despertar: 0, classe: '', passiva: '',
+    idade: '', altura: '', perna: '', despertar: 0, classe: '', passiva: '',
     ...d,
     atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
     pericias: base(Object.keys(PERICIAS), 0, d.pericias),
