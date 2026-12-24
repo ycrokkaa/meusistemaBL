@@ -26,7 +26,7 @@ const testes = () => quadro('Dados e chance de passar', ['Atributo', 'Dados', ..
   { ajuda: 'Fique com o maior dado e some a perícia. 20 natural soma 10. Se qualquer dado cair 1, o resultado perde 3. Para ler a chance, tire a sua perícia e os seus bônus da DT e procure o número que sobrou.' });
 
 const fixos = () => quadro('Valores fixos', ['Valor', 'Conta', 'Serve para'],
-  valoresFixos.map((v) => [v.nome, `${v.base} + ${v.soma}`, v.uso]), { texto: true, ajuda: 'A sua ficha já mostra os três prontos.' });
+  valoresFixos.map((v) => [v.nome, `${v.base} + ${v.soma}`, v.uso]), { texto: true, ajuda: 'A metade é arredondada para baixo. A sua ficha já mostra os três prontos, com a conta.' });
 
 // Ações: [nome, quando, teste, efeito]. O "quando" vai embaixo do nome, para caber no celular.
 const acoes = (titulo, linhas, ajuda) => quadro(titulo, ['Ação', 'Teste', 'O que acontece'],

@@ -84,26 +84,36 @@ function tirarPassivaDaMao(f, { pericias = {}, comMinimo }) {
   }
 }
 
-// Valores fixos, sem rolar dado.
-const DESLOCAMENTO_BASE = 10; // metros
-const DEFESA_BASE = 12;
-const ATENCAO_BASE = 12;
-export const deslocamento = (f) => DESLOCAMENTO_BASE + f.atributos.velocidade + pericia(f, 'corrida');
-export const defesaCorpo = (f) => DEFESA_BASE + f.atributos.agilidade + pericia(f, 'reflexo');
-export const atencao = (f) => ATENCAO_BASE + f.atributos.conhecimento + pericia(f, 'visao');
-
+// Valores fixos, sem rolar dado: base + atributo + perícia. Na defesa e na atenção entra só metade do atributo, para baixo.
+const metade = (v) => Math.floor(v / 2);
 export const valoresFixos = [
-  { nome: 'Deslocamento', base: DESLOCAMENTO_BASE, soma: 'Velocidade + Corrida', uso: 'Metros que você corre, e a DT para quem acompanha você.' },
-  { nome: 'Defesa no corpo', base: DEFESA_BASE, soma: 'Agilidade + Reflexo', uso: 'DT de quem usa Corpo a Corpo em você.' },
-  { nome: 'DT de atenção', base: ATENCAO_BASE, soma: 'Conhecimento + Visão de Jogo', uso: 'DT de quem usa Enganação em você.' },
+  { id: 'deslocamento', nome: 'Deslocamento', base: 10, atributo: 'velocidade', pericia: 'corrida', unidade: ' m',
+    soma: 'Velocidade + Corrida', uso: 'Metros que você corre.' },
+  { id: 'defesa', nome: 'Defesa no corpo', base: 12, atributo: 'agilidade', pericia: 'reflexo', meio: true,
+    soma: 'metade da Agilidade + Reflexo', uso: 'DT de quem usa Corpo a Corpo em você.' },
+  { id: 'atencao', nome: 'DT de atenção', base: 12, atributo: 'conhecimento', pericia: 'visao', meio: true,
+    soma: 'metade do Conhecimento + Visão de Jogo', uso: 'DT de quem usa Enganação em você.' },
 ];
+export function valorFixo(f, id) {
+  const v = valoresFixos.find((x) => x.id === id);
+  const doAtributo = v.meio ? metade(f.atributos[v.atributo]) : f.atributos[v.atributo];
+  const daPericia = pericia(f, v.pericia);
+  const atributo = ATRIBUTOS.find((a) => a.id === v.atributo).nome;
+  return {
+    total: v.base + doAtributo + daPericia,
+    conta: `${v.base} + ${doAtributo} (${v.meio ? `metade de ${atributo}` : atributo}) ${daPericia < 0 ? '−' : '+'} ${Math.abs(daPericia)} (${PERICIAS[v.pericia]})`,
+  };
+}
+export const deslocamento = (f) => valorFixo(f, 'deslocamento').total;
+export const defesaCorpo = (f) => valorFixo(f, 'defesa').total;
+export const atencao = (f) => valorFixo(f, 'atencao').total;
 
 // Fôlego inicial: um dado, mais a base, mais metade de um atributo que o jogador escolhe, arredondada para baixo.
 const FOLEGO_BASE = 10;
 const FOLEGO_LADOS = 6;
 export const ATRIBUTOS_DO_FOLEGO = ['potencia', 'agilidade', 'tecnica'];
 export const contaDoFolego = `1d${FOLEGO_LADOS} + ${FOLEGO_BASE} + metade da Potência, da Agilidade ou da Técnica (o jogador escolhe), arredondada para baixo`;
-export const folegoDoAtributo = (f, id) => Math.floor(f.atributos[id] / 2);
+export const folegoDoAtributo = (f, id) => metade(f.atributos[id]);
 export function rolarFolego(f, atributo, dado = d(FOLEGO_LADOS)) {
   const max = FOLEGO_BASE + dado;
   f.folego = { atual: max, max, dado, atributo, soma: 0 };
