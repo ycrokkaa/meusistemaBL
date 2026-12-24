@@ -393,7 +393,7 @@ export function completar(d = {}) {
 // ============ ESCUDO DO MESTRE ============
 // Números da proposta v0.2, ainda sem teste em jogo.
 // [dados, bônus] dos goleiros 1 a 4. O 5 rola o dado do atacante.
-export const GOLEIROS = { 1: [[2, 6], [3, 8], [3, 11], [4, 13]], 2: [[3, 10], [4, 12], [4, 15], [5, 17]] };
+export const GOLEIROS = { 1: [[2, 6], [3, 9], [3, 13], [4, 15]], 2: [[3, 10], [4, 13], [4, 17], [5, 19]] };
 export const PASSE = {
   automatico: 10, // metros sem precisar de teste
   limpo: 17, // chega sem teste de Domínio
