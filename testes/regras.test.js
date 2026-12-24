@@ -163,15 +163,19 @@ test('troca de perícia: só nas escolhidas, até o limite, e sai com a classe',
   assert.deepEqual(trocas(f), [null, null, null]);
   assert.ok(!R.opcoesDaTroca(f).some((id) => ['enganacao', 'mira', 'estrela', 'predar'].includes(id)));
   f.pontosDaClasse.trocadas = ['chute', 'passe', 'drible'];
+  assert.deepEqual(trocas(f), [null, null, null]); // só vale depois de confirmar
+  R.confirmarTrocas(f);
   assert.deepEqual(trocas(f), ['enganacao', 'enganacao', null]);
   R.atualizarTextos(f, [classe(troca)]); // abrir de novo não perde a escolha
   assert.deepEqual(trocas(f), ['enganacao', 'enganacao', null]);
   R.atualizarTextos(f, [classe()]); // a classe perdeu a regra
   assert.deepEqual(trocas(f), [null, null, null]);
-  R.usarClasse(f, classe(troca));
-  assert.deepEqual(trocas(f), [null, null, null]);
   R.tirarClasse(f);
   assert.deepEqual(trocas(f), [null, null, null]);
+  R.usarClasse(f, classe(troca)); // tirar e pôr a classe não dá outra escolha
+  assert.deepEqual(trocas(f), ['enganacao', 'enganacao', null]);
+  R.liberarTrocas(f);
+  assert.deepEqual([trocas(f), f.trocas], [[null, null, null], {}]);
 });
 test('passiva que o jogador já tinha somado à mão não conta duas vezes', () => {
   const classes = [{ slug: 'x', nome: 'X', atributos: {}, pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2, chute: 2 }, passiva: 'p', habilidades: [], bonusDaPassiva: { pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2 } } }];

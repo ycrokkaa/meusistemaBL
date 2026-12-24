@@ -155,7 +155,7 @@ test('nível: encerrar a partida sobe o nível na ficha aberta e libera uma habi
 });
 
 test('Atacante Controlador: escolhe 2 perícias e só nelas a ficha mostra o teste de Enganação', async () => {
-  const { ana, criar } = await mesa();
+  const { mestre, ana, criar } = await mesa();
   const dados = ok(await ana.sb.from('classes').select('dados').eq('slug', '10-atacante-controlador').single()).dados;
   // Ficha de antes da escolha existir.
   const id = await criar(ana, { nome: 'Karasu', dados: { classe: dados.nome, classeSlug: '10-atacante-controlador', passiva: dados.passiva, pericias: dados.pericias, atributos: { conhecimento: 4 },
@@ -169,9 +169,23 @@ test('Atacante Controlador: escolhe 2 perícias e só nelas a ficha mostra o tes
   assert.equal(await escolha(2).locator('option', { hasText: /^(Enganação|Mira|Estrela|Predar)$/ }).count(), 0);
   await escolha(2).selectOption('Drible');
   await a.getByText(/para escolher\./).waitFor({ state: 'detached' });
-  const guardadas = async () => ok(await ana.sb.from('fichas').select('dados').eq('id', id).single()).dados.pontosDaClasse.trocadas;
-  for (let n = 0; n < 40 && (await guardadas())?.[1] !== 'drible'; n++) await a.waitForTimeout(200);
-  assert.deepEqual(await guardadas(), ['chute', 'drible']);
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/troca-aberta.png`, fullPage: true });
+  await botao(a, 'Confirmar escolha').click();
+  await botao(a.getByRole('dialog'), 'Confirmar perícias').click();
+  await a.getByText('Escolha confirmada.').waitFor();
+  assert.equal(await escolha(1).count(), 0);
+  const lidos = async () => ok(await ana.sb.from('fichas').select('dados').eq('id', id).single()).dados;
+  const esperar = async (valor) => {
+    for (let n = 0; n < 40 && JSON.stringify((await lidos()).trocas) !== JSON.stringify(valor); n++) await a.waitForTimeout(200);
+    assert.deepEqual((await lidos()).trocas, valor);
+  };
+  const slug = '10-atacante-controlador';
+  await esperar({ [slug]: ['chute', 'drible'] });
+  // Nem por fora do site a jogadora troca, tira ou perde a escolha; pôr em outra classe pode.
+  const gravar = async (p, trocas) => p.sb.from('fichas').update({ dados: { ...await lidos(), trocas } }).eq('id', id).select('id');
+  for (const trocas of [{ [slug]: ['passe', 'drible'] }, {}, undefined, null]) assert.match((await gravar(ana, trocas)).error.message, /trocas_so_o_mestre/);
+  ok(await gravar(ana, { [slug]: ['chute', 'drible'], outra: ['passe'] }));
+  ok(await gravar(mestre, { [slug]: ['chute', 'drible'] }));
   if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/troca-escolha.png`, fullPage: true });
   await a.reload();
   await a.getByRole('tab', { name: 'Atributos' }).click();
@@ -179,6 +193,13 @@ test('Atacante Controlador: escolhe 2 perícias e só nelas a ficha mostra o tes
   // Drible aparece em dois atributos.
   assert.deepEqual(await a.locator('.atributo li', { hasText: 'ou Enganação: 2d20 + 2' }).locator('span').evaluateAll((s) => s.map((x) => x.firstChild.textContent)), ['Chute', 'Drible', 'Drible']);
   if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/troca-atributos.png`, fullPage: true });
+  // O mestre libera, e a jogadora escolhe de novo.
+  const m = await entrar(mestre, `ficha/${id}/habilidades`);
+  await botao(m, 'Liberar nova escolha').click();
+  await esperar({});
+  await a.getByRole('tab', { name: 'Habilidades' }).click();
+  await escolha(1).waitFor();
+  assert.equal(await escolha(1).inputValue(), 'chute');
 });
 
 test('cópias do Atacante Completo: copia, troca com o limite cheio e volta ao normal quando a partida acaba', async () => {

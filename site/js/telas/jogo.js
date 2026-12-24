@@ -1,5 +1,5 @@
 // A parte da ficha que segue as regras: fôlego, atributos, perícias, classe e habilidades.
-import { h, campo, trocarTexto, semMovimento } from '../dom.js';
+import { h, campo, confirmar, trocarTexto, semMovimento } from '../dom.js';
 import * as R from '../regras.js';
 import { escolherClasse, resumo, somas } from './classes.js';
 import { escolherHabilidades } from './habilidades.js';
@@ -221,19 +221,31 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
   let trocaFeita;
   const daTroca = conta(h('div', {}), (el) => {
     const { quantas = 0, por } = f.pontosDaClasse?.trocaDePericia ?? {};
+    const fechadas = quantas ? R.trocasConfirmadas(f) : null;
     const trocadas = Array.from({ length: quantas }, (_, i) => f.pontosDaClasse.trocadas?.[i] ?? '');
-    const chave = `${f.classeSlug} ${por} ${trocadas}`;
+    const chave = `${f.classeSlug} ${por} ${trocadas} ${fechadas}`;
     if (trocaFeita === chave) return;
     const foco = [...el.querySelectorAll('select')].indexOf(document.activeElement);
     trocaFeita = chave;
     el.hidden = !quantas;
     if (!quantas) { el.replaceChildren(); return; }
+    const nomes = (ids) => ids.map((id) => R.PERICIAS[id]).join(' e ');
+    if (fechadas) {
+      el.replaceChildren(h('p', {}, h('b', {}, `${R.PERICIAS[por]} no lugar de: `), `${nomes(fechadas)}.`),
+        h('p', { className: 'ajuda' }, souMestre ? 'O jogador já confirmou. Só você pode liberar outra escolha.' : 'Escolha confirmada. Só o mestre da campanha pode liberar outra.'),
+        ...(souMestre ? [h('button', { type: 'button', className: 'solto', onclick: () => { R.liberarTrocas(f); mudou(); } }, 'Liberar nova escolha')] : []));
+      return;
+    }
     const faltam = trocadas.filter((id) => !id).length;
     el.replaceChildren(
       h('div', { className: 'dupla' }, trocadas.map((atual, i) => campo(`${R.PERICIAS[por]} no lugar de (${i + 1} de ${quantas})`,
         h('select', { onchange: (e) => { f.pontosDaClasse = { ...f.pontosDaClasse, trocadas: trocadas.with(i, e.target.value) }; mudou(); } },
           ['', ...R.opcoesDaTroca(f)].map((id) => h('option', { value: id, selected: id === atual, disabled: Boolean(id) && id !== atual && trocadas.includes(id) }, R.PERICIAS[id] ?? 'Escolher perícia')))))),
-      h('p', { className: 'ajuda' }, `${faltam ? `${faltam > 1 ? `Faltam ${faltam} perícias` : 'Falta 1 perícia'} para escolher. ` : ''}A escolha é feita na criação do personagem. Só nestas perícias você pode rolar ${R.PERICIAS[por]} no lugar.`));
+      h('p', { className: 'ajuda' }, `${faltam ? `${faltam > 1 ? `Faltam ${faltam} perícias` : 'Falta 1 perícia'} para escolher. ` : ''}Só nestas perícias você pode rolar ${R.PERICIAS[por]} no lugar. Começa a valer quando você confirmar, e depois só o mestre muda.`),
+      h('button', {
+        type: 'button', className: 'solto', disabled: faltam > 0,
+        onclick: () => confirmar(`Ficar com ${nomes(trocadas)}?`, 'Depois de confirmar, só o mestre da campanha pode liberar outra escolha.', 'Confirmar perícias', () => { R.confirmarTrocas(f); mudou(); }),
+      }, 'Confirmar escolha'));
     if (foco >= 0) el.querySelectorAll('select')[foco]?.focus();
   });
   const somaDaPassiva = conta(h('p', { className: 'ajuda' }), (el) => {

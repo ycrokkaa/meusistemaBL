@@ -39,7 +39,7 @@ test('a passiva da classe entra na cola e nos números, mesmo em ficha que ainda
 
 test('a cola avisa em quais perícias dá para rolar outra no lugar', () => {
   const classes = [{ slug: 'x', nome: 'X', atributos: {}, pericias: {}, passiva: '', habilidades: [], trocaDePericia: { quantas: 2, por: 'enganacao' } }];
-  const ficha = { dados: { classeSlug: 'x', pontosDaClasse: { atributos: {}, pericias: {}, passiva: '', trocadas: ['chute'] } } };
+  const ficha = { dados: { classeSlug: 'x', pontosDaClasse: { atributos: {}, pericias: {}, passiva: '' }, trocas: { x: ['chute'] } } };
   assert.deepEqual(r.cola(ficha, classes)[0].pericias.map((p) => p.nome), ['Corpo a Corpo', 'Cabeceio', 'Chute (ou Enganação)']);
 });
 

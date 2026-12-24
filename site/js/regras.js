@@ -97,12 +97,22 @@ export const temPericia = (f, id) => !PERICIAS_DE_CLASSE.includes(id) || f.peric
 export const pericia = (f, id) => f.pericias[id] + (bonusDaPassiva(f)[id] ?? 0);
 
 // Na classe, "trocaDePericia" { quantas, por }: o jogador escolhe perícias básicas e pode rolar a perícia "por" no lugar delas.
-// A ficha guarda as escolhas em pontosDaClasse.trocadas.
+// pontosDaClasse.trocadas é o rascunho. O que vale é f.trocas[classe], gravado ao confirmar: daí em diante só o mestre muda (o banco confere),
+// e fica na ficha mesmo sem a classe, para tirar e pôr a classe não dar outra escolha.
 export const opcoesDaTroca = (f) => Object.keys(PERICIAS).filter((id) => !PERICIAS_DE_CLASSE.includes(id) && id !== f.pontosDaClasse.trocaDePericia.por);
 // A perícia que pode ser rolada no lugar desta, ou nulo.
 export function trocaDaPericia(f, id) {
   const { quantas, por } = f.pontosDaClasse?.trocaDePericia ?? {};
-  return por && (f.pontosDaClasse.trocadas ?? []).slice(0, quantas).includes(id) ? por : null;
+  return por && trocasConfirmadas(f)?.slice(0, quantas).includes(id) ? por : null;
+}
+export const trocasConfirmadas = (f) => f.trocas?.[f.classeSlug];
+export function confirmarTrocas(f) {
+  f.trocas = { ...f.trocas, [f.classeSlug]: [...f.pontosDaClasse.trocadas] };
+}
+export function liberarTrocas(f) {
+  const { [f.classeSlug]: antes, ...outras } = f.trocas;
+  f.trocas = outras;
+  f.pontosDaClasse = { ...f.pontosDaClasse, trocadas: antes };
 }
 
 // Antes de o site somar a passiva, ela valia +3 ou +4 e era somada à mão. Tira esse valor exato, para não contar duas vezes.

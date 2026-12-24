@@ -12,6 +12,7 @@ const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,feitos,atualiz
 const MENSAGENS = [
   [/classe_invalida:(.*)/, 'A classe não foi salva: $1.'],
   [/classes_nome_idx/, 'Já existe outra classe com esse nome.'],
+  [/trocas_so_o_mestre/, 'As perícias já foram confirmadas. Só o mestre da campanha libera outra escolha.'],
   [/despertar_so_o_mestre/, 'Só o mestre da campanha muda o despertar.'],
   [/xp_so_o_mestre/, 'Só o mestre da campanha dá ou tira XP.'],
   [/numero_repetido:(\d+)/, 'A camisa $1 já está em outra ficha desta campanha. Escolha outro número.', 'numero'],
