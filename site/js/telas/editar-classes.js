@@ -13,7 +13,7 @@ export async function telaClasses() {
   await conferirAcesso();
   const itens = (await lerClasses()).map((c) => ({
     busca: simples(c.nome),
-    el: h('a', { className: 'opcao-classe', href: `#/classes/${c.slug}` }, h('img', { src: R.imagemDaClasse(c.slug), alt: '', loading: 'lazy' }), c.nome),
+    el: h('a', { className: `opcao-classe${c.desativada ? ' desativada' : ''}`, href: `#/classes/${c.slug}` }, h('img', { src: R.imagemDaClasse(c.slug), alt: '', loading: 'lazy' }), c.nome, c.desativada && h('small', {}, 'Desativada')),
   }));
   const nada = h('p', { className: 'vazio', hidden: true }, 'Nenhuma classe com esse nome.');
   return {
@@ -143,7 +143,9 @@ export async function telaClasse(slug) {
   h('section', { className: 'folha' },
     h('a', { href: '#/classes' }, 'Voltar para todas as classes'),
     h('div', { className: 'classe-atual' }, h('img', { src: R.imagemDaClasse(slug), alt: '' }),
-      h('div', {}, h('h1', {}, c.dados.nome), campo('Nome', texto(d, 'nome', { required: true, maxLength: 60, pattern: '.*\\S.*' }), 'As fichas que usam a classe passam a mostrar o nome novo.')))),
+      h('div', {}, h('h1', {}, c.dados.nome), campo('Nome', texto(d, 'nome', { required: true, maxLength: 60, pattern: '.*\\S.*' }), 'As fichas que usam a classe passam a mostrar o nome novo.'))),
+    h('label', { className: 'marca-opcao' }, h('input', { type: 'checkbox', checked: Boolean(d.desativada), onchange: (e) => { d.desativada = e.target.checked; mudou(); } }), 'Desativar esta classe'),
+    h('p', { className: 'ajuda' }, 'Desativada, ela some da escolha de classe, mas nada é apagado. Quem já usa continua com ela.')),
   h('section', { className: 'folha' },
     h('h2', {}, 'Pontos'),
     h('p', { className: 'ajuda' }, 'Quem já usa a classe ganha ou perde só a diferença. O que o jogador somou por conta própria fica.'),

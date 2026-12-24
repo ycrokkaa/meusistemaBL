@@ -345,7 +345,7 @@ dialog.janela-classes { width: min(66rem, calc(100% - 2rem)); }
 /* com uma escolhida, as outras recuam */
 .classes:has(:checked) .opcao-classe:not(:has(:checked), :hover) img { filter: grayscale(1) opacity(.65); }
 .travada, .travada > input { cursor: not-allowed; }
-.travada img { filter: grayscale(1) opacity(.45); }
+.travada img, .desativada img { filter: grayscale(1) opacity(.45); }
 .opcao-classe:has(:checked) img { outline: 4px solid var(--acao); scale: .96; }
 .opcao-classe:has(:focus-visible) img { box-shadow: 0 0 0 7px var(--destaque); }
 .detalhe { display: grid; gap: .5rem; align-content: start; overflow-y: auto; }

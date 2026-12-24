@@ -25,6 +25,7 @@ export async function escolherClasse(f, mudou, lerPegas) {
   let classes;
   let doOutro;
   try { [classes, doOutro] = await Promise.all([lerClasses(), lerPegas()]); } catch { avisar('Não consegui carregar as classes. Tente de novo.'); return; }
+  classes = classes.filter((c) => !c.desativada || c.slug === f.classeSlug);
 
   let escolhida;
   const detalhe = h('div', { className: 'detalhe', role: 'status' });

@@ -304,6 +304,9 @@ test('classes: só o editor muda, o banco confere e guarda como era', async () =
     for (const deslocamento of [{}, null, 'agilidade', { atributo: 'forca' }, { atributo: 1 }, { atributo: 'agilidade', base: 12 }]) {
       assert.match((await gravar(dona, { ...dados, deslocamento })).error?.message ?? '', /deslocamento_valido/, JSON.stringify(deslocamento));
     }
+    for (const desativada of [false, null, 'true', 1]) {
+      assert.match((await gravar(dona, { ...dados, desativada })).error?.message ?? '', /desativada_valido/, String(desativada));
+    }
     assert.match((await gravar(dona, { ...dados, nome: 'doberman' })).error.message, /classes_nome_idx/);
     assert.deepEqual(ok(await dona.sb.from('classes_historico').select('id').eq('slug', slug)), []);
 
@@ -388,6 +391,45 @@ test('tela de editar classes: salva, chega na ficha aberta do jogador, e desfaz'
 
     await a.goto(`${base}#/classes/${slug}`);
     await a.getByText('Só a conta que cuida das classes abre esta tela.').waitFor();
+    ok(await mestre.sb.from('campanhas').delete().eq('id', c.id));
+  } finally { devolver(slug, dados); }
+});
+
+test('classe desativada: some da escolha, fica com quem já usa, e volta ao ativar', async () => {
+  const slug = '42-golem';
+  const { mestre, ana, c, criar } = await mesa();
+  peloPainel(`insert into privado.editores values ('${mestre.id}')`);
+  const { dados } = await lerClasse(mestre.sb, slug);
+  try {
+    const nova = await criar(ana, { nome: 'Isagi', numero: 11 });
+    const m = await entrar(mestre, `classes/${slug}`);
+    await m.getByLabel('Desativar esta classe').check();
+    await botao(m, 'Salvar para todos').click();
+    await m.locator('.mudancas').getByText('Mudou a classe para desativada').waitFor();
+    assert.deepEqual((await lerClasse(mestre.sb, slug)).dados, { ...dados, desativada: true });
+    await m.getByRole('link', { name: 'Voltar para todas as classes' }).click();
+    await m.locator('.desativada', { hasText: dados.nome }).getByText('Desativada').waitFor();
+    if (process.env.FOTOS) { await m.getByLabel('Buscar classe').fill('gol'); await m.waitForTimeout(500); await m.screenshot({ path: `${process.env.FOTOS}/desativada.png` }); }
+
+    const a = await entrar(ana, `ficha/${nova}/habilidades`);
+    const opcao = () => a.getByRole('dialog').getByRole('radio', { name: dados.nome, exact: true });
+    await botao(a, 'Escolher classe').click();
+    await a.getByRole('dialog').getByRole('radio', { name: 'Doberman' }).waitFor();
+    assert.equal(await opcao().count(), 0);
+    await botao(a, 'Cancelar').click();
+
+    // Quem já usa continua com ela e ainda a vê na lista.
+    ok(await ana.sb.from('fichas').update({ dados: { classe: dados.nome, classeSlug: slug } }).eq('id', nova));
+    await a.locator('.classe-atual', { hasText: dados.nome }).waitFor();
+    await botao(a, 'Trocar classe').click();
+    await opcao().waitFor();
+    assert.equal(await opcao().isChecked(), true);
+
+    await m.goto(`${base}#/classes/${slug}`);
+    await m.getByLabel('Desativar esta classe').uncheck();
+    await botao(m, 'Salvar para todos').click();
+    await m.locator('.mudancas').getByText('Mudou a classe para ativada').waitFor();
+    assert.deepEqual((await lerClasse(mestre.sb, slug)).dados, dados);
     ok(await mestre.sb.from('campanhas').delete().eq('id', c.id));
   } finally { devolver(slug, dados); }
 });

@@ -11,7 +11,7 @@ export async function escolherCopia(f, nivel, copiar) {
   let classes;
   try { classes = await lerClasses(); } catch { avisar('Não consegui carregar as habilidades. Tente de novo.'); return; }
   const opcoes = [
-    ...classes.filter((c) => c.slug !== f.classeSlug).flatMap((c) => c.habilidades.map((hab) => ({ hab, tipo: 'classe', slug: c.slug, classe: c.nome }))),
+    ...classes.filter((c) => !c.desativada && c.slug !== f.classeSlug).flatMap((c) => c.habilidades.map((hab) => ({ hab, tipo: 'classe', slug: c.slug, classe: c.nome }))),
     ...R.HABILIDADES_GERAIS.map((hab) => ({ hab, tipo: 'geral' })),
   ];
   const limite = R.limiteDeCopias(f, nivel);

@@ -65,7 +65,8 @@ function lerFicha(o, classes, mestre, erro) {
   const nomeDaClasse = texto('classe', 80);
   if (nomeDaClasse) {
     classe = achar(classes, nomeDaClasse);
-    if (classe) R.usarClasse(f, classe);
+    if (classe?.desativada) erro(`a classe "${classe.nome}" está desativada.`);
+    else if (classe) R.usarClasse(f, classe);
     else erro(`não existe a classe "${nomeDaClasse}".`);
   }
 
