@@ -1,6 +1,7 @@
 import { h, campo, avisar, confirmar, dialogoFormulario } from '../dom.js';
 import * as banco from '../banco.js';
-import { mostrar } from '../app.js';
+import { mostrar, recarregar } from '../app.js';
+import { clicando, mudou, seMudou, viva } from '../vivo.js';
 import { abas } from './abas.js';
 import { abaPartidas } from './partidas.js';
 import { abaTabelas } from './tabelas.js';
@@ -42,37 +43,37 @@ function editar(c) {
 
 export async function telaCampanha(id, aba) {
   const eu = banco.quemSou();
+  const marca = await banco.novidades(id);
   const c = await banco.lerCampanha(id);
   if (!c) throw new Error('Esta campanha não existe mais ou você não participa dela.');
   const mestre = c.mestre_id === eu.id;
-  const [participantes, fichas, codigo] = await Promise.all([
-    banco.listarParticipantes(id), banco.fichasDaCampanha(id), mestre ? banco.lerCodigo(id) : null,
-  ]);
-
   const tirar = (p) => confirmar(`Tirar ${p.jogador.usuario} da campanha?`,
     'As fichas dessa pessoa saem junto, mas continuam na conta dela. Para ela não voltar com o mesmo código, troque o código depois.', 'Tirar da campanha',
-    async () => { await banco.tirarParticipante(id, p.jogador_id); mostrar(); });
+    async () => { await banco.tirarParticipante(id, p.jogador_id); mudou(); });
 
   // O mestre não é jogador da própria campanha: as fichas dele aqui são os NPCs.
-  const npcs = mestre ? fichas.filter((f) => f.dono_id === eu.id) : [];
-  const doElenco = mestre ? fichas.filter((f) => f.dono_id !== eu.id) : fichas;
+  const npcs = () => viva(async () => [abaNpcs(c, (await banco.fichasDaCampanha(id)).filter((f) => f.dono_id === eu.id))]);
 
-  const elenco = () => [
-    h('section', { className: 'folha' },
-      h('div', { className: 'cabeca' }, h('h2', {}, mestre ? 'Fichas dos jogadores' : 'Minhas fichas nesta campanha'),
-        !mestre && h('div', { className: 'acoes' }, botaoImportar(fichas, id), botaoCriarFicha(id))),
-      doElenco.length
-        ? listaDeFichas(doElenco, (f) => (f.dono_id === eu.id ? 'Sua ficha' : f.dono.usuario))
-        : h('p', { className: 'vazio' }, mestre ? 'As fichas aparecem aqui quando os jogadores colocarem uma na campanha. As suas ficam na aba NPCs.' : 'Crie uma ficha aqui, ou abra uma que você já tem e escolha esta campanha.')),
-    mestre && convite(id, codigo),
-    h('section', { className: 'folha' },
-      h('h2', {}, 'Jogadores'),
-      participantes.length
-        ? h('ul', { className: 'linhas' }, participantes.map((p) => h('li', {}, h('div', {},
-          h('b', {}, p.jogador.usuario),
-          mestre && h('button', { type: 'button', className: 'discreto', 'aria-label': `Tirar ${p.jogador.usuario} da campanha`, onclick: () => tirar(p) }, 'Tirar')))))
-        : h('p', { className: 'vazio' }, 'Ninguém entrou ainda. Mande o link de convite para o grupo.')),
-  ].filter(Boolean);
+  const elenco = () => viva(async () => {
+    const [participantes, fichas, codigo] = await Promise.all([
+      banco.listarParticipantes(id), banco.fichasDaCampanha(id), mestre ? banco.lerCodigo(id) : null,
+    ]);
+    const doElenco = mestre ? fichas.filter((f) => f.dono_id !== eu.id) : fichas;
+    return [h('section', { className: 'folha' },
+        h('div', { className: 'cabeca' }, h('h2', {}, mestre ? 'Fichas dos jogadores' : 'Minhas fichas nesta campanha'),
+          !mestre && h('div', { className: 'acoes' }, botaoImportar(fichas, id), botaoCriarFicha(id))),
+        doElenco.length
+          ? listaDeFichas(doElenco, (f) => (f.dono_id === eu.id ? 'Sua ficha' : f.dono.usuario))
+          : h('p', { className: 'vazio' }, mestre ? 'As fichas aparecem aqui quando os jogadores colocarem uma na campanha. As suas ficam na aba NPCs.' : 'Crie uma ficha aqui, ou abra uma que você já tem e escolha esta campanha.')),
+      mestre && convite(id, codigo),
+      h('section', { className: 'folha' },
+        h('h2', {}, 'Jogadores'),
+        participantes.length
+          ? h('ul', { className: 'linhas' }, participantes.map((p) => h('li', {}, h('div', {},
+            h('b', {}, p.jogador.usuario),
+            mestre && h('button', { type: 'button', className: 'discreto', 'aria-label': `Tirar ${p.jogador.usuario} da campanha`, onclick: () => tirar(p) }, 'Tirar')))))
+          : h('p', { className: 'vazio' }, 'Ninguém entrou ainda. Mande o link de convite para o grupo.'))];
+  });
 
   const ajustes = () => h('section', { className: 'folha' },
     h('h2', {}, 'Ajustes'),
@@ -94,8 +95,8 @@ export async function telaCampanha(id, aba) {
     rota: `#/campanha/${id}`, atual: aba, rotulo: 'Partes da campanha',
     itens: [
       { id: 'elenco', nome: 'Elenco', conteudo: elenco },
-      mestre && { id: 'npcs', nome: 'NPCs', conteudo: () => abaNpcs(c, npcs) },
-      { id: 'classes', nome: 'Classes', conteudo: () => abaClasses(c, mestre) },
+      mestre && { id: 'npcs', nome: 'NPCs', conteudo: npcs },
+      { id: 'classes', nome: 'Classes', conteudo: () => viva(() => abaClasses(c, mestre)) },
       { id: 'partidas', nome: 'Partidas', conteudo: () => abaPartidas(c, mestre) },
       { id: 'tabelas', nome: 'Classificação', conteudo: () => abaTabelas(c, mestre) },
       { id: 'importantes', nome: 'Tabelas importantes', conteudo: abaImportantes },
@@ -104,8 +105,18 @@ export async function telaCampanha(id, aba) {
     ],
   });
 
+  // O nome e a descrição estão no alto da tela; o resto se refaz dentro de cada aba.
+  const olhar = seMudou(marca, () => banco.novidades(id), async () => {
+    const agora = await banco.lerCampanha(id);
+    if (!agora) { mostrar(); return true; }
+    if (agora.nome !== c.nome || agora.descricao !== c.descricao) return recarregar(() => !clicando());
+    mudou();
+    return true;
+  });
+
   return {
     titulo: c.nome,
+    olhar,
     conteudo: [
       heroi({ titulo: c.nome },
         h('p', { className: mestre ? 'papel mestre' : 'papel' }, mestre ? 'Você é o mestre' : `Mestre: ${c.mestre.usuario}`),

@@ -1,6 +1,8 @@
 import { h, campo, confirmar, avisar, trocarTexto } from '../dom.js';
 import * as banco from '../banco.js';
-import { mostrar } from '../app.js';
+import { mostrar, recarregar } from '../app.js';
+import { bate, trazer } from '../juntar.js';
+import { clicando, comDialogo } from '../vivo.js';
 import { completar, imagemDaClasse, notas, atualizarTextos, repetidos } from '../regras.js';
 import { lerClasses } from './classes.js';
 import { painelDoJogo } from './jogo.js';
@@ -10,9 +12,13 @@ import { abas } from './abas.js';
 
 const ESPERA = 700; // ms sem digitar antes de gravar
 
-// Grava sozinho, uma gravação por vez, e para se outra pessoa mexeu na mesma ficha.
-function gravador(ficha, estado, aoSalvar) {
+// Grava sozinho, uma gravação por vez. Se outra pessoa mexeu na mesma ficha, junta as duas mudanças;
+// só para quando as duas mudaram a mesma coisa. arrumar deixa os dados lidos do banco como os da tela.
+function gravador(ficha, dadosDaTela, estado, arrumar, aoSalvar) {
   let versao = ficha.atualizada_em;
+  let base = { ...ficha, dados: structuredClone(dadosDaTela) }; // o que o banco tem, até onde esta tela sabe
+  let atrasada = false; // o banco tem mudança de outra pessoa que ainda não está na tela
+  let gravando = false;
   let pendente = {};
   let relogio;
   let fila = Promise.resolve();
@@ -41,16 +47,39 @@ function gravador(ficha, estado, aoSalvar) {
     }
   }
 
+  // Outra pessoa gravou antes. Devolve o que gravar de novo, ou nulo se as duas mudaram a mesma coisa.
+  async function juntar(meus) {
+    const lida = await banco.lerFicha(ficha.id);
+    if (!lida) return null;
+    const deles = { ...lida, dados: arrumar(lida.dados) };
+    if (Object.keys(meus).some((k) => bate(base[k] ?? null, meus[k] ?? null, deles[k] ?? null))) return null;
+    trazer(base.dados, dadosDaTela, deles.dados);
+    base = deles;
+    versao = lida.atualizada_em;
+    atrasada = true;
+    return 'dados' in meus ? { ...meus, dados: structuredClone(dadosDaTela) } : meus;
+  }
+
   async function gravar() {
     clearTimeout(relogio);
     if (parado || !Object.keys(pendente).length) return;
-    const dados = pendente;
+    // Cópia: os dados da tela continuam mudando enquanto a gravação vai e volta.
+    let dados = { ...pendente, ...('dados' in pendente && { dados: structuredClone(pendente.dados) }) };
     pendente = {};
+    gravando = true;
     dizer(false, 'Salvando…');
     try {
-      const { nova, livres, presos, problema } = await tentar(dados);
+      let feito = await tentar(dados);
+      for (let i = 0; !feito.nova && i < 3; i++) {
+        const juntos = await juntar({ ...feito.livres, ...feito.presos });
+        if (!juntos) break;
+        dados = juntos;
+        feito = await tentar(dados);
+      }
+      const { nova, livres, presos, problema } = feito;
       if (nova) {
         versao = nova;
+        base = { ...base, ...livres };
         aoSalvar(livres);
         if (problema) {
           pendente = { ...presos, ...pendente };
@@ -65,12 +94,17 @@ function gravador(ficha, estado, aoSalvar) {
     } catch (e) {
       pendente = { ...dados, ...pendente };
       dizer(true, `Não salvou. ${e.message} `, h('button', { type: 'button', onclick: agora }, 'Tentar de novo'));
+    } finally {
+      gravando = false;
     }
   }
   const agora = () => (fila = fila.then(gravar));
   return {
     agora,
     falta: () => Object.keys(pendente).length > 0,
+    ocupado: () => gravando || Object.keys(pendente).length > 0,
+    versao: () => versao,
+    atrasada: () => atrasada,
     descartar() { parado = true; pendente = {}; clearTimeout(relogio); },
     mudar(dados) {
       Object.assign(pendente, dados);
@@ -123,7 +157,11 @@ export async function telaFicha(id, aba) {
     const iguais = repetidos(atual, outras);
     if (iguais.length) avisar(`Salvo, mas ${iguais.join(' e ')} já ${iguais.length > 1 ? 'estão' : 'está'} com outro jogador da campanha.`);
   };
-  const g = gravador(f, estado, () => avisarRepetida().catch((e) => console.error(e)));
+  // Sem a lista de classes, a ficha abre com os textos que já tinha.
+  const classes = await lerClasses().catch((e) => { console.error(e); return []; });
+  const arrumar = (d) => { const pronta = completar(d); atualizarTextos(pronta, classes); return pronta; };
+  const dados = arrumar(f.dados);
+  const g = gravador(f, dados, estado, arrumar, () => avisarRepetida().catch((e) => console.error(e)));
   const mudarSeValido = (chave, valor) => (e) => { if (e.target.reportValidity()) g.mudar({ [chave]: valor(e.target.value) }); };
 
   const nome = h('input', { value: f.nome, required: true, maxLength: 60, pattern: '.*\\S.*', oninput: mudarSeValido('nome', (v) => v.trim()) });
@@ -134,9 +172,6 @@ export async function telaFicha(id, aba) {
     campanhas.map((c) => h('option', { value: c.id }, c.nome)));
   if (campanha) campanha.value = f.campanha_id ?? '';
 
-  const dados = completar(f.dados);
-  // Sem a lista de classes, a ficha abre com os textos que já tinha.
-  if (dados.classeSlug) await lerClasses().then((classes) => atualizarTextos(dados, classes)).catch((e) => console.error(e));
   let foto = f.foto;
   const carta = cartaDoJogador({
     foto,
@@ -209,8 +244,22 @@ export async function telaFicha(id, aba) {
   addEventListener('beforeunload', fechando);
   document.addEventListener('visibilitychange', escondendo);
 
+  // Troca a tela pela versão nova só quando nada se perde: sem gravação no meio, janela aberta, campo inválido ou habilidade em edição.
+  const ocupada = () => g.ocupado() || Boolean(document.querySelector('.editar-hab:not([hidden])'));
+  const pode = () => !ocupada() && !clicando() && !comDialogo() && !document.activeElement?.matches(':invalid');
+  const olhar = async () => {
+    if (g.ocupado()) return;
+    const antes = g.versao();
+    const [agora] = await banco.versoesDasFichas([id]);
+    if (g.ocupado() || g.versao() !== antes) return;
+    if (!agora) { mostrar(); return; }
+    if ((g.atrasada() || agora.atualizada_em !== antes) && pode()) await recarregar(pode);
+  };
+
   return {
     titulo: f.nome,
+    olhar,
+    ocupada,
     aoSair: async () => {
       removeEventListener('beforeunload', fechando);
       document.removeEventListener('visibilitychange', escondendo);

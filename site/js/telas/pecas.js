@@ -23,13 +23,22 @@ function cartaoFicha(f, detalhe) {
   return { li, porFoto: (foto) => arte.replaceChildren(h('img', { src: foto, alt: '' })) };
 }
 
-// As fotos pesam mais que o resto: a lista aparece antes e elas entram depois.
+// Fotos já buscadas, por versão da ficha: a lista se refaz a cada mudança e não pode baixar tudo de novo.
+const fotos = new Map(); // id -> { versao, foto }
+async function fotosDe(fichas) {
+  const faltam = fichas.filter((f) => fotos.get(f.id)?.versao !== f.atualizada_em);
+  const lidas = new Map((await lerFotos(faltam.map((f) => f.id))).map((x) => [x.id, x.foto]));
+  for (const f of faltam) fotos.set(f.id, { versao: f.atualizada_em, foto: lidas.get(f.id) });
+  return fichas.map((f) => ({ id: f.id, foto: fotos.get(f.id).foto })).filter((x) => x.foto);
+}
+
+// As fotos pesam mais que o resto: a lista aparece antes e elas entram depois. pronto avisa quando entraram.
 export function elenco(fichas, detalhe) {
   const cartoes = new Map(fichas.map((f) => [f.id, cartaoFicha(f, detalhe(f))]));
-  lerFotos([...cartoes.keys()])
-    .then((fotos) => fotos.forEach(({ id, foto }) => cartoes.get(id).porFoto(foto)))
+  const pronto = fotosDe(fichas)
+    .then((lista) => lista.forEach(({ id, foto }) => cartoes.get(id).porFoto(foto)))
     .catch((e) => console.error(e)); // sem a foto, fica a arte da classe
-  return h('ul', { className: 'elenco' }, [...cartoes.values()].map((c) => c.li));
+  return Object.assign(h('ul', { className: 'elenco' }, [...cartoes.values()].map((c) => c.li)), { pronto });
 }
 
 export function botaoCriarFicha(campanhaId = null) {

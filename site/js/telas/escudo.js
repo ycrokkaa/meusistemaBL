@@ -3,7 +3,8 @@ import { h, campo } from '../dom.js';
 import * as banco from '../banco.js';
 import { atualizarTextos, completar, pericia, d, dados, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
 import * as F from '../fases.js';
-import { viva, mudou, marcarGol } from './partidas.js';
+import { viva, mudou } from '../vivo.js';
+import { marcarGol } from './partidas.js';
 import { comoPontua, contadores, lerContagem, pontosDaFase } from './contagem.js';
 import { lerClasses } from './classes.js';
 import { areaDeGol, passe, tabelasDeAcoes } from './importantes.js';
@@ -104,7 +105,7 @@ async function pontos(c) {
   somar();
   const jogo = (p) => {
     const [a, b] = F.placar(p.dados);
-    const gol = (lado, j) => marcarGol(p, lado, j, async (gols) => { await banco.salvarPartida(p, { dados: { ...p.dados, gols } }); mudou(); });
+    const gol = (lado, j) => marcarGol(p, lado, j, async (gol) => { await banco.salvarPartida(p, { dados: { ...p.dados, gols: [...p.dados.gols, gol] } }); mudou(); });
     return h('section', { className: 'folha' },
       h('div', { className: 'cabeca' }, h('h2', {}, `${p.dados.a.nome} ${a} x ${b} ${p.dados.b.nome}`), h('a', { href: `#/partida/${p.id}` }, 'Abrir partida')),
       h('p', { className: 'ajuda' }, `Clique quando acontecer. O botão − desfaz. ${comoPontua}`),

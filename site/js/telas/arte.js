@@ -284,7 +284,9 @@ function desenharGrupo(ctx, g) {
 }
 
 /* ---------- na tela ---------- */
-function quadro({ titulo, solto = false, arquivo, descricao, largura, altura, ajuda, desenhar }) {
+// dados: tudo o que o desenho usa. Com os mesmos dados, a arte que já está na tela fica.
+function quadro({ titulo, dados, solto = false, arquivo, descricao, largura, altura, ajuda, desenhar }) {
+  const marca = [...JSON.stringify([arquivo, dados])].reduce((n, x) => (n * 31 + x.codePointAt(0)) | 0, 7);
   const tela = h('canvas', { width: largura, height: altura, className: 'quadro-arte', role: 'img', 'aria-label': descricao });
   const imagem = () => new Promise((certo, errado) => { tela.toBlob((b) => (b ? certo(b) : errado(new Error('O navegador não gerou a imagem.'))), 'image/png'); });
   const baixar = async () => {
@@ -306,11 +308,11 @@ function quadro({ titulo, solto = false, arquivo, descricao, largura, altura, aj
     estado.remove();
     acoes.hidden = false;
   })().catch((e) => { console.error(e); estado.textContent = 'Não consegui desenhar a arte. Recarregue a página.'; });
-  return h(solto ? 'div' : 'section', { className: solto ? 'viva' : 'folha' }, !solto && h('h2', {}, titulo), estado, tela, ajuda && h('p', { className: 'ajuda' }, ajuda), acoes);
+  return h(solto ? 'div' : 'section', { className: solto ? 'viva' : 'folha', 'data-arte': marca }, !solto && h('h2', {}, titulo), estado, tela, ajuda && h('p', { className: 'ajuda' }, ajuda), acoes);
 }
 
 const quadroDaClassificacao = (c, dados) => quadro({
-  titulo: 'Arte da classificação', arquivo: `classificacao-rodada-${dados.rodada}`, largura: 1080, altura: 1080,
+  titulo: 'Arte da classificação', dados: [c.nome, dados], arquivo: `classificacao-rodada-${dados.rodada}`, largura: 1080, altura: 1080,
   descricao: `Classificação na rodada ${dados.rodada}: ${dados.linhas.map((l) => `${l.time.nome} ${l.pontos}`).join(', ')}`,
   ajuda: dados.linhas.length > MAXIMO_DE_LINHAS && `A arte mostra os ${MAXIMO_DE_LINHAS} primeiros.`,
   desenhar: (ctx) => desenharClassificacao(ctx, { ...dados, nome: c.nome }),
@@ -319,9 +321,9 @@ export const arteDaClassificacao = (c, times, partidas) => quadroDaClassificacao
 
 // A classificação como ficou logo depois desta partida. Depende das outras, então busca antes de desenhar.
 export function arteDaRodada(p, c) {
-  const vaga = h('div', {});
+  const vaga = h('div', { className: 'viva', 'data-arte': `rodada-${p.id}-${p.encerrada_em}` });
   Promise.all([banco.listarTimes(c.id), banco.listarPartidas(c.id)])
-    .then(([times, partidas]) => vaga.replaceWith(quadroDaClassificacao(c, F.classificacao(times, partidas, p.encerrada_em))))
+    .then(([times, partidas]) => vaga.append(quadroDaClassificacao(c, F.classificacao(times, partidas, p.encerrada_em))))
     .catch((e) => avisar(e.message));
   return vaga;
 }
@@ -329,14 +331,14 @@ export function arteDaRodada(p, c) {
 export function arteDoResultado(p) {
   const [a, b] = F.placar(p.dados);
   return quadro({
-    titulo: 'Arte do resultado', arquivo: 'resultado', largura: 1080, altura: 1080,
+    titulo: 'Arte do resultado', dados: p.dados, arquivo: 'resultado', largura: 1080, altura: 1080,
     descricao: `${p.dados.a.nome} ${a}, ${p.dados.b.nome} ${b}`,
     desenhar: (ctx) => desenharResultado(ctx, p),
   });
 }
 
 export const arteDoGrupo = (g) => quadro({
-  solto: true, arquivo: `tabela-${g.nome.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, largura: 1720, altura: 968,
+  solto: true, dados: g, arquivo: `tabela-${g.nome.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, largura: 1720, altura: 968,
   descricao: `Tabela do ${g.nome}. ${g.linhas.map((l, i) => `${i + 1}º ${l.time.nome}, ${l.pontos} pontos, saldo ${l.saldo}`).join('; ')}`,
   ajuda: 'Círculo vazio: o time da linha venceu. Cheio: perdeu. Triângulo: empate.',
   desenhar: (ctx) => desenharGrupo(ctx, g),

@@ -1,5 +1,6 @@
-# O Netlify só serve a pasta site/, sem build.
+# O Netlify só serve a pasta site/. O comando marca cada publicação, para o site aberto saber que saiu versão nova.
 [build]
+  command = "echo \"$DEPLOY_ID\" > site/versao.txt"
   publish = "site"
 
 [[headers]]

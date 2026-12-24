@@ -400,6 +400,9 @@ dialog.janela-classes { width: min(66rem, calc(100% - 2rem)); }
   .abas button { padding-inline: 1rem; font-size: 1rem; }
 }
 
+/* tela refeita sozinha: nada entra de novo */
+#tela.quieta * { animation: none; }
+
 @keyframes chegar { from { opacity: 0; translate: 0 1rem; } }
 @keyframes entrar-arte { from { opacity: 0; translate: 2.5rem 0; } }
 @keyframes trocar { from { opacity: 0; translate: calc(var(--sentido, 0) * 1.5rem) 0; } }

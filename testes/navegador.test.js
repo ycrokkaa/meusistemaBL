@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { URL_LOCAL, CHAVE_LOCAL, nomeNovo } from './apoio.js';
 
 const FOTOS = process.env.FOTOS; // pasta para guardar imagens das telas (opcional)
-const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json', webp: 'image/webp' };
+const TIPOS = { html: 'text/html', txt: 'text/plain', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json', webp: 'image/webp' };
 let servidor, base, navegador;
 const erros = [];
 let FOTO;
@@ -211,7 +211,7 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.getByLabel('Foto do personagem', { exact: true }).setInputFiles({ name: 'nota.txt', mimeType: 'image/png', buffer: Buffer.from('não é imagem') });
   await j.getByText('Não consegui abrir essa imagem.').waitFor();
   await j.getByLabel('Foto do personagem', { exact: true }).setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: FOTO });
-  await j.locator('.retrato img').waitFor();
+  await j.locator('.heroi-arte img[src^="data:"]').waitFor();
   await j.getByText('Salvo', { exact: true }).waitFor();
   await foto(j, '4b-ficha-cheia-celular');
 
@@ -313,9 +313,9 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await m.getByLabel('Texto livre').fill('Escrito pelo mestre.');
   await m.getByText('Salvo', { exact: true }).waitFor();
   await aba(m, 'Jogador');
-  await j.getByLabel('Texto livre').fill('Por cima');
-  await botao(j, 'Carregar a versão atual').click();
+  // A jogadora recebe o texto sozinha, sem recarregar e sem sair da aba.
   await j.waitForFunction(() => [...document.querySelectorAll('textarea')].some((t) => t.value === 'Escrito pelo mestre.'));
+  assert.ok(await j.getByLabel('Texto livre').isVisible());
 
   // O tema escolhido continua depois de recarregar.
   for (const id of FOTOS ? await m.evaluate(() => window.TEMAS.map(([t]) => t)) : []) {
