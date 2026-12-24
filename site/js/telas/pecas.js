@@ -1,7 +1,7 @@
 // Peças que mais de uma tela usa.
 import { h, camisa, campo, dialogoFormulario } from '../dom.js';
 import { criarFicha, lerFotos } from '../banco.js';
-import { completar, imagemDaClasse } from '../regras.js';
+import { completar, imagemDaClasse, nivelDoXp, xpTotal } from '../regras.js';
 
 // Faixa do alto de uma tela: título grande sobre a estampa do tema.
 export function heroi({ titulo, className = '' }, ...conteudo) {
@@ -11,14 +11,15 @@ export function heroi({ titulo, className = '' }, ...conteudo) {
 
 function cartaoFicha(f, detalhe) {
   const src = imagemDaClasse(f.dados.classeSlug);
-  const { atual, max } = completar(f.dados).folego;
+  const { folego: { atual, max }, xpDoMestre } = completar(f.dados);
+  const { nivel } = nivelDoXp(xpTotal(f.feitos, xpDoMestre));
   const arte = h('span', { className: 'arte' }, src ? h('img', { src, alt: '', loading: 'lazy' }) : camisa(f.numero));
   const li = h('li', {}, h('a', { href: `#/ficha/${f.id}`, className: 'jogador' },
     arte,
     f.numero != null && h('span', { className: 'numero', 'aria-hidden': 'true' }, String(f.numero)),
     h('span', { className: 'legenda' },
       h('b', {}, f.nome),
-      h('small', {}, [f.dados.classe, detalhe].filter(Boolean).join(', ')),
+      h('small', {}, [f.dados.classe, nivel > 1 && `nível ${nivel}`, detalhe].filter(Boolean).join(', ')),
       max > 0 && h('small', { className: 'gasto' }, `Fôlego ${atual} de ${max}`, h('meter', { min: 0, max, value: atual, 'aria-hidden': 'true' })))));
   return { li, porFoto: (foto) => arte.replaceChildren(h('img', { src: foto, alt: '' })) };
 }

@@ -126,6 +126,34 @@ test('campanha: fichas, classes, partida e placar chegam sozinhos, e o jogador n
   assert.equal(await a.evaluate(() => window.semRecarregar), true);
 });
 
+test('nível: encerrar a partida sobe o nível na ficha aberta e libera uma habilidade', async () => {
+  const { mestre, ana, c, criar } = await mesa();
+  const id = await criar(ana, { nome: 'Isagi', numero: 11 });
+  const times = ok(await mestre.sb.from('times').insert(['Z', 'X'].map((n) => ({ campanha_id: c.id, fase: 1, grupo: 'G', nome: `Time ${n}` }))).select('id'));
+  const p = ok(await mestre.sb.from('partidas').insert({ campanha_id: c.id, fase: 1, time_a: times[0].id, time_b: times[1].id,
+    dados: { a: { nome: 'Z', jogadores: [{ id, nome: 'Isagi' }] }, b: { nome: 'X', jogadores: [] }, gols: Array(4).fill({ lado: 'a', autor: id }) } }).select('id').single()).id;
+  ok(await mestre.sb.rpc('contar', { pid: p, jid: id, mais_dribles: 3, mais_roubos: 1 }));
+  const [a, m] = await Promise.all([entrar(ana, `ficha/${id}`), entrar(mestre, `ficha/${id}`)]);
+  await a.getByText('0 de 15 XP, faltam 15 para o nível 2.').waitFor();
+  assert.equal(await a.getByLabel('XP dado pelo mestre').count(), 0);
+  ok(await mestre.sb.from('partidas').update({ encerrada_em: new Date().toISOString() }).eq('id', p));
+  await a.getByText('14 de 15 XP, falta 1 para o nível 2.').waitFor();
+  assert.equal(await a.getByText('Nas partidas encerradas').count(), 0);
+  await m.getByText('gols 4, assistências 0, roubos 1, dribles 3').waitFor();
+  await m.getByLabel('XP dado pelo mestre').fill('2');
+  await a.getByRole('heading', { name: 'Nível 2', exact: true }).waitFor();
+  await a.getByText('1 de 20 XP').waitFor();
+  if (process.env.FOTOS) for (const [p2, n] of [[a, 'nivel-jogador'], [m, 'nivel-mestre']]) await p2.screenshot({ path: `${process.env.FOTOS}/${n}.png`, fullPage: true });
+  await a.getByRole('tab', { name: 'Habilidades' }).click();
+  await a.getByText('0 de 1 do nível.').waitFor();
+  // Salvar a ficha pela jogadora não esbarra na trava do XP.
+  await a.getByLabel('Fôlego atual').fill('7');
+  await a.waitForFunction(() => document.querySelector('.estado').textContent === 'Salvo');
+  assert.equal(ok(await ana.sb.from('fichas').select('dados').eq('id', id).single()).dados.xpDoMestre, 2);
+  await m.goto(`${base}#/campanha/${c.id}`);
+  await m.getByText(/nível 2/).waitFor();
+});
+
 // As classes são as mesmas para todos os testes: cada um usa uma que os outros não usam e devolve no fim.
 const devolver = (slug, dados) => peloPainel(`update public.classes set dados = $d$${JSON.stringify(dados)}$d$ where slug = '${slug}'; delete from public.classes_historico where slug = '${slug}';`);
 const lerClasse = async (sb, slug) => ok(await sb.from('classes').select('dados,atualizada_em').eq('slug', slug).single());

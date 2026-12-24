@@ -175,17 +175,17 @@ test('endereço da imagem não aceita nada além do nome da classe', () => {
   assert.equal(R.imagemDaClasse(''), null);
 });
 
-test('escolhas: 1 da classe e 2 gerais, mais o que o despertar libera', () => {
+test('escolhas: 1 da classe e 2 gerais, mais 1 por nível, e nada pelo despertar', () => {
   const ficha = (classe, geral, despertar, outras = 0) => R.completar({ despertar, habilidades: [
     ...Array.from({ length: classe }, () => ({ nome: 'c', custo: 1, efeito: '', daClasse: true })),
     ...R.HABILIDADES_GERAIS.slice(0, geral),
     ...Array.from({ length: outras }, () => ({ nome: 'minha', custo: 1, efeito: '' }))] });
-  const faltam = (...n) => { const e = R.escolhas(ficha(...n)); return [e.classe.faltam, e.geral.faltam, e.sobrando]; };
-  assert.deepEqual(faltam(0, 0, 0, 3), [1, 2, 0]);
-  assert.deepEqual(faltam(1, 2, 0), [0, 0, 0]);
-  assert.deepEqual(faltam(1, 2, 1), [1, 1, 0]);
-  assert.deepEqual(faltam(2, 2, 1), [0, 0, 0]);
-  assert.deepEqual(faltam(4, 2, 0), [0, 0, 3]); // ficha antiga com tudo: avisa, não tira
+  const faltam = (classe, geral, nivel, ...resto) => { const e = R.escolhas(ficha(classe, geral, 5, ...resto), nivel); return [e.classe.faltam, e.geral.faltam, e.sobrando]; };
+  assert.deepEqual(faltam(0, 0, 1, 3), [1, 2, 0]);
+  assert.deepEqual(faltam(1, 2, 1), [0, 0, 0]);
+  assert.deepEqual(faltam(1, 2, 2), [1, 1, 0]);
+  assert.deepEqual(faltam(2, 2, 2), [0, 0, 0]);
+  assert.deepEqual(faltam(4, 2, 1), [0, 0, 3]); // ficha antiga com tudo: avisa, não tira
 });
 
 test('mudar a classe chega na ficha pronta, sem mexer no que é do jogador', () => {
@@ -354,4 +354,15 @@ test('repetidos: camisa e classe iguais às de outra ficha', () => {
   const outras = [{ numero: 10, dados: { classe: 'Doberman', classeSlug: '20-doberman' } }, { numero: null, dados: {} }];
   assert.deepEqual(R.repetidos({ numero: 10, dados: { classe: 'doberman ', classeSlug: '' } }, outras), ['a camisa 10', 'a classe doberman']);
   assert.deepEqual(R.repetidos({ numero: null, dados: { classe: '', classeSlug: '' } }, outras), []);
+});
+test('XP soma o que a mesa definiu, e dribles valem de 2 em 2', () => {
+  assert.equal(R.xpTotal({}), 0);
+  assert.equal(R.xpTotal({ gols: 2, assistencias: 1, roubos: 3, dribles: 5 }), 6 + 2 + 3 + 2);
+  assert.equal(R.xpTotal({ gols: 1 }, 4), 7);
+  assert.equal(R.xpTotal({ gols: 1 }, -10), 0); // não fica devendo
+});
+test('nível: 15 de XP para o 2, mais 20 para o 3, e a contagem recomeça', () => {
+  const n = (xp) => Object.values(R.nivelDoXp(xp));
+  assert.deepEqual([0, 14, 15, 34, 35].map(n), [[1, 0, 15], [1, 14, 15], [2, 0, 20], [2, 19, 20], [3, 0, 25]]);
+  assert.deepEqual([3, 4, 5].map(R.xpParaSubir), [25, 30, 35]);
 });

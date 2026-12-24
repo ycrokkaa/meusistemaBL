@@ -197,7 +197,7 @@ export async function telaFicha(id, aba) {
     const npc = minha && campanhas.find((c) => c.id === cid)?.mestre_id === eu.id;
     return { pegas: cid && !npc ? await banco.classesPegas(cid) : [], travar: minha };
   };
-  const jogo = painelDoJogo(dados, () => { refazer(); g.mudar({ dados }); }, f.campanha?.mestre_id === eu.id, lerPegas);
+  const jogo = painelDoJogo(dados, f.feitos, () => { refazer(); g.mudar({ dados }); }, f.campanha?.mestre_id === eu.id, lerPegas);
   const alto = capa({ donoNome: !minha && f.dono.usuario }, () => nome.value.trim(), () => numero.value, dados, jogo.marcas);
   alto.atualizar(foto);
   nome.addEventListener('input', refazer);
@@ -211,6 +211,7 @@ export async function telaFicha(id, aba) {
         nome: 'Jogador',
         conteudo: [
           carta.secao,
+          jogo.nivel,
           h('section', { className: 'folha' },
             h('h2', {}, 'Dados do jogador'),
             h('div', { className: 'identidade' },

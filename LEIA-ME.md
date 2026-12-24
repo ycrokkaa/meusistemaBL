@@ -6,7 +6,7 @@ Site de fichas e campanhas do RPG, só para o grupo. HTML, CSS e JavaScript puro
 
 - Quem cria a campanha é o **mestre** dela. A mesma pessoa pode mestrar uma e jogar outra.
 - Os jogadores entram com o link ou o código de convite. O mestre pode trocar o código e tirar alguém.
-- Cada pessoa vê e edita as próprias fichas. O mestre vê e edita as fichas que estão na campanha dele, mas não apaga. Só ele muda o número do despertar.
+- Cada pessoa vê e edita as próprias fichas. O mestre vê e edita as fichas que estão na campanha dele, mas não apaga. Só ele muda o número do despertar e dá XP à mão.
 - Um jogador não vê a ficha de outro, porque os dois podem ser adversários.
 
 Quem garante isso é o banco (as regras estão em `supabase/migrations/`), não a tela.
@@ -44,6 +44,12 @@ O botão **Importar JSON** fica ao lado de **Criar ficha**, no início, no Elenc
 - `despertar` só o mestre importa, dentro da campanha dele.
 
 Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir. As contas ficam em `site/js/importar.js`.
+
+## Nível e XP
+
+O banco conta gols, assistências, roubos e dribles das partidas **encerradas** da campanha em que a ficha está, na coluna `fichas.feitos`, que ninguém edita pelo site. Reabrir, corrigir ou apagar uma partida refaz a conta. Gol contra e gols da prova individual da 2ª fase não contam. Quem sai da campanha fica com o XP; em outra campanha, valem as partidas de lá.
+
+O XP e o nível não são gravados: saem de `XP_POR`, `XP_PARA_SUBIR` e `XP_A_MAIS_POR_NIVEL`, em `site/js/regras.js`. Mudar um deles muda o nível de todas as fichas. O mestre pode dar ou tirar XP à mão (`xpDoMestre`), e o banco recusa essa mudança vinda do jogador.
 
 ## Fôlego
 
@@ -101,7 +107,7 @@ As imagens (resultado, classificação, tabela de times e tabela do grupo) são 
 
 `site/js/telas/abas.js` monta as abas de uma tela e guarda a aberta no endereço (`#/ficha/…/atributos`). A capa do alto, os cartões de jogador e outras peças repetidas ficam em `site/js/telas/pecas.js`. Para uma escolha com a animação de encaixe, use a classe `escolha` num `label` com um rádio dentro.
 
-Quantas habilidades cada ficha pode ter, no começo e por despertar, está em `ESCOLHAS_INICIAIS` e `ESCOLHAS_POR_DESPERTAR`, em `site/js/regras.js`.
+Quantas habilidades cada ficha pode ter, no começo e por nível, está em `ESCOLHAS_INICIAIS` e `LIVRES_POR_NIVEL`, em `site/js/regras.js`.
 
 ## Temas
 

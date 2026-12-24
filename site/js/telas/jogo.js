@@ -9,7 +9,7 @@ const numero = (rotulo, valor, min, max, mudar) => h('input', {
   oninput: (e) => { if (e.target.value !== '' && e.target.reportValidity()) mudar(Number(e.target.value)); },
 });
 
-export function painelDoJogo(f, salvar, souMestre, lerPegas) {
+export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
   const contas = []; // textos calculados: refeitos a cada mudança, sem tirar o foco de quem digita
   const conta = (el, fazer) => { contas.push(() => fazer(el)); fazer(el); return el; };
   // Mostra o valor da ficha num campo, menos naquele em que a pessoa está digitando.
@@ -48,8 +48,26 @@ export function painelDoJogo(f, salvar, souMestre, lerPegas) {
     conta(h('p', { className: 'exausto', role: 'status' }), (el) => {
       el.textContent = f.folego.max > 0 && f.folego.atual === 0 ? 'Exausto: 2 rodadas sem agir nem reagir. Volta com -5 em tudo e 1 dado a menos.' : '';
     }));
+  /* nível: o XP das partidas vem do banco, e o mestre só soma ou tira à mão */
+  const lerNivel = () => R.nivelDoXp(R.xpTotal(feitos, f.xpDoMestre));
+  const { gols = 0, assistencias = 0, roubos = 0, dribles = 0 } = feitos;
+  const xpDoMestre = souMestre && ligado(numero('XP dado pelo mestre', f.xpDoMestre, -999, 9999, (v) => { f.xpDoMestre = v; mudou(); }), () => f.xpDoMestre);
+  const nivel = h('section', { className: 'folha nivel' },
+    conta(h('h2', {}), (el) => { el.textContent = `Nível ${lerNivel().nivel}`; }),
+    conta(h('p', { role: 'status' }), (el) => {
+      const { nivel: n, tem, precisa } = lerNivel();
+      el.replaceChildren(h('b', {}, `${tem} de ${precisa} XP`), `, ${precisa - tem === 1 ? 'falta' : 'faltam'} ${precisa - tem} para o nível ${n + 1}.`);
+    }),
+    conta(h('div', { className: 'tanque', 'aria-hidden': 'true' }, h('span', {})), (el) => {
+      const { tem, precisa } = lerNivel();
+      el.firstChild.style.scale = `${tem / precisa} 1`;
+    }),
+    h('p', { className: 'ajuda' }, `Gol dá ${R.XP_POR.gol} de XP, assistência ${R.XP_POR.assistencia}, roubo ${R.XP_POR.roubo} e cada ${R.XP_POR.driblesPorXp} dribles 1. Entra sozinho quando o mestre encerra a partida. Cada nível dá mais uma habilidade, da classe ou geral.`),
+    souMestre && h('p', { className: 'ajuda' }, `Nas partidas encerradas: gols ${gols}, assistências ${assistencias}, roubos ${roubos}, dribles ${dribles}. Só você vê esta linha.`),
+    souMestre && campo('XP dado pelo mestre', xpDoMestre, 'Soma ao das partidas. Use número negativo para tirar.'));
   const marcas = R.valoresFixos.map((v) => h('div', {}, h('dt', {}, v.nome),
     conta(h('dd', {}), (el) => trocarTexto(el, `${R.valorFixo(f, v.id).total}${v.unidade ?? ''}`))));
+  marcas.unshift(h('div', {}, h('dt', {}, 'Nível'), conta(h('dd', {}), (el) => trocarTexto(el, lerNivel().nivel))));
 
   /* atributos e perícias */
   const linha = (a, id) => {
@@ -146,7 +164,7 @@ export function painelDoJogo(f, salvar, souMestre, lerPegas) {
   const contagem = h('p', { role: 'status' });
   const aMais = h('p', { className: 'a-mais' });
   const dica = h('p', { className: 'ajuda' });
-  const abrirEscolha = (tipo) => () => escolherHabilidades(f, tipo, (hab) => incluir({ ...R.copiaDaHabilidade(hab), tipo, ...(tipo === 'classe' && { daClasse: true }) }));
+  const abrirEscolha = (tipo) => () => escolherHabilidades(f, tipo, () => lerNivel().nivel, (hab) => incluir({ ...R.copiaDaHabilidade(hab), tipo, ...(tipo === 'classe' && { daClasse: true }) }));
   const daClasse = h('button', { type: 'button', onclick: abrirEscolha('classe') }, 'Escolher da classe');
   const gerais = h('button', { type: 'button', onclick: abrirEscolha('geral') }, 'Escolher geral');
   let mostradas; // trocar de classe cria outra lista de habilidades: só aí a tela é refeita
@@ -191,15 +209,15 @@ export function painelDoJogo(f, salvar, souMestre, lerPegas) {
     el.hidden = !v.length;
   });
   const contar = conta(h('div', { className: 'escolhas' }, contagem, aMais, dica), () => {
-    const e = R.escolhas(f);
+    const e = R.escolhas(f, lerNivel().nivel);
     const partes = [['classe', 'da classe'], ['geral', 'gerais']].map(([t, nome]) => `${Math.min(e[t].tem, e[t].pode)} de ${e[t].pode} ${nome}`);
-    if (e.livres) partes.push(`${e.livresUsadas} de ${e.livres} do despertar`);
+    if (e.livres) partes.push(`${e.livresUsadas} de ${e.livres} do nível`);
     contagem.textContent = `Escolhidas: ${partes.join(', ')}.`;
     aMais.textContent = e.sobrando ? `Esta ficha tem ${e.sobrando} ${e.sobrando > 1 ? 'habilidades' : 'habilidade'} a mais do que as escolhas permitem. Nada foi tirado: combine com o mestre quais ficam e tire as outras em Editar.` : '';
     aMais.hidden = !e.sobrando;
     daClasse.disabled = !f.classeSlug || !e.classe.faltam;
     gerais.disabled = !e.geral.faltam;
-    dica.textContent = f.classeSlug ? 'Cada despertar dá mais uma, da classe ou geral. Quem marca o despertar é o mestre.' : 'Escolha a classe para ver as habilidades dela.';
+    dica.textContent = f.classeSlug ? 'Cada nível dá mais uma, da classe ou geral. O nível sobe com o XP das partidas.' : 'Escolha a classe para ver as habilidades dela.';
   });
   const classe = h('section', { className: 'folha' },
     h('h2', {}, 'Classe e habilidades'),
@@ -226,5 +244,5 @@ export function painelDoJogo(f, salvar, souMestre, lerPegas) {
         h('option', { value: valor, selected: f.perna === valor }, nome)))),
     campo('Despertar', despertar, souMestre ? null : 'Só o mestre da campanha muda.'),
   ];
-  return { pessoais, folego, marcas, atributos, classe };
+  return { pessoais, nivel, folego, marcas, atributos, classe };
 }

@@ -126,8 +126,8 @@ function lerFicha(o, classes, mestre, erro) {
       if (achar(f.habilidades, hab.nome)) erro(`a habilidade "${hab.nome}" está repetida.`);
       else f.habilidades.push(hab);
     }
-    const { classe: c, geral: g, livres, sobrando } = R.escolhas(f);
-    if (sobrando) erro(`tem ${sobrando} habilidade(s) a mais: são ${c.pode} da classe, ${g.pode} gerais e ${livres} do despertar.`);
+    const { classe: c, geral: g, sobrando } = R.escolhas(f);
+    if (sobrando) erro(`tem ${sobrando} habilidade(s) a mais: são ${c.pode} da classe e ${g.pode} gerais. As outras vêm com o nível, depois das partidas.`);
   }
   return { nome, numero, anotacoes: texto('anotacoes', 20000), dados: f };
 }
