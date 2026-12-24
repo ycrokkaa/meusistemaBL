@@ -50,7 +50,7 @@ A pasta `site/owlbear/` é uma extensão do Owlbear. Link de instalação: `http
 1. No perfil do Owlbear, o mestre clica em **Add Extension**, cola o link e liga a extensão na sala. Os jogadores não instalam nada.
 2. Na sala, em **Player Permissions**, ligue **Owner Only** em Characters. Sem isso, qualquer jogador move o token de qualquer um.
 3. Cada pessoa abre o painel **Fichas Blue Lock**, no alto da sala, e entra com a conta do site.
-4. No menu de um token, **Ligar ficha**. Quando o dono da ficha está na sala com a conta dele, o token passa a ser dele no Owlbear.
+4. No menu de um token, **Ligar ficha**. O texto do token vira o nome da ficha. Quando o dono da ficha está na sala com a conta dele, o token passa a ser dele no Owlbear.
 
 Fôlego, atenção, movimento e defesa aparecem no painel e acima do token, só para o dono da ficha e o mestre da campanha. O token guarda apenas o vínculo; os números vêm do banco, com as regras de acesso de sempre, e se atualizam em até 5 segundos.
 
