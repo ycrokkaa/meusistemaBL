@@ -175,18 +175,17 @@ test('endereço da imagem não aceita nada além do nome da classe', () => {
   assert.equal(R.imagemDaClasse(''), null);
 });
 
-test('escolhas: 1 da classe e 2 gerais, mais o que o despertar libera', () => {
+test('escolhas: 1 da classe e 2 gerais, mais 1 por nível, e nada pelo despertar', () => {
   const ficha = (classe, geral, despertar, outras = 0) => R.completar({ despertar, habilidades: [
     ...Array.from({ length: classe }, () => ({ nome: 'c', custo: 1, efeito: '', daClasse: true })),
     ...R.HABILIDADES_GERAIS.slice(0, geral),
     ...Array.from({ length: outras }, () => ({ nome: 'minha', custo: 1, efeito: '' }))] });
-  const faltam = (...n) => { const e = R.escolhas(ficha(...n)); return [e.classe.faltam, e.geral.faltam, e.sobrando]; };
-  assert.deepEqual(faltam(0, 0, 0, 3), [1, 2, 0]);
-  assert.deepEqual(faltam(1, 2, 0), [0, 0, 0]);
-  assert.deepEqual(faltam(1, 2, 1), [1, 1, 0]);
-  assert.deepEqual(faltam(2, 2, 1), [0, 0, 0]);
-  assert.deepEqual([1, 2, 3].map((n) => R.escolhas(ficha(1, 2, 1), n).geral.faltam), [1, 2, 3]); // o nível soma com o despertar
-  assert.deepEqual(faltam(4, 2, 0), [0, 0, 3]); // ficha antiga com tudo: avisa, não tira
+  const faltam = (classe, geral, nivel, ...resto) => { const e = R.escolhas(ficha(classe, geral, 5, ...resto), nivel); return [e.classe.faltam, e.geral.faltam, e.sobrando]; };
+  assert.deepEqual(faltam(0, 0, 1, 3), [1, 2, 0]);
+  assert.deepEqual(faltam(1, 2, 1), [0, 0, 0]);
+  assert.deepEqual(faltam(1, 2, 2), [1, 1, 0]);
+  assert.deepEqual(faltam(2, 2, 2), [0, 0, 0]);
+  assert.deepEqual(faltam(4, 2, 1), [0, 0, 3]); // ficha antiga com tudo: avisa, não tira
 });
 
 test('mudar a classe chega na ficha pronta, sem mexer no que é do jogador', () => {

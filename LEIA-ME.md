@@ -107,7 +107,7 @@ As imagens (resultado, classificação, tabela de times e tabela do grupo) são 
 
 `site/js/telas/abas.js` monta as abas de uma tela e guarda a aberta no endereço (`#/ficha/…/atributos`). A capa do alto, os cartões de jogador e outras peças repetidas ficam em `site/js/telas/pecas.js`. Para uma escolha com a animação de encaixe, use a classe `escolha` num `label` com um rádio dentro.
 
-Quantas habilidades cada ficha pode ter, no começo, por despertar e por nível, está em `ESCOLHAS_INICIAIS`, `ESCOLHAS_POR_DESPERTAR` e `LIVRES_POR_NIVEL`, em `site/js/regras.js`.
+Quantas habilidades cada ficha pode ter, no começo e por nível, está em `ESCOLHAS_INICIAIS` e `LIVRES_POR_NIVEL`, em `site/js/regras.js`.
 
 ## Temas
 

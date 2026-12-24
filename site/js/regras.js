@@ -379,18 +379,17 @@ export function posicao(ficha) {
 export const custos = (h) => String(h.custo).split('/').map(Number);
 
 // ============ ESCOLHA DE HABILIDADES ============
-// O jogador começa com 1 da classe e 2 gerais, e cada despertar e cada nível dão mais 1, da classe ou geral ('livre').
+// O jogador começa com 1 da classe e 2 gerais, e cada nível dá mais 1, da classe ou geral ('livre'). O despertar não dá habilidade.
 export const ESCOLHAS_INICIAIS = { classe: 1, geral: 2 };
-export const ESCOLHAS_POR_DESPERTAR = { classe: 0, geral: 0, livre: 1 };
 export const LIVRES_POR_NIVEL = 1; // a partir do nível 2
 
 // Habilidade escrita à mão não tem tipo e não gasta escolha.
 export function escolhas(f, nivel = 1) {
   const [classe, geral] = ['classe', 'geral'].map((tipo) => ({
     tem: f.habilidades.filter((h) => h.tipo === tipo).length,
-    pode: ESCOLHAS_INICIAIS[tipo] + f.despertar * ESCOLHAS_POR_DESPERTAR[tipo],
+    pode: ESCOLHAS_INICIAIS[tipo],
   }));
-  const livres = f.despertar * ESCOLHAS_POR_DESPERTAR.livre + (nivel - 1) * LIVRES_POR_NIVEL;
+  const livres = (nivel - 1) * LIVRES_POR_NIVEL;
   const usadas = [classe, geral].reduce((soma, t) => soma + Math.max(0, t.tem - t.pode), 0);
   for (const t of [classe, geral]) t.faltam = Math.max(0, t.pode - t.tem) + Math.max(0, livres - usadas);
   return { classe, geral, livres, livresUsadas: Math.min(usadas, livres), sobrando: Math.max(0, usadas - livres) };

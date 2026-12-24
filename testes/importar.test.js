@@ -55,8 +55,9 @@ test('um erro em uma ficha impede todas, e cada erro diz onde está', () => {
   }
 });
 
-test('despertar só entra pelo mestre, e libera mais uma habilidade', () => {
-  const o = { nome: 'A', despertar: 1, habilidades: ['Tesoura', 'Rabona', 'Cavadinha'] };
+test('despertar só entra pelo mestre, e não libera habilidade', () => {
+  const o = { nome: 'A', despertar: 1, habilidades: ['Tesoura', 'Rabona'] };
   assert.match(ler(o).erros[0], /só o mestre/);
   assert.deepEqual(ler(o, true).erros, []);
+  assert.match(ler({ ...o, habilidades: [...o.habilidades, 'Cavadinha'] }, true).erros[0], /1 habilidade\(s\) a mais/);
 });

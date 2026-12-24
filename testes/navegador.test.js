@@ -175,23 +175,24 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.getByText('Escolhidas: 1 de 1 da classe, 1 de 2 gerais.').waitFor();
   assert.equal(await j.getByRole('dialog').count(), 0);
   assert.equal(await botao(j, 'Escolher da classe').isDisabled(), true);
-  // Um despertar libera mais uma escolha.
+  // O nível 2 libera mais uma escolha; o despertar, não.
   await aba(j, 'Jogador');
   assert.equal(await j.getByLabel('Despertar').isDisabled(), true);
   await foto(j, '4g-jogador-celular');
   await j.getByRole('link', { name: 'Fichas Blue Lock' }).click();
   await titulo(j, 'Campanhas');
-  // Só o mestre muda o despertar.
+  // Só o mestre muda o despertar e dá XP.
   await m.reload();
   await m.getByRole('link', { name: /Isagi/ }).click();
-  await m.getByLabel('Despertar').fill('1');
+  await m.getByLabel('Despertar').fill('3');
+  await m.getByLabel('XP dado pelo mestre').fill('15');
   await m.goBack();
   await titulo(m, 'Primeira seleção');
   await j.getByRole('link', { name: /Isagi/ }).click();
   await aba(j, 'Habilidades');
   await botao(j, 'Escolher da classe').click();
   await botao(j, 'Escolher Análise sistemática').click();
-  await j.getByText('Escolhidas: 1 de 1 da classe, 1 de 2 gerais, 1 de 1 do despertar.').waitFor();
+  await j.getByText('Escolhidas: 1 de 1 da classe, 1 de 2 gerais, 1 de 1 do nível.').waitFor();
   await foto(j, '4d-habilidades-celular');
   await j.getByRole('button', { name: /^Usar Não Era para Você, gasta 12/ }).click();
   // 14, mais 2 da Técnica que a classe somou, menos 12.
@@ -366,7 +367,7 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   assert.equal(await botao(janela, 'Importar').isDisabled(), true);
   await foto(m, '9-importar-erro');
   const npcs = { fichas: [
-    { nome: 'NPC Um', numero: 4, classe: 'playmaker', atributos_a_mais: { potencia: 2 }, folego: 20, despertar: 1, habilidades: ['análise sistemática', 'Cavadinha', 'Passe longo', 'Tesoura'] },
+    { nome: 'NPC Um', numero: 4, classe: 'playmaker', atributos_a_mais: { potencia: 2 }, folego: 20, despertar: 1, habilidades: ['análise sistemática', 'Cavadinha', 'Passe longo'] },
     { nome: 'NPC Dois' },
   ] };
   await janela.getByLabel('Arquivo JSON').setInputFiles({ name: 'npcs.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(npcs)) });

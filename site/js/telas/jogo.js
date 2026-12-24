@@ -209,16 +209,15 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
     el.hidden = !v.length;
   });
   const contar = conta(h('div', { className: 'escolhas' }, contagem, aMais, dica), () => {
-    const { nivel: n } = lerNivel();
-    const e = R.escolhas(f, n);
+    const e = R.escolhas(f, lerNivel().nivel);
     const partes = [['classe', 'da classe'], ['geral', 'gerais']].map(([t, nome]) => `${Math.min(e[t].tem, e[t].pode)} de ${e[t].pode} ${nome}`);
-    if (e.livres) partes.push(`${e.livresUsadas} de ${e.livres} ${[f.despertar > 0 && 'do despertar', n > 1 && 'do nível'].filter(Boolean).join(' e ')}`);
+    if (e.livres) partes.push(`${e.livresUsadas} de ${e.livres} do nível`);
     contagem.textContent = `Escolhidas: ${partes.join(', ')}.`;
     aMais.textContent = e.sobrando ? `Esta ficha tem ${e.sobrando} ${e.sobrando > 1 ? 'habilidades' : 'habilidade'} a mais do que as escolhas permitem. Nada foi tirado: combine com o mestre quais ficam e tire as outras em Editar.` : '';
     aMais.hidden = !e.sobrando;
     daClasse.disabled = !f.classeSlug || !e.classe.faltam;
     gerais.disabled = !e.geral.faltam;
-    dica.textContent = f.classeSlug ? 'Cada nível e cada despertar dão mais uma, da classe ou geral. O nível sobe com o XP, e quem marca o despertar é o mestre.' : 'Escolha a classe para ver as habilidades dela.';
+    dica.textContent = f.classeSlug ? 'Cada nível dá mais uma, da classe ou geral. O nível sobe com o XP das partidas.' : 'Escolha a classe para ver as habilidades dela.';
   });
   const classe = h('section', { className: 'folha' },
     h('h2', {}, 'Classe e habilidades'),
