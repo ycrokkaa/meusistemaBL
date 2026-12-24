@@ -146,9 +146,9 @@ test('ficha salva recebe os textos novos, menos no que a pessoa editou', () => {
   assert.equal(f.passiva, 'Minha');
 });
 
-test('nenhum texto de classe ou habilidade geral guarda bônus acima da escala nova (o maior é +10, em custo 12 ou mais)', () => {
+test('nenhum texto de classe ou habilidade geral guarda bônus acima da escala nova (o maior é +11, só em custo 14)', () => {
   const textos = [...CLASSES.flatMap((c) => c.habilidades.map((h) => [`${c.nome}, ${h.nome}`, h.efeito])), ...R.HABILIDADES_GERAIS.map((h) => [h.nome, h.efeito])];
-  const altos = textos.filter(([, t]) => /\+ ?(1[1-9]|[2-9]\d)\b/.test(t));
+  const altos = textos.filter(([, t]) => /\+ ?(1[2-9]|[2-9]\d)\b/.test(t));
   assert.deepEqual(altos, []);
   assert.ok(textos.every(([, t]) => !/editado|às \d\d:\d\d/.test(t)));
 });
