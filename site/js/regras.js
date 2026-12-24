@@ -504,6 +504,7 @@ export const MARCADO = { deslocamento: -3, chute: -5 };
 export const DT_DO_FURTIVO = 20;
 export const FOLEGO_DO_FURTIVO = 4;
 export const FOLEGO_PARA_ACOMPANHAR = 4;
+export const FOLEGO_DA_CORRIDA = 4; // correr com teste, sem a bola
 // Só para quem anda com a bola, em metros: a linha reta soma ao desconto de conduzir.
 export const CONDUZIR = -5;
 export const CONDUZIR_RETO = 3;
