@@ -7,13 +7,13 @@ import { lerClasses } from './classes.js';
 import { areaDeGol, passe, tabelasDeAcoes } from './importantes.js';
 
 const CONSULTA = [
-  ['Testes', ['Role os d20 do atributo, fique com o maior e some a perícia.', '20 natural soma 10. 1 natural tira 10.', 'Chute ou disputa com crítico: rola de novo.']],
-  ['Fôlego', [`${RECUPERAR_FOLEGO.map((r) => `${r.nome} +${r.valor}`).join(', ')}.`, 'Zerou: 2 lances sem agir nem reagir. Volta com -5 em tudo e 1 dado a menos.']],
+  ['Testes', ['Role os d20 do atributo, fique com o maior e some a perícia.', '20 natural soma 10. Se qualquer dado cair 1, tira 3.', 'Chute ou disputa com crítico: rola de novo.']],
+  ['Fôlego', [`${RECUPERAR_FOLEGO.map((r) => `${r.nome} +${r.valor}`).join(', ')}.`, 'Zerou: 2 turnos sem agir nem reagir. Volta com -5 em tudo e 1 dado a menos.']],
   ['Depois da partida', ['Treino: 1d30 contra DT 15. Passou: 1d3 de atributos, 1d5 de perícias ou 1d10 de fôlego.', 'No crítico, soma 1d8.']],
 ];
 
 const sinal = (n) => (n < 0 ? `- ${-n}` : `+ ${n}`);
-const conta = (r, bonus) => `Dados ${r.faces.join(', ')}. Maior ${r.maior} ${sinal(bonus)}${r.critico ? ` ${sinal(r.critico)} do ${r.maior} natural` : ''}.`;
+const conta = (r, bonus) => `Dados ${r.faces.join(', ')}. Maior ${r.maior} ${sinal(bonus)}${r.critico ? ` ${sinal(r.critico)} do 20 natural` : ''}${r.um ? ` ${sinal(r.um)} porque caiu 1` : ''}.`;
 
 const numero = (name, value, min, max) => h('input', { name, type: 'number', min, max, value, required: true, inputMode: 'numeric' });
 
@@ -103,6 +103,5 @@ export async function abaEscudo(c) {
     passe(), areaDeGol(),
     ...tabelasDeAcoes(),
     h('section', { className: 'folha' }, h('h2', {}, 'Consulta rápida'),
-      h('p', { className: 'ajuda' }, 'Regras novas, ainda sem teste em jogo.'),
       h('div', { className: 'consulta' }, CONSULTA.map(([titulo, itens]) => h('div', {}, h('h3', {}, titulo), h('ul', {}, itens.map((t) => h('li', {}, t))))))));
 }

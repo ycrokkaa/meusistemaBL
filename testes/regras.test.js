@@ -21,8 +21,8 @@ test('ficha vazia começa com atributos em 1; a salva mantém o que tem', () => 
   assert.equal(f.atributos.tecnica, 1);
 });
 test('média dos dados conta o crítico', () => {
-  assert.equal(R.mediaDosDados(1), 10.5);
-  assert.ok(Math.abs(R.mediaDosDados(2) - 14.775) < 1e-9); // 13,825 + 10 × (0,0975 − 0,0025)
+  assert.ok(Math.abs(R.mediaDosDados(1) - 10.85) < 1e-9); // 10,5 + 10 × 0,05 − 3 × 0,05
+  assert.ok(Math.abs(R.mediaDosDados(2) - 14.5075) < 1e-9); // 13,825 + 10 × 0,0975 − 3 × 0,0975
 });
 test('pesos de cada área somam 1 e usam perícias que existem', () => {
   for (const a of R.AREAS) {
@@ -271,7 +271,18 @@ test('chance de passar conta o crítico e o 1 natural', () => {
   assert.ok(Math.abs(R.chance(1, 30) - 0.05) < 1e-9);
   assert.ok(Math.abs(R.chance(1, 31) - 0) < 1e-9);
   assert.ok(Math.abs(R.chance(1, 2) - 0.95) < 1e-9);
-  assert.ok(Math.abs(R.chance(2, 15) - (1 - 0.7 ** 2)) < 1e-9);
+  // Confere com todas as combinações de 2 e de 3 dados.
+  const lados = Array.from({ length: 20 }, (_, i) => i + 1);
+  const pares = lados.flatMap((a) => lados.map((b) => [a, b]));
+  const trios = pares.flatMap((p) => lados.map((c) => [...p, c]));
+  for (const todas of [pares, trios]) {
+    const totais = todas.map((faces) => { let i = 0; return R.rolar(faces.length, 0, () => faces[i++]).total; });
+    const n = todas[0].length;
+    for (const x of [-2, 5, 12, 15, 17, 20, 27, 28, 30, 31]) {
+      assert.ok(Math.abs(R.chance(n, x) - totais.filter((t) => t >= x).length / todas.length) < 1e-9, `${n} dados, DT ${x}`);
+    }
+    assert.ok(Math.abs(R.mediaDosDados(n) - totais.reduce((a, b) => a + b) / todas.length) < 1e-9);
+  }
 });
 
 test('posição vem das anotações e, sem elas, do ponto forte da ficha', () => {

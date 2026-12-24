@@ -80,7 +80,7 @@ export function painelDoJogo(f, salvar, souMestre = false) {
   });
   const atributos = h('section', { className: 'folha' },
     h('h2', {}, 'Atributos e perícias'),
-    h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10, 1 natural tira 10. O bônus da passiva entra sozinho na conta: não some no campo.'),
+    h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10. Se qualquer dado cair 1, tira 3. O bônus da passiva entra sozinho na conta: não some no campo.'),
     h('p', { className: 'ajuda' }, 'Sem rolar dado: deslocamento é 10 + Velocidade + Corrida, defesa no corpo a corpo é 12 + Agilidade + Reflexo, e DT de atenção é 12 + Conhecimento + Visão de Jogo.'),
     livres,
     h('div', { className: 'atributos' }, R.ATRIBUTOS.map((a) => h('div', { className: 'atributo' },
