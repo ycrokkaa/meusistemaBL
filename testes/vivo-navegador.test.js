@@ -154,6 +154,9 @@ test('classes: só o editor muda, o banco confere e guarda como era', async () =
       { ...dados, habilidades: [h1, { ...h2, nome: h1.nome }] }, { ...dados, habilidades: {} }, [],
     ];
     for (const d of errados) assert.match((await gravar(dona, d)).error?.message ?? '', /classe_invalida/, JSON.stringify(d).slice(0, 90));
+    for (const comBola of [{}, 0, null, [], { normal: 0 }, { normal: 0, reta: 99 }, { normal: 0.5, reta: 0 }, { normal: '0', reta: 0 }, { normal: 0, reta: 0, diagonal: 0 }]) {
+      assert.match((await gravar(dona, { ...dados, comBola })).error?.message ?? '', /com_bola_valido/, JSON.stringify(comBola));
+    }
     assert.match((await gravar(dona, { ...dados, nome: 'doberman' })).error.message, /classes_nome_idx/);
     assert.deepEqual(ok(await dona.sb.from('classes_historico').select('id').eq('slug', slug)), []);
 
@@ -198,6 +201,10 @@ test('tela de editar classes: salva, chega na ficha aberta do jogador, e desfaz'
     const li = m.locator('.habilidades > li').first();
     await li.getByLabel('Nome').fill('Punho de pedra');
     await li.getByLabel('Custo').fill('11/13');
+    const comBola = m.getByRole('group', { name: 'Deslocamento com a bola' }).getByRole('spinbutton');
+    assert.deepEqual(await comBola.evaluateAll((x) => x.map((e) => e.value)), ['-5', '-2']);
+    await comBola.first().fill('-1');
+    await comBola.last().fill('0');
     // Sair sem salvar não perde nada.
     await m.getByRole('link', { name: 'Voltar para todas as classes' }).click();
     await m.getByRole('link', { name: dados.nome, exact: true }).click();
@@ -211,6 +218,8 @@ test('tela de editar classes: salva, chega na ficha aberta do jogador, e desfaz'
     await salvar.click();
     await m.getByRole('heading', { name: 'Colosso' }).waitFor();
     await m.getByText(`nome de ${dados.nome} para Colosso`).waitFor();
+    await m.locator('.mudancas').getByText('deslocamento com a bola').waitFor();
+    assert.deepEqual((await lerClasse(mestre.sb, slug)).dados.comBola, { normal: -1, reta: 0 });
 
     await a.locator('.classe-atual', { hasText: 'Colosso' }).waitFor();
     await a.getByRole('heading', { name: 'Punho de pedra' }).waitFor();

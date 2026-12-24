@@ -422,7 +422,7 @@ export function usarClasse(f, c, preencher = true) {
   const extras = PERICIAS_DE_CLASSE.filter((id) => c.pericias[id]);
   f.periciasDeClasse = [...new Set([...f.periciasDeClasse, ...extras])];
   if (!preencher) return;
-  f.pontosDaClasse = { atributos: { ...c.atributos }, pericias: { ...c.pericias }, passiva: c.passiva, bonusDaPassiva: c.bonusDaPassiva ?? null };
+  f.pontosDaClasse = { atributos: { ...c.atributos }, pericias: { ...c.pericias }, passiva: c.passiva, bonusDaPassiva: c.bonusDaPassiva ?? null, ...(c.comBola && { comBola: { ...c.comBola } }) };
   f.passiva = [f.passiva, c.passiva].filter(Boolean).join('\n\n');
   for (const grupo of ['atributos', 'pericias']) {
     for (const [id, v] of Object.entries(c[grupo])) f[grupo][id] += v;
@@ -447,6 +447,8 @@ export function atualizarTextos(f, classes) {
   const bonus = c.bonusDaPassiva ?? null;
   if (bonus && p.bonusDaPassiva === undefined) tirarPassivaDaMao(f, bonus);
   p.bonusDaPassiva = bonus;
+  if (c.comBola) p.comBola = { ...c.comBola };
+  else delete p.comBola;
 
   const antiga = p.passiva ?? '';
   if (antiga !== c.passiva && f.passiva.includes(antiga)) {
@@ -508,7 +510,12 @@ export const FOLEGO_DA_CORRIDA = 4; // correr com teste, sem a bola
 // Só para quem anda com a bola, em metros: a linha reta soma ao desconto de conduzir.
 export const CONDUZIR = -5;
 export const CONDUZIR_RETO = 3;
-export const deslocamentoComBola = (f) => ({ normal: Math.max(0, deslocamento(f) + CONDUZIR), reta: Math.max(0, deslocamento(f) + CONDUZIR + CONDUZIR_RETO) });
+// Uma classe pode trocar esses números com "comBola", no mesmo formato.
+export const COM_BOLA = { normal: CONDUZIR, reta: CONDUZIR + CONDUZIR_RETO };
+export function deslocamentoComBola(f) {
+  const { normal, reta } = f.pontosDaClasse?.comBola ?? COM_BOLA;
+  return { normal: Math.max(0, deslocamento(f) + normal), reta: Math.max(0, deslocamento(f) + reta) };
+}
 export const ALCANCE_DA_REACAO = 5; // metros, só para Carrinho e Acompanhar; o resto pede encostar
 
 export const d = (lados) => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % lados);

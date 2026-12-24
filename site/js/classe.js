@@ -1,10 +1,10 @@
 // Contas da tela de editar classes, sem tela: arrumar o que vai para o banco e dizer o que mudou de uma versão para outra.
-import { ATRIBUTOS, PERICIAS } from './regras.js';
+import { ATRIBUTOS, COM_BOLA, PERICIAS } from './regras.js';
 
 const semZeros = (pontos = {}) => Object.fromEntries(Object.entries(pontos).filter(([id, v]) => id && v));
 
 // Tira espaços e campos vazios. O banco confere o resto.
-export function arrumarClasse({ livres, bonusDaPassiva, ...d }) {
+export function arrumarClasse({ livres, bonusDaPassiva, comBola, ...d }) {
   const { pericias, escolher, comMinimo } = bonusDaPassiva ?? {};
   const bonus = {};
   if (Object.keys(semZeros(pericias)).length) bonus.pericias = semZeros(pericias);
@@ -18,6 +18,7 @@ export function arrumarClasse({ livres, bonusDaPassiva, ...d }) {
     pericias: semZeros(d.pericias),
     ...(livres && { livres }),
     ...(Object.keys(bonus).length && { bonusDaPassiva: bonus }),
+    ...(comBola && !iguais(comBola, COM_BOLA) && { comBola }),
     habilidades: d.habilidades.map((h) => ({ ...h, nome: h.nome.trim(), efeito: h.efeito.trim() })),
   };
 }
@@ -39,6 +40,7 @@ export function oQueMudou(antes, depois) {
   if ((antes.livres ?? 0) !== (depois.livres ?? 0)) frases.push(`perícias livres de ${antes.livres ?? 0} para ${depois.livres ?? 0}`);
   if (antes.passiva !== depois.passiva) frases.push('texto da passiva');
   if (!iguais(antes.bonusDaPassiva ?? null, depois.bonusDaPassiva ?? null)) frases.push('bônus da passiva');
+  if (!iguais(antes.comBola ?? null, depois.comBola ?? null)) frases.push('deslocamento com a bola');
   for (const h of depois.habilidades) {
     const a = antes.habilidades.find((x) => x.id === h.id);
     if (!a) { frases.push(`habilidade nova: ${h.nome}`); continue; }

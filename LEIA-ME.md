@@ -62,6 +62,8 @@ A ficha guarda uma cópia do que a classe preencheu e, ao abrir, traz o que vale
 
 `bonusDaPassiva` diz o que a passiva soma sempre nas perícias, sem condição (o formato está em `site/js/regras.js`). A ficha soma sozinha na hora de usar, e o número precisa ser o mesmo do texto da passiva.
 
+`comBola` troca, só naquela classe, quantos metros o deslocamento muda ao conduzir a bola: `{"normal": 0, "reta": 0}` é quem não perde nada. Sem o campo vale a regra geral (`COM_BOLA`).
+
 ## Habilidades na nota da carta
 
 O site lê o bônus fixo no texto da habilidade ("+4 em chute ou pontaria") e soma na nota conforme o uso: geral 2 vezes por jogo e da classe 1 vez, contando 15 testes de cada perícia por jogo (`USOS_POR_JOGO` e `TESTES_POR_JOGO`, em `site/js/regras.js`). Bônus depois de "caso", "se" ou "gaste", punição no rival e bônus de aliado não contam.
