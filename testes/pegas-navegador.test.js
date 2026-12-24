@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { CLASSES as classes } from './classes.js';
 import { URL_LOCAL, CHAVE_LOCAL, contaNova } from './apoio.js';
 
 const FOTOS = process.env.FOTOS;
@@ -45,7 +46,6 @@ async function abrir(conta, campanha, viewport) {
 
 test('classes já pegas, para o mestre e para o jogador', async () => {
   const [mestre, ana, bia] = await Promise.all(['mestre', 'ana', 'bia'].map(contaNova));
-  const classes = JSON.parse(await readFile('site/classes/classes.json', 'utf8'));
   const dados = (nome) => { const c = classes.find((x) => x.nome === nome); return { classe: c.nome, classeSlug: c.slug }; };
   const { data: c } = await mestre.sb.from('campanhas').insert({ nome: 'Projeto Blue Lock' }).select('id').single();
   const { data: cod } = await mestre.sb.rpc('codigo_da_campanha', { cid: c.id });

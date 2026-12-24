@@ -143,7 +143,7 @@ export function painelDoJogo(f, salvar, souMestre, lerPegas) {
   const contagem = h('p', { role: 'status' });
   const aMais = h('p', { className: 'a-mais' });
   const dica = h('p', { className: 'ajuda' });
-  const abrirEscolha = (tipo) => () => escolherHabilidades(f, tipo, (hab) => incluir({ ...hab, tipo, ...(tipo === 'classe' && { daClasse: true }) }));
+  const abrirEscolha = (tipo) => () => escolherHabilidades(f, tipo, (hab) => incluir({ ...R.copiaDaHabilidade(hab), tipo, ...(tipo === 'classe' && { daClasse: true }) }));
   const daClasse = h('button', { type: 'button', onclick: abrirEscolha('classe') }, 'Escolher da classe');
   const gerais = h('button', { type: 'button', onclick: abrirEscolha('geral') }, 'Escolher geral');
   let mostradas; // trocar de classe cria outra lista de habilidades: só aí a tela é refeita

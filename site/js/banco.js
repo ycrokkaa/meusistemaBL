@@ -10,6 +10,8 @@ const CAMPANHA = 'id,nome,descricao,mestre_id,criada_em,mestre:perfis!mestre_id(
 const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,atualizada_em,dono:perfis!dono_id(usuario),campanha:campanhas(id,nome,mestre_id)';
 
 const MENSAGENS = [
+  [/classe_invalida:(.*)/, 'A classe não foi salva: $1.'],
+  [/classes_nome_idx/, 'Já existe outra classe com esse nome.'],
   [/despertar_so_o_mestre/, 'Só o mestre da campanha muda o despertar.'],
   [/numero_repetido:(\d+)/, 'A camisa $1 já está em outra ficha desta campanha. Escolha outro número.', 'numero'],
   [/classe_repetida:(.*)/, 'A classe $1 já está em outra ficha desta campanha. Escolha outra classe.', 'dados'],
@@ -108,6 +110,21 @@ export async function salvarFicha(id, versao, dados) {
   const linhas = conferir(await sb.from('fichas').update(dados).eq('id', id).eq('atualizada_em', versao).select('atualizada_em'));
   return linhas[0]?.atualizada_em ?? null;
 }
+
+/* ---------- classes ---------- */
+let souEditor = null; // pergunta uma vez por conta
+const semResposta = (e) => { souEditor = null; throw e; };
+export const editoClasses = () => {
+  if (souEditor?.de !== eu.id) souEditor = { de: eu.id, sim: sb.rpc('edita_classes').then(conferir).catch(semResposta) };
+  return souEditor.sim;
+};
+export const marcaDasClasses = async () => conferir(await sb.from('classes').select('atualizada_em').order('atualizada_em', { ascending: false }).limit(1))[0]?.atualizada_em;
+export const listarClasses = async () => conferir(await sb.from('classes').select('slug,dados').order('ordem')).map(({ slug, dados }) => ({ slug, ...dados }));
+export const lerClasse = async (slug) => conferir(await sb.from('classes').select('slug,dados,atualizada_em').eq('slug', slug).maybeSingle());
+export const historicoDaClasse = async (slug) => conferir(await sb.from('classes_historico').select('id,dados,mudou_em').eq('slug', slug).order('id', { ascending: false }).limit(50));
+// Devolve falso se a classe mudou desde a versão que está na tela.
+export const salvarClasse = async (slug, versao, dados) =>
+  conferir(await sb.from('classes').update({ dados }).eq('slug', slug).eq('atualizada_em', versao).select('slug')).length > 0;
 
 /* ---------- partidas e fases ---------- */
 const PARTIDA = 'id,campanha_id,fase,time_a,time_b,dados,criada_em,encerrada_em,atualizada_em';

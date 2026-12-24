@@ -18,3 +18,6 @@ export async function contaNova(base) {
   if (error) throw error;
   return { sb, usuario, id: data.user.id };
 }
+
+// Pelo painel do banco, sem passar pelas permissões do site.
+export const peloPainel = (sql) => execFileSync('docker', ['exec', '-i', 'supabase_db_meusistemabl', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qtA'], { input: sql, encoding: 'utf8' }).trim();

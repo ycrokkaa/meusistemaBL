@@ -1,8 +1,7 @@
 // Fica rodando enquanto a sala está aberta: atende o furtivo, cuida da cópia do dono e dos números acima do token.
 import { buildImage, buildLabel } from '../vendor/obr.js';
 import * as banco from '../js/banco.js';
-import { OBR, naMesa, comErro, fichasEmDia, originais, trocarFurtivo, mostrarSelos } from './mesa.js';
-import { lerClasses } from '../js/telas/classes.js';
+import { OBR, naMesa, comErro, fichasEmDia, originais, seguirClasses, trocarFurtivo, mostrarSelos } from './mesa.js';
 import { criarRegua, medindo } from './regua.js';
 import {
   COPIA, CONTA, FICHA, FURTIVO, SELO, acimaDoToken, atenderFurtivo, devoVerCopia, donoCerto, ehToken, fichaDoToken, limiteDoSelo, lugar, quemMexeu, textoDoSelo,
@@ -177,7 +176,7 @@ await naMesa();
 await banco.iniciarSessao(() => { dizerConta().catch(console.error); fichas.olhar(); });
 await dizerConta();
 await criarMenus();
-lerClasses().then((lista) => { classes = lista; arrumar(); }, console.error);
+seguirClasses((lista) => { classes = lista; arrumar(); });
 await criarRegua();
 OBR.scene.onReadyChange(arrumar);
 OBR.scene.items.onChange(arrumar);

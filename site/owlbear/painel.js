@@ -1,8 +1,7 @@
 // Aba lateral: os números das fichas que esta conta pode ver, entre os tokens da cena.
 import * as banco from '../js/banco.js';
 import { h } from '../js/dom.js';
-import { OBR, naMesa, comErro, fichasEmDia, formularioDeEntrada, trocarFurtivo, mostrarSelos, guardarSelos } from './mesa.js';
-import { lerClasses } from '../js/telas/classes.js';
+import { OBR, naMesa, comErro, fichasEmDia, formularioDeEntrada, seguirClasses, trocarFurtivo, mostrarSelos, guardarSelos } from './mesa.js';
 import { ehToken, estaFurtivo, fichaDoToken, numeros } from './regras.js';
 
 const tela = document.getElementById('tela');
@@ -55,5 +54,5 @@ await banco.iniciarSessao(() => { fichas.olhar(); tentar(); });
 OBR.scene.onReadyChange(tentar);
 OBR.scene.items.onChange(tentar);
 OBR.player.onChange(tentar);
-lerClasses().then((lista) => { classes = lista; tentar(); }, console.error);
+seguirClasses((lista) => { classes = lista; tentar(); });
 tentar();

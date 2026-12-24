@@ -51,7 +51,7 @@ export const rolagem = (atributo, pericia) =>
   `${dados(atributo)}d20${pericia ? ` ${pericia < 0 ? '−' : '+'} ${Math.abs(pericia)}` : ''}`;
 
 // ============ BÔNUS DA PASSIVA ============
-// Em classes.json, "bonusDaPassiva" diz o que a passiva soma sempre, sem condição:
+// Na classe, "bonusDaPassiva" diz o que a passiva soma sempre, sem condição:
 //   pericias: { id: bônus }
 //   escolher: { quantas, bonus, porDespertar, de }  o jogador escolhe as perícias; sem "de", vale qualquer uma
 //   comMinimo: { minimo, bonus, de }                soma nas perícias que já têm o mínimo sem a passiva
@@ -373,23 +373,9 @@ export function escolhas(f) {
 }
 
 // ============ CLASSES ============
-// As perícias da classe já valeram +5 e +3; agora valem +2 e +1.
-const BONUS_TROCADO = { 5: 2, 3: 1 };
 export const BONUS_DA_CLASSE = 2;
 
-// Ficha preenchida com os valores antigos: tira só a diferença, sem mexer no que o jogador somou à mão.
-function atualizarBonus(f) {
-  if (!f.pontosDaClasse) return f;
-  const pericias = { ...f.pontosDaClasse.pericias };
-  for (const [id, v] of Object.entries(pericias)) {
-    const novo = BONUS_TROCADO[v] ?? v;
-    pericias[id] = novo;
-    f.pericias[id] -= v - novo;
-  }
-  return { ...f, pontosDaClasse: { ...f.pontosDaClasse, pericias } };
-}
-
-// A lista fica em classes/classes.json. A ficha guarda o que a classe pôs nela, para tirar só isso ao trocar.
+// A lista fica no banco e muda pela tela Classes. A ficha guarda o que a classe pôs nela, para tirar só isso ao trocar.
 export const imagemDaClasse = (slug) => (/^[a-z0-9-]+$/.test(slug ?? '') ? `classes/${slug}.webp` : null);
 
 // Junta a mesma classe de várias fichas numa linha só. Entra { slug, nome, dono? }, sai { slug, nome, donos } em ordem alfabética.
@@ -441,30 +427,48 @@ export function usarClasse(f, c, preencher = true) {
   }
 }
 
-// A ficha guarda cópia dos textos da classe e do bônus da passiva. Traz os atuais, menos no texto que a pessoa editou.
+// O que a ficha copia de uma habilidade da classe.
+export const copiaDaHabilidade = ({ nome, custo, efeito }) => ({ nome, custo, efeito });
+
+// A ficha guarda cópia do que veio da classe: nome, pontos, passiva e habilidades. Traz o que vale hoje, menos no texto que a pessoa editou.
 export function atualizarTextos(f, classes) {
   const c = classes.find((x) => x.slug === f.classeSlug);
   if (!c) return;
+  f.classe = c.nome;
   for (const h of f.habilidades) {
-    const atual = h.daClasse && c.habilidades.find((x) => x.nome === h.nome);
-    if (atual) Object.assign(h, { custo: atual.custo, efeito: atual.efeito });
+    // Se a habilidade mudou de nome, a ficha a reconhece por um dos nomes de antes.
+    const atual = h.daClasse && (c.habilidades.find((x) => x.nome === h.nome) ?? c.habilidades.find((x) => x.antes?.includes(h.nome)));
+    if (atual) Object.assign(h, copiaDaHabilidade(atual));
   }
-  const antiga = f.pontosDaClasse?.passiva;
-  if (antiga && c.passiva && antiga !== c.passiva && f.passiva.includes(antiga)) {
-    f.passiva = f.passiva.split(antiga).join(c.passiva);
-    f.pontosDaClasse = { ...f.pontosDaClasse, passiva: c.passiva };
+  if (!f.pontosDaClasse) return;
+  const p = { ...f.pontosDaClasse };
+  const bonus = c.bonusDaPassiva ?? null;
+  if (bonus && p.bonusDaPassiva === undefined) tirarPassivaDaMao(f, bonus);
+  p.bonusDaPassiva = bonus;
+
+  const antiga = p.passiva ?? '';
+  if (antiga !== c.passiva && f.passiva.includes(antiga)) {
+    f.passiva = antiga ? f.passiva.split(antiga).join(c.passiva).trim() : [f.passiva, c.passiva].filter(Boolean).join('\n\n');
+    p.passiva = c.passiva;
   }
-  if (f.pontosDaClasse) {
-    const bonus = c.bonusDaPassiva ?? null;
-    if (bonus && f.pontosDaClasse.bonusDaPassiva === undefined) tirarPassivaDaMao(f, bonus);
-    f.pontosDaClasse = { ...f.pontosDaClasse, bonusDaPassiva: bonus };
+
+  // Soma só a diferença, para não mexer no que o jogador pôs por conta própria.
+  for (const grupo of ['atributos', 'pericias']) {
+    const antes = p[grupo];
+    for (const id of new Set([...Object.keys(antes), ...Object.keys(c[grupo])])) f[grupo][id] += (c[grupo][id] ?? 0) - (antes[id] ?? 0);
+    p[grupo] = { ...c[grupo] };
+    if (grupo === 'pericias') {
+      f.periciasDeClasse = PERICIAS_DE_CLASSE.filter((id) => (Boolean(c.pericias[id]) === Boolean(antes[id]) ? f.periciasDeClasse.includes(id) : c.pericias[id]));
+    }
   }
+  f.pontosDaClasse = p;
+  acompanharFolego(f);
 }
 
 // Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
 export function completar(d = {}) {
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
-  const f = atualizarBonus({
+  const f = {
     idade: '', altura: '', perna: '', despertar: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '',
     ...d,
     atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
@@ -477,7 +481,7 @@ export function completar(d = {}) {
       const tipo = h.tipo ?? (h.daClasse ? 'classe' : HABILIDADES_GERAIS.some((g) => g.nome === h.nome) ? 'geral' : null);
       return tipo ? { ...h, tipo } : { ...h };
     }),
-  });
+  };
   acompanharFolego(f);
   return f;
 }

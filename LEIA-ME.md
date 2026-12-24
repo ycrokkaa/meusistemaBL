@@ -51,7 +51,14 @@ Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir
 
 ## Classes
 
-Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu. Ao abrir, ela busca de novo os textos e os custos deste arquivo, menos no que a pessoa editou; mudar os pontos só vale para quem escolher a classe depois.
+Nomes, pontos, passivas e habilidades ficam no banco, na tabela `classes`, e são a versão que vale. Quem edita muda pela tela **Editar classes**, no alto do site. A migração `classes_iniciais` é só o ponto de partida: não a use para atualizar um banco em uso.
+
+- Para dar a edição a uma conta, rode no SQL Editor do Supabase: `insert into privado.editores select id from public.perfis where usuario = 'usuario_da_pessoa';`.
+- Antes de gravar, o banco confere a classe (`privado.conferir_classe`), mesmo quando a mudança vem do painel do Supabase, e guarda como ela era em `classes_historico`.
+- O `slug` não muda: ele liga a ficha à classe e dá nome à imagem, `site/classes/<slug>.webp`. Classe nova precisa de uma linha na tabela e de uma imagem.
+- Cada habilidade guarda em `antes` os nomes que já teve. É assim que a ficha pronta a reconhece depois de uma troca de nome.
+
+A ficha guarda uma cópia do que a classe preencheu e, ao abrir, traz o que vale hoje: nome, textos, custos, bônus da passiva e pontos. Nos pontos entra só a diferença. O que a pessoa editou à mão fica como está.
 
 `bonusDaPassiva` diz o que a passiva soma sempre nas perícias, sem condição (o formato está em `site/js/regras.js`). A ficha soma sozinha na hora de usar, e o número precisa ser o mesmo do texto da passiva.
 

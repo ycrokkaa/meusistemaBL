@@ -147,10 +147,10 @@ export async function telaFicha(id, aba) {
 
   const estado = h('p', { className: 'estado', role: 'status' }, 'Salvo');
   // O mestre pode repetir camisa ou classe na ficha de um jogador, mas fica sabendo.
-  let conferida = JSON.stringify([f.numero, f.dados.classe]);
+  let conferida = JSON.stringify([f.numero, f.dados.classeSlug || f.dados.classe]);
   const avisarRepetida = async () => {
     const atual = { numero: numero.value === '' ? null : Number(numero.value), dados };
-    const chave = JSON.stringify([atual.numero, dados.classe]);
+    const chave = JSON.stringify([atual.numero, dados.classeSlug || dados.classe]);
     if (minha || !f.campanha_id || chave === conferida) return;
     conferida = chave;
     const outras = (await banco.fichasDaCampanha(f.campanha_id)).filter((x) => x.id !== id && x.dono_id !== eu.id);
@@ -250,10 +250,10 @@ export async function telaFicha(id, aba) {
   const olhar = async () => {
     if (g.ocupado()) return;
     const antes = g.versao();
-    const [agora] = await banco.versoesDasFichas([id]);
+    const [[agora], classesDeAgora] = await Promise.all([banco.versoesDasFichas([id]), lerClasses().catch(() => classes)]);
     if (g.ocupado() || g.versao() !== antes) return;
     if (!agora) { mostrar(); return; }
-    if ((g.atrasada() || agora.atualizada_em !== antes) && pode()) await recarregar(pode);
+    if ((g.atrasada() || agora.atualizada_em !== antes || classesDeAgora !== classes) && pode()) await recarregar(pode);
   };
 
   return {
