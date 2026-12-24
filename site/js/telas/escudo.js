@@ -2,7 +2,9 @@
 import { h, campo } from '../dom.js';
 import * as banco from '../banco.js';
 import { atualizarTextos, completar, pericia, d, dados, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
-import { viva } from './partidas.js';
+import * as F from '../fases.js';
+import { viva, mudou, marcarGol } from './partidas.js';
+import { comoPontua, contadores, lerContagem, pontosDaFase } from './contagem.js';
 import { lerClasses } from './classes.js';
 import { areaDeGol, passe, tabelasDeAcoes } from './importantes.js';
 
@@ -93,10 +95,37 @@ function notas(c, texto) {
     campo('Só você lê', area));
 }
 
+// Botões das partidas abertas e, embaixo, a soma de cada fase, que muda a cada clique.
+async function pontos(c) {
+  const [partidas, contagem] = await Promise.all([banco.listarPartidas(c.id), lerContagem(c.id)]);
+  const abertas = partidas.filter((p) => !p.encerrada_em);
+  const somas = h('div', { className: 'viva' });
+  const somar = () => somas.replaceChildren(...[2, 1].map((fase) => pontosDaFase(partidas, contagem, fase)).filter(Boolean));
+  somar();
+  const jogo = (p) => {
+    const [a, b] = F.placar(p.dados);
+    const gol = (lado, j) => marcarGol(p, lado, j, async (gols) => { await banco.salvarPartida(p, { dados: { ...p.dados, gols } }); mudou(); });
+    return h('section', { className: 'folha' },
+      h('div', { className: 'cabeca' }, h('h2', {}, `${p.dados.a.nome} ${a} x ${b} ${p.dados.b.nome}`), h('a', { href: `#/partida/${p.id}` }, 'Abrir partida')),
+      h('p', { className: 'ajuda' }, `Clique quando acontecer. O botão − desfaz. ${comoPontua}`),
+      h('div', { className: 'dois-times' }, ['a', 'b'].map((lado) => h('div', {}, h('h3', {}, p.dados[lado].nome),
+        p.dados[lado].jogadores.length
+          ? h('ul', { className: 'escalacao' }, p.dados[lado].jogadores.map((j) => h('li', {}, h('b', {}, j.nome),
+            h('span', { className: 'contar' },
+              h('button', { type: 'button', 'aria-label': `Gol de ${j.nome}`, onclick: () => gol(lado, j) }, 'Gol'),
+              contadores(p, j, contagem, somar)))))
+          : h('p', { className: 'vazio' }, 'Sem jogadores marcados.')))));
+  };
+  return [...abertas.map(jogo), somas,
+    !abertas.length && h('section', { className: 'folha' }, h('h2', {}, 'Contar pontos'),
+      h('p', { className: 'vazio' }, 'Os botões de gol, drible e roubo aparecem aqui quando houver uma partida em andamento.'))];
+}
+
 export async function abaEscudo(c) {
   // Sem a lista de classes, vale o que cada ficha tem guardado.
   const [texto, classes] = await Promise.all([banco.lerNotas(c.id), lerClasses().catch((e) => { console.error(e); return []; })]);
   return h('div', { className: 'viva' },
+    await viva(() => pontos(c)),
     h('div', { className: 'dois-times' }, goleiro(), dado()),
     await viva(async () => [elenco(await banco.fichasDaCampanha(c.id), classes)]),
     notas(c, texto),

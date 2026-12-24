@@ -72,7 +72,7 @@ Fôlego, atenção, movimento e defesa aparecem no painel e acima do token, só 
 
 ## Partidas e fases
 
-As regras das duas seleções (pontos, quem passa, gols para vencer, tamanho dos times) ficam em `site/js/fases.js`. A tabela e os elencos da 2ª fase são calculados pelas partidas encerradas, então reabrir ou apagar uma partida corrige tudo sozinho. Só o mestre cria e muda; os jogadores acompanham. As notas do escudo só o mestre lê.
+As regras das duas seleções (pontos, quem passa, gols para vencer, tamanho dos times) ficam em `site/js/fases.js`. A tabela e os elencos da 2ª fase são calculados pelas partidas encerradas, então reabrir ou apagar uma partida corrige tudo sozinho. Só o mestre cria e muda; os jogadores acompanham. As notas do escudo só o mestre lê. Os pontos por jogador também: gol e assistência saem da partida, e dribles e roubos ficam na tabela `contagens`, que o banco não entrega aos jogadores. Quanto vale cada coisa está em `PONTOS_DO_JOGADOR`, no `fases.js`.
 
 A aba **Tabelas importantes** (`site/js/telas/importantes.js`) é a consulta das regras para todos. Os números vêm de `site/js/regras.js`; os dos goleiros ficam só no escudo.
 

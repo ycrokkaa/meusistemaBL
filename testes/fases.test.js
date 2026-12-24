@@ -16,7 +16,7 @@ function jogo(a, b, gols, roubado = null) {
   };
 }
 
-test('tabela do grupo: pontos, saldo, jogos que faltam e artilheiro de quem cai', () => {
+test('tabela do grupo: pontos, saldo, jogos que faltam e quem tem mais pontos em quem cai', () => {
   const [x, y, z] = [time('X', 1, 'Barou'), time('Y', 1, 'Niko'), time('Z', 1, 'Isagi', 'Bachira')];
   const jogos = [
     jogo(x, z, [gol('a', 'Barou'), gol('a', 'Barou'), gol('b', 'Isagi', 'Bachira')]),
@@ -25,8 +25,25 @@ test('tabela do grupo: pontos, saldo, jogos que faltam e artilheiro de quem cai'
   const [g] = F.grupos([x, y, z], jogos);
   assert.deepEqual(g.linhas.map((l) => [l.time.id, l.pontos, l.saldo, l.passa]), [['X', 3, 1, true], ['Y', 1, 0, true], ['Z', 1, -1, false]]);
   assert.deepEqual(g.faltam.map((p) => p.map((t) => t.id)), [['X', 'Y']]);
-  assert.deepEqual(g.linhas[2].artilheiros.map((a) => [a.nome, a.gols]), [['Isagi', 2]]);
+  assert.deepEqual(g.linhas[2].melhores, []); // sem as contagens, que só o mestre recebe
+  const quemPassa = (contagens) => F.grupos([x, y, z], jogos, contagens)[0].linhas[2].melhores.map((a) => [a.nome, a.pontos]);
+  assert.deepEqual(quemPassa([]), [['Isagi', 4]]);
+  // Bachira não fez gol, mas passa com 1 assistência e 4 roubos.
+  assert.deepEqual(quemPassa([{ partida_id: jogos[0].id, jogador_id: 'Bachira', dribles: 0, roubos: 4 }]), [['Bachira', 5]]);
   assert.deepEqual(F.artilharia(jogos, 1).map((a) => [a.nome, a.pontos]), [['Barou', 600], ['Isagi', 600], ['Niko', 300], ['Bachira', 150]]);
+});
+
+test('pontos do jogador: drible que sobra vai para a outra partida, e empate é por gols', () => {
+  const [x, y] = [time('X', 1, 'Barou', 'Kira'), time('Y', 1, 'Niko')];
+  const jogos = [jogo(x, y, [gol('a', 'Barou'), gol('b', 'Barou', null, true)]), { ...jogo(x, y, []), encerrada_em: null }];
+  const conta = (i, jogador_id, dribles, roubos) => ({ partida_id: jogos[i].id, jogador_id, dribles, roubos });
+  const pontos = (...c) => F.pontuacao(jogos, c, 1).map((j) => [j.nome, j.pontos]);
+  assert.deepEqual(pontos(conta(0, 'Kira', 2, 0), conta(1, 'Kira', 1, 1)), [['Barou', 2], ['Kira', 2]]);
+  assert.deepEqual(pontos(conta(0, 'Niko', 5, 0)), [['Barou', 2], ['Niko', 1]]);
+  assert.deepEqual(F.pontuacao(jogos, [], 2), []);
+  assert.deepEqual(F.melhoresDoTime(F.pontuacao(jogos, [conta(0, 'Kira', 0, 2)], 1)).map((j) => j.nome), ['Barou']);
+  const [a, b] = ['Kira', 'Barou'].map((nome) => ({ nome, pontos: 3, gols: 1 }));
+  assert.equal(F.melhoresDoTime([a, b]).length, 2);
 });
 
 test('empate total no corte é avisado; partida aberta e gol contra não contam para jogador', () => {

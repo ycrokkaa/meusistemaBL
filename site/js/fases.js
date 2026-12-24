@@ -1,6 +1,8 @@
 // Regras das duas seleções do Blue Lock. Só contas: nada aqui fala com o banco nem com a tela.
 export const PONTOS = { vitoria: 3, empate: 1, derrota: 0 };
-export const CLASSIFICADOS_POR_GRUPO = 2; // dos outros times, só o artilheiro segue
+export const CLASSIFICADOS_POR_GRUPO = 2; // dos outros times, só quem tem mais pontos segue
+// Pontos de cada jogador, que só o mestre vê. Em driblesPorPonto, quantos dribles fazem 1 ponto.
+export const PONTOS_DO_JOGADOR = { gol: 2, assistencia: 1, roubo: 1, driblesPorPonto: 3 };
 // A pessoa pediu para deixar os pontos BL de fora por enquanto. Com true, voltam à artilharia e à arte.
 export const MOSTRAR_BL = false;
 export const PONTOS_BL = { gol: 300, assistencia: 150 };
@@ -42,6 +44,36 @@ export function artilharia(partidas, fase) {
     .sort((x, y) => y.gols - x.gols || y.assistencias - x.assistencias || x.nome.localeCompare(y.nome));
 }
 
+/* ---------- pontos por jogador ---------- */
+// contagens: [{ partida_id, jogador_id, dribles, roubos }]. Vale também a partida que ainda está rolando.
+// Os dribles somam na fase inteira antes de virar ponto, então o que sobra numa partida conta na outra.
+export function pontuacao(partidas, contagens, fase) {
+  const lista = new Map();
+  const daFase = partidas.filter((p) => p.fase === fase).sort((x, y) => Date.parse(x.criada_em) - Date.parse(y.criada_em));
+  for (const p of daFase) {
+    for (const lado of ['a', 'b']) {
+      for (const j of p.dados[lado]?.jogadores ?? []) {
+        const l = lista.get(j.id) ?? { gols: 0, assistencias: 0, dribles: 0, roubos: 0 };
+        const conta = contagens.find((c) => c.partida_id === p.id && c.jogador_id === j.id);
+        const gols = p.dados.gols.filter((g) => !g.contra);
+        lista.set(j.id, {
+          id: j.id, nome: j.nome, numero: j.numero, time: p.dados[lado].nome, timeId: p[`time_${lado}`],
+          gols: l.gols + gols.filter((g) => g.autor === j.id).length,
+          assistencias: l.assistencias + gols.filter((g) => g.assistencia === j.id).length,
+          dribles: l.dribles + (conta?.dribles ?? 0), roubos: l.roubos + (conta?.roubos ?? 0),
+        });
+      }
+    }
+  }
+  const V = PONTOS_DO_JOGADOR;
+  return [...lista.values()]
+    .filter((j) => j.gols || j.assistencias || j.dribles || j.roubos)
+    .map((j) => ({ ...j, pontos: j.gols * V.gol + j.assistencias * V.assistencia + j.roubos * V.roubo + Math.floor(j.dribles / V.driblesPorPonto) }))
+    .sort((x, y) => y.pontos - x.pontos || y.gols - x.gols || x.nome.localeCompare(y.nome));
+}
+// Recebe o time já em ordem. Mais de um: empate em pontos e gols, e o mestre decide.
+export const melhoresDoTime = (jogadores) => jogadores.filter((j) => j.pontos > 0 && j.pontos === jogadores[0].pontos && j.gols === jogadores[0].gols);
+
 /* ---------- 1ª fase: todos contra todos no grupo ---------- */
 const desempate = (x, y) => y.pontos - x.pontos || y.saldo - x.saldo || y.pro - x.pro;
 
@@ -64,9 +96,10 @@ function somarJogos(times, jogos) {
   return { linhas: ordem, jogados };
 }
 
-export function grupos(times, partidas) {
+// Sem as contagens (a tela do jogador), a lista de melhores fica vazia.
+export function grupos(times, partidas, contagens = null) {
   const jogos = encerradas(partidas, 1);
-  const artilheiros = artilharia(partidas, 1);
+  const pontos = contagens ? pontuacao(partidas, contagens, 1) : [];
   const nomes = [...new Set(times.filter((t) => t.fase === 1).map((t) => t.grupo))].sort((x, y) => x.localeCompare(y, 'pt-BR', { numeric: true }));
   return nomes.map((nome) => {
     const doGrupo = times.filter((t) => t.fase === 1 && t.grupo === nome);
@@ -77,9 +110,7 @@ export function grupos(times, partidas) {
     const corte = CLASSIFICADOS_POR_GRUPO;
     ordem.forEach((l, i) => {
       l.passa = i < corte;
-      const daqui = artilheiros.filter((j) => j.timeId === l.time.id && j.gols > 0);
-      // Pode dar mais de um: empate em gols quem resolve é o mestre.
-      l.artilheiros = daqui.filter((j) => j.gols === daqui[0].gols);
+      l.melhores = melhoresDoTime(pontos.filter((j) => j.timeId === l.time.id));
     });
     const empateNoCorte = ordem.length > corte && ordem[corte].jogos > 0 && desempate(ordem[corte - 1], ordem[corte]) === 0;
     return { nome, times: doGrupo, jogados, linhas: ordem, faltam, empateNoCorte };

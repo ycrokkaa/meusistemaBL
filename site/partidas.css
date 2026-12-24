@@ -48,6 +48,13 @@ fieldset.opcoes legend { margin-bottom: .5rem; }
 .marcador p:empty { display: none; }
 .escalacao li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; border-top: 2px solid var(--papel); overflow-wrap: anywhere; }
 .escalacao small { display: block; }
+.escalacao li:has(.contar) { flex-wrap: wrap; gap: .5rem 1rem; padding: .5rem 0; }
+.contar { display: flex; flex-wrap: wrap; gap: .5rem; }
+.contador { display: flex; }
+.contador button { font-variant-numeric: tabular-nums; }
+.contador .menos { border-right: 0; padding-inline: .875rem; }
+@media (max-width: 30rem) { .contar { gap: .375rem; } .contar button { padding-inline: .5rem; } .contador .menos { min-width: 2.5rem; } }
+.viva:empty { display: none; }
 ol.linhas { margin: 0; padding: 0; list-style: none; }
 a.botao { text-decoration: none; }
 @media (max-width: 40rem) {

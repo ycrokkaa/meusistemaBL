@@ -4,6 +4,7 @@ import * as banco from '../banco.js';
 import * as F from '../fases.js';
 import { arteDaClassificacao, arteDoGrupo } from './arte.js';
 import { viva, mudou, criarPartidaCom } from './partidas.js';
+import { lerContagem } from './contagem.js';
 import { sortearNoGrupo, sortearTimes } from './sorteio.js';
 
 const nomes = (lista) => lista.map((j) => j.nome).join(', ');
@@ -100,11 +101,11 @@ function tabelaDoGrupo(g, { mestre, editar, partidas, c, sortearNpcs }) {
             h('small', {}, l.time.jogadores.length ? nomes(l.time.jogadores) : 'Sem jogadores')),
           [l.pontos, l.jogos, l.vitorias, l.empates, l.derrotas, l.pro, l.contra, l.saldo].map((n) => h('td', {}, String(n)))))))),
     g.empateNoCorte && h('p', { className: 'alerta' }, `O ${F.CLASSIFICADOS_POR_GRUPO}º e o ${F.CLASSIFICADOS_POR_GRUPO + 1}º estão empatados em pontos, saldo e gols. O mestre decide quem passa.`),
-    h('p', { className: 'ajuda' }, pendentes ? 'Se acabasse agora, além dos dois primeiros passariam os artilheiros:' : 'Além dos dois primeiros, passam os artilheiros dos outros times:'),
-    h('ul', { className: 'salvos' }, g.linhas.filter((l) => !l.passa).map((l) => h('li', {}, h('b', {}, l.time.nome), ': ',
-      l.artilheiros.length === 0 ? 'ninguém marcou ainda'
-        : l.artilheiros.length === 1 ? `${l.artilheiros[0].nome}, ${l.artilheiros[0].gols} ${l.artilheiros[0].gols === 1 ? 'gol' : 'gols'}`
-          : `${nomes(l.artilheiros)} empatados com ${l.artilheiros[0].gols}. O mestre decide.`))),
+    mestre && h('p', { className: 'ajuda' }, `${pendentes ? 'Se acabasse agora, além dos dois primeiros passaria' : 'Além dos dois primeiros, passa'} quem tem mais pontos nos outros times. Só você vê esta lista:`),
+    mestre && h('ul', { className: 'salvos' }, g.linhas.filter((l) => !l.passa).map((l) => h('li', {}, h('b', {}, l.time.nome), ': ',
+      l.melhores.length === 0 ? 'ninguém pontuou ainda'
+        : l.melhores.length === 1 ? `${l.melhores[0].nome}, ${l.melhores[0].pontos} ${l.melhores[0].pontos === 1 ? 'ponto' : 'pontos'}`
+          : `${nomes(l.melhores)} empatados em pontos e gols. Você decide.`))),
     mestre && pendentes > 0 && h('details', {}, h('summary', {}, 'Jogos que faltam'),
       h('ul', { className: 'linhas' }, g.faltam.map(([a, b]) => {
         const aberta = partidas.find((p) => !p.encerrada_em && [p.time_a, p.time_b].includes(a.id) && [p.time_a, p.time_b].includes(b.id));
@@ -125,8 +126,8 @@ function tabelaArtilharia(partidas, fase) {
     F.MOSTRAR_BL && h('p', { className: 'ajuda' }, `Pontos BL: ${F.PONTOS_BL.gol} por gol e ${F.PONTOS_BL.assistencia} por assistência. Os 100 da queimada não entram aqui.`));
 }
 
-function primeira({ c, mestre, times, partidas, fichas, npcs }) {
-  const grupos = F.grupos(times, partidas);
+function primeira({ c, mestre, times, partidas, fichas, npcs, contagem }) {
+  const grupos = F.grupos(times, partidas, contagem);
   const daFase = times.filter((t) => t.fase === 1);
   const editar = (time, grupo) => {
     const ocupados = new Set(daFase.filter((t) => t.id !== time?.id).flatMap((t) => t.jogadores.map((j) => j.id)));
@@ -138,7 +139,7 @@ function primeira({ c, mestre, times, partidas, fichas, npcs }) {
         mestre && h('div', { className: 'acoes' },
           grupos.length > 0 && h('button', { type: 'button', onclick: () => editar(null, grupos.at(-1).nome) }, 'Criar time'),
           h('button', { type: 'button', className: 'principal', onclick: () => criarGrupo(c, grupos.length, npcs) }, 'Criar grupo'))),
-      h('p', {}, `Todos jogam contra todos no grupo. Vitória vale ${F.PONTOS.vitoria}, empate ${F.PONTOS.empate} e derrota ${F.PONTOS.derrota}. Passam os ${F.CLASSIFICADOS_POR_GRUPO} primeiros e o artilheiro de cada time que caiu.`),
+      h('p', {}, `Todos jogam contra todos no grupo. Vitória vale ${F.PONTOS.vitoria}, empate ${F.PONTOS.empate} e derrota ${F.PONTOS.derrota}. Passam os ${F.CLASSIFICADOS_POR_GRUPO} primeiros e quem tem mais pontos em cada time que caiu.`),
       !grupos.length && h('p', { className: 'vazio' }, mestre ? 'Crie um grupo para a tabela aparecer. Ele já vem com os times V, W, X, Y e Z do anime.' : 'O mestre ainda não montou os grupos.')),
     ...grupos.map((g) => tabelaDoGrupo(g, { mestre, editar, partidas, c, sortearNpcs: npcs.length > 0 && ((grupo) => sortearNoGrupo(c, grupo, npcs, times)) })),
     mestre && daFase.length > 0 && apagarTimes(daFase, partidas),
@@ -249,12 +250,13 @@ function segunda({ c, mestre, times, partidas, fichas, npcs, resultados }) {
 export async function abaTabelas(c, mestre) {
   let fase;
   const tabelas = await viva(async () => {
-    const [times, partidas, resultados, fichas] = await Promise.all([
+    const [times, partidas, resultados, fichas, contagem] = await Promise.all([
       banco.listarTimes(c.id), banco.listarPartidas(c.id), banco.lerProva(c.id), mestre ? banco.fichasDaCampanha(c.id) : [],
+      mestre ? lerContagem(c.id).then((m) => [...m.values()]) : null,
     ]);
     fase ??= times.some((t) => t.fase === 2) || resultados.length ? 2 : 1;
     const npcs = fichas.filter((f) => f.dono_id === c.mestre_id);
-    return (fase === 1 ? primeira : segunda)({ c, mestre, times, partidas, resultados, fichas, npcs });
+    return (fase === 1 ? primeira : segunda)({ c, mestre, times, partidas, resultados, fichas, npcs, contagem });
   });
   return [
     h('fieldset', { className: 'opcoes' }, h('legend', {}, 'Fase'), [1, 2].map((n) => h('label', { className: 'escolha' },
