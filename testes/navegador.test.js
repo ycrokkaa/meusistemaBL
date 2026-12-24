@@ -193,9 +193,9 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await botao(j, 'Escolher Análise sistemática').click();
   await j.getByText('Escolhidas: 1 de 1 da classe, 1 de 2 gerais, 1 de 1 do despertar.').waitFor();
   await foto(j, '4d-habilidades-celular');
-  await j.getByRole('button', { name: /^Usar Não Era para Você, gasta 11/ }).click();
-  // 14, mais 2 da Técnica que a classe somou, menos 11.
-  assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '5');
+  await j.getByRole('button', { name: /^Usar Não Era para Você, gasta 12/ }).click();
+  // 14, mais 2 da Técnica que a classe somou, menos 12.
+  assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '4');
   await j.getByLabel('Fôlego atual').fill('14');
   assert.equal(await j.getByLabel('Estrela, em Conhecimento').isVisible(), false);
   assert.ok(await j.locator('.classe-atual img').evaluate((i) => i.decode().then(() => i.naturalWidth > 0)));
