@@ -325,7 +325,7 @@ export function bonusDoTexto(efeito) {
 
 // O que cada habilidade da ficha soma na nota: [{ nome, usos, bonus }].
 export const habilidadesNaNota = (f) => f.habilidades.map((hab) => ({
-  nome: hab.nome, usos: USOS_POR_JOGO[hab.tipo] ?? USOS_POR_JOGO.classe, bonus: bonusDoTexto(hab.efeito),
+  nome: hab.nome, usos: USOS_POR_JOGO[hab.copia?.tipo ?? hab.tipo] ?? USOS_POR_JOGO.classe, bonus: bonusDoTexto(hab.efeito),
 }));
 
 // Quanto as habilidades somam, em média, em cada teste da perícia que rola n dados.
@@ -376,7 +376,9 @@ export function posicao(ficha) {
 }
 
 // O custo pode ter vários valores, como '9/11/15': um botão para cada.
-export const custos = (h) => String(h.custo).split('/').map(Number);
+// Na partida em que foi copiada, a habilidade custa menos; partidas é quantas o personagem já terminou.
+export const custos = (h, partidas = 0) => String(h.custo).split('/').map(Number)
+  .map((c) => (copiaNova(h, partidas) ? Math.ceil((c * 2) / 3) : c));
 
 // ============ ESCOLHA DE HABILIDADES ============
 // O jogador começa com 1 da classe e 2 gerais, e cada nível dá mais 1, da classe ou geral ('livre'). O despertar não dá habilidade.
@@ -394,6 +396,31 @@ export function escolhas(f, nivel = 1) {
   for (const t of [classe, geral]) t.faltam = Math.max(0, t.pode - t.tem) + Math.max(0, livres - usadas);
   return { classe, geral, livres, livresUsadas: Math.min(usadas, livres), sobrando: Math.max(0, usadas - livres) };
 }
+
+// ============ HABILIDADES COPIADAS ============
+// Classes que guardam habilidades de outros jogadores: quantas no nível 1 e quantas a mais por nível, de cada tipo.
+// Na ficha, a cópia é uma habilidade de tipo 'copia', que não gasta escolha, com copia = { tipo, slug, classe, em }:
+// de onde veio e quantas partidas o personagem tinha terminado ao copiar. em nulo: já vale o normal.
+export const COPIAS = { '07-atacante-completo': { classe: 1, geral: 2, porNivel: 1 } };
+export const MENOS_NA_COPIA_NOVA = 2;
+
+export const copiasDe = (f, tipo) => f.habilidades.filter((h) => h.copia?.tipo === tipo);
+export function limiteDeCopias(f, nivel) {
+  const regra = COPIAS[f.classeSlug];
+  if (!regra) return null;
+  return Object.fromEntries(['classe', 'geral'].map((tipo) => {
+    const tem = copiasDe(f, tipo).length;
+    const pode = regra[tipo] + (nivel - 1) * regra.porNivel;
+    return [tipo, { tem, pode, faltam: Math.max(0, pode - tem) }];
+  }));
+}
+// Ainda é a partida em que ela foi copiada? Quando o mestre encerra, o número de partidas muda.
+export const copiaNova = (h, partidas = 0) => Boolean(h.copia) && h.copia.em === partidas;
+export const novaCopia = ({ hab, tipo, slug = null, classe = null }, partidas = 0) =>
+  ({ ...copiaDaHabilidade(hab), tipo: 'copia', copia: { tipo, slug, classe, em: partidas } });
+// Os bônus que o site consegue ler no texto, já com os 2 a menos: [{ id, bonus }].
+export const bonusDaCopiaNova = (h) => bonusDoTexto(h.efeito).filter((b) => b.bonus)
+  .map(({ id, bonus }) => ({ id, bonus: Math.max(0, bonus - MENOS_NA_COPIA_NOVA) }));
 
 // ============ CLASSES ============
 export const BONUS_DA_CLASSE = 2;
@@ -428,7 +455,8 @@ export function tirarClasse(f) {
   const passiva = f.pontosDaClasse?.passiva;
   if (passiva && f.passiva.includes(passiva)) f.passiva = f.passiva.split(passiva).join('').trim();
   // O que a pessoa editou fica, e deixa de contar como escolha da classe.
-  f.habilidades = f.habilidades.filter((h) => !h.daClasse).map(({ tipo, ...h }) => (tipo === 'geral' ? { ...h, tipo } : h));
+  // As cópias saem junto: são da classe.
+  f.habilidades = f.habilidades.filter((h) => !h.daClasse && !h.copia).map(({ tipo, ...h }) => (tipo === 'geral' ? { ...h, tipo } : h));
   f.periciasDeClasse = f.periciasDeClasse.filter((id) => !f.pontosDaClasse?.pericias[id]);
   Object.assign(f, { classe: '', classeSlug: '', pontosDaClasse: null });
 }
@@ -453,14 +481,23 @@ export function usarClasse(f, c, preencher = true) {
 // O que a ficha copia de uma habilidade da classe.
 export const copiaDaHabilidade = ({ nome, custo, efeito }) => ({ nome, custo, efeito });
 
+// Se a habilidade mudou de nome, a ficha a reconhece por um dos nomes de antes.
+const habilidadeAtual = (c, nome) => c.habilidades.find((x) => x.nome === nome) ?? c.habilidades.find((x) => x.antes?.includes(nome));
+
 // A ficha guarda cópia do que veio da classe: nome, pontos, passiva e habilidades. Traz o que vale hoje, menos no texto que a pessoa editou.
 export function atualizarTextos(f, classes) {
+  for (const h of f.habilidades) {
+    const origem = h.copia?.slug && classes.find((x) => x.slug === h.copia.slug);
+    if (!origem) continue;
+    h.copia = { ...h.copia, classe: origem.nome };
+    const atual = habilidadeAtual(origem, h.nome);
+    if (atual) Object.assign(h, copiaDaHabilidade(atual));
+  }
   const c = classes.find((x) => x.slug === f.classeSlug);
   if (!c) return;
   f.classe = c.nome;
   for (const h of f.habilidades) {
-    // Se a habilidade mudou de nome, a ficha a reconhece por um dos nomes de antes.
-    const atual = h.daClasse && (c.habilidades.find((x) => x.nome === h.nome) ?? c.habilidades.find((x) => x.antes?.includes(h.nome)));
+    const atual = h.daClasse && habilidadeAtual(c, h.nome);
     if (atual) Object.assign(h, copiaDaHabilidade(atual));
   }
   if (!f.pontosDaClasse) return;

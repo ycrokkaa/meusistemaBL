@@ -423,6 +423,10 @@ dialog.janela-classes { width: min(66rem, calc(100% - 2rem)); }
 .a-mais { padding: .5rem .75rem; background: var(--destaque); color: var(--sobre-destaque); font-weight: 600; }
 .opcoes-hab { max-height: 60dvh; overflow-y: auto; }
 
+.copias { display: grid; gap: .75rem; }
+.copias[hidden], .copia-nova[hidden] { display: none; }
+.copia-nova { display: grid; justify-items: start; padding: .5rem .75rem; background: var(--folha); border: 2px dashed var(--acao); }
+
 /* fotos e token */
 .origem-foto { display: grid; gap: .5rem; justify-items: start; }
 .origem-foto .escolha { color: var(--tinta); }

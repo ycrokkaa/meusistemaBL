@@ -154,6 +154,49 @@ test('nível: encerrar a partida sobe o nível na ficha aberta e libera uma habi
   await m.getByText(/nível 2/).waitFor();
 });
 
+test('cópias do Atacante Completo: copia, troca com o limite cheio e volta ao normal quando a partida acaba', async () => {
+  const { mestre, ana, c, criar } = await mesa();
+  const id = await criar(ana, { nome: 'Isagi', dados: { classe: 'Atacante Completo', classeSlug: '07-atacante-completo', folego: { atual: 20, max: 20 } } });
+  const times = ok(await mestre.sb.from('times').insert(['Z', 'X'].map((n) => ({ campanha_id: c.id, fase: 1, grupo: 'G', nome: `Time ${n}` }))).select('id'));
+  const p = ok(await mestre.sb.from('partidas').insert({ campanha_id: c.id, fase: 1, time_a: times[0].id, time_b: times[1].id,
+    dados: { a: { nome: 'Z', jogadores: [{ id, nome: 'Isagi' }] }, b: { nome: 'X', jogadores: [] }, gols: [] } }).select('id').single()).id;
+  const a = await entrar(ana, `ficha/${id}/habilidades`);
+  const copiar = async (busca, rotulo) => {
+    await botao(a, 'Copiar habilidade').click();
+    await a.getByLabel('Buscar habilidade ou classe').fill(busca);
+    await a.getByRole('dialog').getByRole('button', { name: rotulo }).click();
+  };
+  await a.getByText('Copiadas: 0 de 1 de classe, 0 de 2 gerais.').waitFor();
+  await copiar('kaiser', 'Copiar Kaiser Impact');
+  await copiar('mid air', 'Copiar Mid air elástico');
+  await a.getByText('Copiadas: 1 de 1 de classe, 1 de 2 gerais.').waitFor();
+  await a.getByText('Escolhidas: 0 de 1 da classe, 0 de 2 gerais.').waitFor(); // não gastou as escolhas
+  // Limite de classe cheio: escolhe qual sai.
+  await copiar('perfect kick', 'Trocar por Perfect Kick Accuracy');
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/copia-troca.png` });
+  await a.getByRole('dialog').getByRole('button', { name: /^Kaiser Impact/ }).click();
+  assert.equal(await a.getByRole('heading', { name: 'Kaiser Impact' }).count(), 0);
+  await botao(a, 'Usar Perfect Kick Accuracy, gasta 8 de fôlego').click(); // 12 vira 8
+  assert.equal(await a.getByLabel('Fôlego atual').inputValue(), '12');
+  await a.locator('.copia-nova', { hasText: /Pontaria \+\d/ }).waitFor();
+  await a.waitForFunction(() => document.querySelector('.estado').textContent === 'Salvo');
+  if (process.env.FOTOS) await a.locator('.copias').screenshot({ path: `${process.env.FOTOS}/copias.png`, style: '.fixa { position: static !important; }' });
+  ok(await mestre.sb.from('partidas').update({ encerrada_em: new Date().toISOString() }).eq('id', p));
+  await botao(a, 'Usar Perfect Kick Accuracy, gasta 12 de fôlego').waitFor();
+  assert.equal(await a.getByText('Só nesta partida').count(), 0);
+  // Copiada depois: é nova até a pessoa dizer que a partida acabou.
+  await copiar('tesoura', 'Copiar Tesoura');
+  await botao(a, 'Usar Tesoura, gasta 6 de fôlego').waitFor();
+  await botao(a, 'A partida em que copiei Tesoura acabou').click();
+  await botao(a, 'Usar Tesoura, gasta 9 de fôlego').waitFor();
+  // Sair da ficha grava o que faltava; ao voltar, está tudo lá e Tesoura continua normal.
+  await a.goto(`${base}#/`);
+  await a.getByRole('heading', { name: 'Campanhas' }).waitFor();
+  await a.goto(`${base}#/ficha/${id}/habilidades`);
+  await botao(a, 'Usar Tesoura, gasta 9 de fôlego').waitFor();
+  assert.deepEqual(ok(await ana.sb.from('fichas').select('dados').eq('id', id).single()).dados.habilidades.map((x) => x.nome), ['Mid air elástico', 'Perfect Kick Accuracy', 'Tesoura']);
+});
+
 // As classes são as mesmas para todos os testes: cada um usa uma que os outros não usam e devolve no fim.
 const devolver = (slug, dados) => peloPainel(`update public.classes set dados = $d$${JSON.stringify(dados)}$d$ where slug = '${slug}'; delete from public.classes_historico where slug = '${slug}';`);
 const lerClasse = async (sb, slug) => ok(await sb.from('classes').select('dados,atualizada_em').eq('slug', slug).single());

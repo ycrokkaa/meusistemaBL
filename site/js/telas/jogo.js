@@ -3,6 +3,7 @@ import { h, campo, trocarTexto, semMovimento } from '../dom.js';
 import * as R from '../regras.js';
 import { escolherClasse, resumo, somas } from './classes.js';
 import { escolherHabilidades } from './habilidades.js';
+import { deOnde, escolherCopia } from './copias.js';
 
 const numero = (rotulo, valor, min, max, mudar) => h('input', {
   type: 'number', min, max, value: valor, inputMode: 'numeric', 'aria-label': rotulo,
@@ -50,7 +51,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
     }));
   /* nível: o XP das partidas vem do banco, e o mestre só soma ou tira à mão */
   const lerNivel = () => R.nivelDoXp(R.xpTotal(feitos, f.xpDoMestre));
-  const { gols = 0, assistencias = 0, roubos = 0, dribles = 0 } = feitos;
+  const { gols = 0, assistencias = 0, roubos = 0, dribles = 0, partidas = 0 } = feitos;
   const xpDoMestre = souMestre && ligado(numero('XP dado pelo mestre', f.xpDoMestre, -999, 9999, (v) => { f.xpDoMestre = v; mudou(); }), () => f.xpDoMestre);
   const nivel = h('section', { className: 'folha nivel' },
     conta(h('h2', {}), (el) => { el.textContent = `Nível ${lerNivel().nivel}`; }),
@@ -113,12 +114,14 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
 
   /* classe e habilidades */
   const lista = h('ul', { className: 'habilidades' });
+  const listaDeCopias = h('ul', { className: 'habilidades' });
   const habilidade = (hab, editando = false) => {
     let feitos; // só refaz os botões quando o custo muda, para não tirar o foco deles
     const usar = conta(h('div', { className: 'usar' }), (el) => {
-      if (feitos !== hab.custo) {
-        feitos = hab.custo;
-        el.replaceChildren(...R.custos(hab).map((c, i) => h('button', { type: 'button', value: c, onclick: () => somarFolego(-c) }, i ? `−${c}` : `Usar −${c}`)));
+      const custos = R.custos(hab, partidas);
+      if (feitos !== custos.join()) {
+        feitos = custos.join();
+        el.replaceChildren(...custos.map((c, i) => h('button', { type: 'button', value: c, onclick: () => somarFolego(-c) }, i ? `−${c}` : `Usar −${c}`)));
       }
       for (const bt of el.children) {
         bt.setAttribute('aria-label', `Usar ${hab.nome || 'habilidade'}, gasta ${bt.value} de fôlego`);
@@ -126,7 +129,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
       }
     });
     // Texto mudado à mão passa a ser da pessoa: trocar de classe não apaga.
-    const editar = (chave) => (e) => { if (e.target.reportValidity()) { hab[chave] = e.target.value; delete hab.daClasse; mudou(); } };
+    const editar = (chave) => (e) => { if (e.target.reportValidity()) { hab[chave] = e.target.value; delete hab.daClasse; if (hab.copia) hab.copia.slug = null; mudou(); } };
     const nome = conta(h('h3', {}), (el) => { el.textContent = hab.nome || 'Habilidade sem nome'; });
     const efeito = conta(h('p', { className: 'descricao' }), (el) => { el.textContent = hab.efeito; });
     const campos = h('div', { className: 'editar-hab', hidden: !editando },
@@ -148,13 +151,22 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
       },
     }, editando ? 'Fechar edição' : 'Editar');
     efeito.hidden = editando;
-    const li = h('li', {}, h('div', { className: 'topo-hab' }, nome, usar), efeito, campos, abrirEdicao);
+    const daCopia = hab.copia && [
+      h('small', {}, hab.copia.tipo === 'geral' ? 'Cópia de habilidade geral' : `Cópia de ${deOnde(hab.copia)}`),
+      conta(h('div', { className: 'copia-nova' }), (el) => {
+        el.hidden = !R.copiaNova(hab, partidas);
+        if (el.hidden) return;
+        const lidos = R.bonusDaCopiaNova(hab).map((b) => `${R.PERICIAS[b.id]} +${b.bonus}`);
+        el.replaceChildren(h('p', {}, `Só nesta partida: custa 2/3 do fôlego, já descontado nos botões, e cada bônus vale ${R.MENOS_NA_COPIA_NOVA} a menos que no texto${lidos.length ? ` (${lidos.join(', ')})` : ''}.`),
+          h('button', { type: 'button', className: 'discreto', 'aria-label': `A partida em que copiei ${hab.nome} acabou`, onclick: () => { hab.copia.em = null; mudou(); } }, 'A partida acabou'));
+      })];
+    const li = h('li', {}, h('div', { className: 'topo-hab' }, nome, usar), daCopia, efeito, campos, abrirEdicao);
     return li;
   };
   const incluir = (hab, editando) => {
     f.habilidades.push(hab);
     const li = habilidade(hab, editando);
-    lista.append(li);
+    (hab.copia ? listaDeCopias : lista).append(li);
     mudou();
     li.scrollIntoView({ block: 'nearest', behavior: semMovimento() ? 'auto' : 'smooth' });
     return li;
@@ -171,7 +183,8 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
   const mostrarClasse = (el) => {
     if (mostradas === f.habilidades) return;
     mostradas = f.habilidades;
-    lista.replaceChildren(...f.habilidades.map((hab) => habilidade(hab)));
+    lista.replaceChildren(...f.habilidades.filter((hab) => !hab.copia).map((hab) => habilidade(hab)));
+    listaDeCopias.replaceChildren(...f.habilidades.filter((hab) => hab.copia).map((hab) => habilidade(hab)));
     const escolher = h('button', { type: 'button', onclick: () => escolherClasse(f, mudou, lerPegas) }, f.classeSlug ? 'Trocar classe' : 'Escolher classe');
     if (!f.classeSlug) {
       el.replaceChildren(campo('Classe', h('input', texto('classe', { maxLength: 80 }))), escolher);
@@ -219,6 +232,27 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
     gerais.disabled = !e.geral.faltam;
     dica.textContent = f.classeSlug ? 'Cada nível dá mais uma, da classe ou geral. O nível sobe com o XP das partidas.' : 'Escolha a classe para ver as habilidades dela.';
   });
+  const copiar = (origem, antiga) => {
+    if (antiga) {
+      listaDeCopias.children[f.habilidades.filter((x) => x.copia).indexOf(antiga)].remove();
+      f.habilidades.splice(f.habilidades.indexOf(antiga), 1);
+    }
+    incluir(R.novaCopia(origem, partidas));
+  };
+  const quantasCopias = h('p', { role: 'status' });
+  const copiasAMais = h('p', { className: 'a-mais' });
+  const copias = conta(h('div', { className: 'copias' }, h('h3', {}, 'Habilidades copiadas'),
+    h('div', { className: 'escolhas' }, quantasCopias, copiasAMais,
+      h('p', { className: 'ajuda' }, 'Não gastam as escolhas de cima. Cada nível dá mais uma de cada tipo. Trocar ou tirar a classe apaga as cópias.')),
+    listaDeCopias,
+    h('div', { className: 'acoes' }, h('button', { type: 'button', onclick: () => escolherCopia(f, lerNivel().nivel, copiar) }, 'Copiar habilidade'))), (el) => {
+    const limite = R.limiteDeCopias(f, lerNivel().nivel);
+    el.hidden = !limite;
+    if (!limite) return;
+    quantasCopias.textContent = `Copiadas: ${limite.classe.tem} de ${limite.classe.pode} de classe, ${limite.geral.tem} de ${limite.geral.pode} gerais.`;
+    copiasAMais.hidden = ['classe', 'geral'].every((t) => limite[t].tem <= limite[t].pode);
+    copiasAMais.textContent = 'Há cópias a mais do que o nível permite. Nada foi tirado: combine com o mestre quais ficam e tire as outras em Editar.';
+  });
   const classe = h('section', { className: 'folha' },
     h('h2', {}, 'Classe e habilidades'),
     h('div', { className: 'dupla' },
@@ -232,7 +266,8 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
     h('h3', {}, 'Habilidades'), contar, lista,
     h('div', { className: 'acoes' },
       daClasse, gerais,
-      h('button', { type: 'button', onclick: () => incluir({ nome: '', custo: 0, efeito: '' }, true).querySelector('input').focus() }, 'Escrever outra habilidade')));
+      h('button', { type: 'button', onclick: () => incluir({ nome: '', custo: 0, efeito: '' }, true).querySelector('input').focus() }, 'Escrever outra habilidade')),
+    copias);
 
   const despertar = numero('Despertar', f.despertar, 0, 99, (v) => { f.despertar = v; mudou(); });
   despertar.disabled = !souMestre;

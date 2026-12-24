@@ -366,3 +366,22 @@ test('nível: 15 de XP para o 2, mais 20 para o 3, e a contagem recomeça', () =
   assert.deepEqual([0, 14, 15, 34, 35].map(n), [[1, 0, 15], [1, 14, 15], [2, 0, 20], [2, 19, 20], [3, 0, 25]]);
   assert.deepEqual([3, 4, 5].map(R.xpParaSubir), [25, 30, 35]);
 });
+test('cópias: limite por nível, sem gastar escolha, e mais baratas e fracas só na partida em que foram feitas', () => {
+  const f = R.completar({ classeSlug: '07-atacante-completo' });
+  const conta = (nivel) => { const l = R.limiteDeCopias(f, nivel); return [l.classe.pode, l.classe.faltam, l.geral.pode, l.geral.faltam]; };
+  assert.deepEqual([conta(1), conta(3)], [[1, 1, 2, 2], [3, 3, 4, 4]]);
+  assert.equal(R.limiteDeCopias(R.completar({ classeSlug: '01-playmaker' }), 5), null);
+  const hab = { nome: 'Tiro', custo: '10/12/14', efeito: '(+9 em pontaria/passe)\n(+1 em drible)' };
+  f.habilidades.push(R.novaCopia({ hab, tipo: 'classe', slug: 'x', classe: 'X' }, 2), R.novaCopia({ hab: R.HABILIDADES_GERAIS[0], tipo: 'geral' }, 2));
+  assert.deepEqual(conta(1), [1, 0, 2, 1]);
+  const e = R.escolhas(f);
+  assert.deepEqual([e.classe.faltam, e.geral.faltam, e.sobrando], [1, 2, 0]);
+  const [c] = f.habilidades;
+  assert.deepEqual([R.custos(c, 2), R.custos(c, 3)], [[7, 8, 10], [10, 12, 14]]);
+  assert.deepEqual(R.bonusDaCopiaNova(c).map((b) => [b.id, b.bonus]).sort(), [['drible', 0], ['passe', 7], ['pontaria', 7]]);
+  assert.deepEqual(R.completar(structuredClone(f)).habilidades, f.habilidades); // abrir a ficha não muda a cópia
+  R.atualizarTextos(f, [{ slug: 'x', nome: 'Y', habilidades: [{ nome: 'Tiro novo', custo: '9', efeito: 'e', antes: ['Tiro'] }] }]);
+  assert.deepEqual([c.nome, c.custo, c.copia.classe, c.tipo], ['Tiro novo', '9', 'Y', 'copia']);
+  R.tirarClasse(f);
+  assert.deepEqual(f.habilidades, []);
+});
