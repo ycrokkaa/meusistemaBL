@@ -155,8 +155,8 @@ export const HABILIDADES_GERAIS = [
   ['Chute direto simples', 4, '+2 em chute ou pontaria, fora da vez.'],
   ['Cavadinha', 4, '+2 em enganação. Se passar, +3 em pontaria.'],
   ['Domínio simples', 4, '+1 dado em domínio.'],
-  ['Toque leve', 4, 'Passe imediato ao aliado próximo, fora da vez.'],
-  ['Passe longo', 5, '+3 em passe, de 60 a 120 m, fora da vez.'],
+  ['Toque leve', 4, 'Passe imediato a um aliado a 10 até 20 m, fora da vez.'],
+  ['Passe longo', 5, '+3 em passe, de 21 a 35 m, fora da vez.'],
   ['Triangulação', 6, '3 jogadores: +4 em passe entre si.'],
   ['Defesa contra sorte', 6, 'Escolhe 2 números na sorte.'],
   ['Bola giratória', 7, '+3 em enganação, +3 em passe e segunda chance.'],
@@ -184,8 +184,10 @@ export const HABILIDADES_GERAIS = [
   ['Técnica espacial de drible', 12, '+5 em enganação ou drible.'],
 ].map(([nome, custo, efeito]) => ({ nome, custo, efeito }));
 
-// Textos de antes do balanceamento de 23/12/2026: a ficha que ainda guarda um destes passa para o atual.
+// Textos de antes dos balanceamentos de 23 e 24/12/2026: a ficha que ainda guarda um destes passa para o atual.
 const GERAIS_ANTIGAS = {
+  'Toque leve': 'Passe imediato ao aliado próximo, fora da vez.',
+  'Passe longo': '+3 em passe, de 60 a 120 m, fora da vez.',
   'Triangulação': '3 jogadores: +5 em passe entre si.',
   'Chute de calcanhar': '+5 em pontaria. Requer Chute direto.',
   'Poder de salto': '+6 em acrobacia.',
@@ -496,13 +498,16 @@ export const PASSE = {
   bonus: 19, // sem contar o crítico
   perfeito: 27, // contando o crítico
 };
-// [passe até, DT até 40 m, de 41 a 80 m, mais de 80 m]
+// [passe até, DT até 20 m, de 21 a 35 m, mais de 35 m]
 export const DT_DO_DOMINIO = [[7, 13, 21, 28], [PASSE.limpo - 1, 10, 17, 23]];
 export const MARCADO = { deslocamento: -3, chute: -5 };
 export const DT_DO_FURTIVO = 20;
 export const FOLEGO_DO_FURTIVO = 4;
 export const FOLEGO_PARA_ACOMPANHAR = 4;
-export const CONDUZIR = -3; // metros
+// Só para quem anda com a bola, em metros: a linha reta soma ao desconto de conduzir.
+export const CONDUZIR = -5;
+export const CONDUZIR_RETO = 3;
+export const deslocamentoComBola = (f) => ({ normal: Math.max(0, deslocamento(f) + CONDUZIR), reta: Math.max(0, deslocamento(f) + CONDUZIR + CONDUZIR_RETO) });
 export const ALCANCE_DA_REACAO = 5; // metros, só para Carrinho e Acompanhar; o resto pede encostar
 
 export const d = (lados) => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % lados);

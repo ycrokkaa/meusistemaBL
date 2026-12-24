@@ -17,6 +17,7 @@ test('ficha vazia começa com atributos em 1; a salva mantém o que tem', () => 
   assert.equal(R.completar({}).atributos.potencia, 1);
   const f = R.completar({ atributos: { velocidade: 4 }, pericias: { corrida: 5 } });
   assert.equal(R.deslocamento(f), 19);
+  assert.deepEqual(R.deslocamentoComBola(f), { normal: 14, reta: 17 });
   const g = R.completar({ atributos: { agilidade: 3, conhecimento: 4 }, pericias: { reflexo: 2, visao: 5 } });
   assert.deepEqual([R.defesaCorpo(g), R.atencao(g)], [15, 19]);
   assert.equal(R.valorFixo(g, 'defesa').conta, '12 + 1 (metade de Agilidade) + 2 (Reflexo)');
@@ -285,6 +286,17 @@ test('fôlego inicial: 1d6 + 10 + metade do atributo escolhido para baixo, que c
   const antiga = R.completar({ atributos: { potencia: 4 }, folego: { atual: 5, max: 14 } });
   R.acompanharFolego(antiga);
   assert.deepEqual(antiga.folego, { atual: 5, max: 14 });
+});
+
+test('ficha salva com a distância antiga de uma habilidade geral recebe a nova, menos no texto editado', () => {
+  const f = R.completar({ habilidades: [
+    { nome: 'Passe longo', custo: 5, efeito: '+3 em passe, de 60 a 120 m, fora da vez.', tipo: 'geral' },
+    { nome: 'Toque leve', custo: 4, efeito: 'Passe imediato ao aliado próximo, fora da vez.', tipo: 'geral' },
+    { nome: 'Passe longo', custo: 5, efeito: 'Do meu jeito', tipo: 'geral' },
+  ] });
+  assert.deepEqual(f.habilidades.map((h) => h.efeito), [
+    '+3 em passe, de 21 a 35 m, fora da vez.', 'Passe imediato a um aliado a 10 até 20 m, fora da vez.', 'Do meu jeito',
+  ]);
 });
 
 test('chance de passar conta o crítico e o 1 natural', () => {
