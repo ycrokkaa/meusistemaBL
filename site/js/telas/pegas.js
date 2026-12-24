@@ -31,10 +31,11 @@ export async function abaClasses(c, mestre) {
   const soDeNpc = (x) => x.donos.length > 0 && x.donos.every((d) => d.npc);
   const deJogador = lista.filter((x) => !soDeNpc(x));
   const deNpc = lista.filter(soDeNpc);
-  const prontas = deJogador.filter((x) => todas.some((t) => t.slug === x.slug)).length;
+  const pega = (t) => deJogador.some((x) => x.slug === t.slug);
+  const contam = todas.filter((t) => !t.desativada || pega(t));
   return [
     h('section', { className: 'folha' },
-      h('div', { className: 'cabeca' }, h('h2', {}, 'Classes já pegas'), todas.length > 0 && h('p', {}, `${prontas} de ${todas.length} pegas`)),
+      h('div', { className: 'cabeca' }, h('h2', {}, 'Classes já pegas'), todas.length > 0 && h('p', {}, `${contam.filter(pega).length} de ${contam.length} pegas`)),
       deJogador.length ? grade(deJogador) : h('p', { className: 'vazio' }, 'Nenhum jogador escolheu classe ainda. Elas aparecem aqui assim que uma ficha da campanha tiver classe.'),
       h('p', { className: 'ajuda' }, 'Cada classe e cada número de camisa só pode estar com um jogador da campanha.')),
     deNpc.length > 0 && h('section', { className: 'folha' },

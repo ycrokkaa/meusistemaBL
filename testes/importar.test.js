@@ -27,6 +27,11 @@ test('soma a classe e os pontos a mais, sem ligar para acento e maiúscula', () 
   assert.deepEqual(d.pontosLivres, { tecnica: 1, potencia: 2 });
 });
 
+test('classe desativada não entra pela importação', () => {
+  const lista = classes.map((c) => (c.nome === 'Playmaker' ? { ...c, desativada: true } : c));
+  assert.match(lerFichas(JSON.stringify({ nome: 'Rin', classe: 'playmaker' }), lista, true).erros.join(), /Playmaker" está desativada/);
+});
+
 test('um erro em uma ficha impede todas, e cada erro diz onde está', () => {
   const casos = [
     ['{"fichas": [\n{"nome": "A",}\n]}', /JSON válido.*linha 2/],

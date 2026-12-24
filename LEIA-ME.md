@@ -82,6 +82,8 @@ A ficha guarda uma cópia do que a classe preencheu e, ao abrir, traz o que vale
 
 `deslocamento` troca, só naquela classe, o atributo da conta do deslocamento: `{"atributo": "agilidade"}` é 10 + Agilidade + Corrida.
 
+`desativada: true` tira a classe da escolha, da importação e das habilidades que dá para copiar. Quem já usa continua com ela. Para ativar de novo, tire o campo ou desmarque em **Editar classes**.
+
 ## Habilidades na nota da carta
 
 O site lê o bônus fixo no texto da habilidade ("+4 em chute ou pontaria") e soma na nota conforme o uso: geral 2 vezes por jogo e da classe 1 vez, contando 15 testes de cada perícia por jogo (`USOS_POR_JOGO` e `TESTES_POR_JOGO`, em `site/js/regras.js`). Bônus depois de "caso", "se" ou "gaste", punição no rival e bônus de aliado não contam.
