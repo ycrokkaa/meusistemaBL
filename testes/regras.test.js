@@ -412,3 +412,36 @@ test('cópias: limite por nível, sem gastar escolha, e mais baratas e fracas s�
   R.tirarClasse(f);
   assert.deepEqual(f.habilidades, []);
 });
+
+test('sorteio: soma em todas as perícias do atributo, dura no mínimo 2 turnos e some no fim', () => {
+  const hab = { nome: 'Modo Aleatório', custo: '8', efeito: '', tipo: 'classe', sorteio: { bonus: 3, minimo: 2 } };
+  const dados = (...faces) => () => faces.shift();
+  const f = R.completar({ pericias: { corrida: 2 } });
+  const [antes, nota] = [R.deslocamento(f), R.notas(f)];
+  R.sortear(f, hab, 0, dados(3, 1)); // 3 = Velocidade; 1 vira 2 turnos
+  assert.deepEqual(f.sorteio, { nome: 'Modo Aleatório', atributo: 'velocidade', bonus: 3, turnos: 2 });
+  assert.deepEqual(['corrida', 'furtividade', 'roubo', 'carrinho', 'chute', 'drible'].map((id) => R.pericia(f, id)), [5, 3, 3, 3, 0, 0]);
+  assert.equal(f.pericias.corrida, 2); // a perícia guardada não muda
+  assert.equal(R.deslocamento(f), antes + 3);
+  assert.deepEqual(R.notas(f), nota); // bônus de poucos turnos não muda a carta
+  assert.deepEqual(R.completar(structuredClone(f)).sorteio, f.sorteio);
+  R.passarTurno(f);
+  assert.equal(R.pericia(f, 'corrida'), 5);
+  R.passarTurno(f);
+  assert.equal(f.sorteio, null);
+  assert.equal(R.pericia(f, 'corrida'), 2);
+
+  R.sortear(f, hab, 0, dados(6, 5));
+  assert.equal(f.sorteio.turnos, 5);
+  assert.equal(R.temPericia(f, 'estrela'), false); // o bônus não dá perícia de classe a quem não tem
+  R.sortear(f, hab, 0, dados(1, 6)); // o novo troca o anterior
+  assert.deepEqual([R.pericia(f, 'visao'), R.pericia(f, 'chute')], [0, 3]);
+  R.tirarClasse(f);
+  assert.equal(f.sorteio, null);
+
+  const copia = R.novaCopia({ hab, tipo: 'classe', slug: '11-heroi', classe: 'Herói' }, 4);
+  R.sortear(f, copia, 4, dados(1, 4));
+  assert.equal(f.sorteio.bonus, 1); // na partida da cópia vale 2 a menos
+  R.sortear(f, copia, 5, dados(1, 4));
+  assert.equal(f.sorteio.bonus, 3);
+});

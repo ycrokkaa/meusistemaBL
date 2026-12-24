@@ -93,8 +93,29 @@ export function bonusDaPassiva(f) {
 }
 // Mira, Estrela e Predar só aparecem para quem as marcou ou tem uma passiva que soma nelas.
 export const temPericia = (f, id) => !PERICIAS_DE_CLASSE.includes(id) || f.periciasDeClasse.includes(id) || Boolean(bonusDaPassiva(f)[id]);
-// O que vale no teste: o que está na ficha mais a passiva.
-export const pericia = (f, id) => f.pericias[id] + (bonusDaPassiva(f)[id] ?? 0);
+// O que vale sempre: o que está na ficha mais a passiva.
+const periciaFixa = (f, id) => f.pericias[id] + (bonusDaPassiva(f)[id] ?? 0);
+// O que vale no teste agora, com o bônus sorteado que ainda dura.
+export const pericia = (f, id) => periciaFixa(f, id) + bonusDoSorteio(f, id);
+
+// ============ SORTEIO DE ATRIBUTO ============
+// Na habilidade da classe, "sorteio" { bonus, minimo }: ao usar, 1d6 escolhe o atributo, na ordem de ATRIBUTOS,
+// e outro 1d6 diz quantos turnos o bônus dura em todas as perícias dele, no mínimo "minimo".
+// A ficha guarda em sorteio o que está valendo: { nome, atributo, bonus, turnos }. Um sorteio novo troca o anterior.
+export function sortear(f, hab, partidas = 0, dado = () => d(ATRIBUTOS.length)) {
+  const { bonus, minimo } = hab.sorteio;
+  f.sorteio = {
+    nome: hab.nome,
+    atributo: ATRIBUTOS[dado() - 1].id,
+    bonus: copiaNova(hab, partidas) ? Math.max(0, bonus - MENOS_NA_COPIA_NOVA) : bonus,
+    turnos: Math.max(minimo, dado()),
+  };
+}
+export const atributoSorteado = (f) => ATRIBUTOS.find((a) => a.id === f.sorteio?.atributo);
+export const bonusDoSorteio = (f, id) => (atributoSorteado(f)?.pericias.includes(id) ? f.sorteio.bonus : 0);
+export function passarTurno(f) {
+  f.sorteio = f.sorteio.turnos > 1 ? { ...f.sorteio, turnos: f.sorteio.turnos - 1 } : null;
+}
 
 // Na classe, "trocaDePericia" { quantas, por }: o jogador escolhe perícias básicas e pode rolar a perícia "por" no lugar delas.
 // pontosDaClasse.trocadas é o rascunho. O que vale é f.trocas[classe], gravado ao confirmar: daí em diante só o mestre muda (o banco confere),
@@ -363,7 +384,7 @@ function ganhoDasHabilidades(lidas, id, n) {
 // Perícia que está em dois atributos usa o melhor deles.
 const mediaDoTeste = (f, id, lidas) => {
   const n = dados(Math.max(...ATRIBUTOS.filter((a) => a.pericias.includes(id)).map((a) => f.atributos[a.id])));
-  return pericia(f, id) + mediaDosDados(n) + ganhoDasHabilidades(lidas, id, n);
+  return periciaFixa(f, id) + mediaDosDados(n) + ganhoDasHabilidades(lidas, id, n);
 };
 
 const media = (lista) => lista.reduce((a, b) => a + b, 0) / lista.length;
@@ -477,7 +498,7 @@ export function tirarClasse(f) {
   // As cópias saem junto: são da classe.
   f.habilidades = f.habilidades.filter((h) => !h.daClasse && !h.copia).map(({ tipo, ...h }) => (tipo === 'geral' ? { ...h, tipo } : h));
   f.periciasDeClasse = f.periciasDeClasse.filter((id) => !f.pontosDaClasse?.pericias[id]);
-  Object.assign(f, { classe: '', classeSlug: '', pontosDaClasse: null });
+  Object.assign(f, { classe: '', classeSlug: '', pontosDaClasse: null, sorteio: null });
 }
 
 // Regras que só algumas classes têm. A ficha copia as que a classe tiver.
@@ -502,7 +523,7 @@ export function usarClasse(f, c, preencher = true) {
 }
 
 // O que a ficha copia de uma habilidade da classe.
-export const copiaDaHabilidade = ({ nome, custo, efeito }) => ({ nome, custo, efeito });
+export const copiaDaHabilidade = ({ nome, custo, efeito, sorteio }) => ({ nome, custo, efeito, ...(sorteio && { sorteio: { ...sorteio } }) });
 
 // Se a habilidade mudou de nome, a ficha a reconhece por um dos nomes de antes.
 const habilidadeAtual = (c, nome) => c.habilidades.find((x) => x.nome === nome) ?? c.habilidades.find((x) => x.antes?.includes(nome));
@@ -554,7 +575,7 @@ export function atualizarTextos(f, classes) {
 export function completar(d = {}) {
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
   const f = {
-    idade: '', altura: '', perna: '', despertar: 0, xpDoMestre: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '',
+    idade: '', altura: '', perna: '', despertar: 0, xpDoMestre: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '', sorteio: null,
     ...d,
     atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
     pericias: base(Object.keys(PERICIAS), 0, d.pericias),

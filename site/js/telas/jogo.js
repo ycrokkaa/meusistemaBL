@@ -49,6 +49,16 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
     conta(h('p', { className: 'exausto', role: 'status' }), (el) => {
       el.textContent = f.folego.max > 0 && f.folego.atual === 0 ? 'Exausto: 2 rodadas sem agir nem reagir. Volta com -5 em tudo e 1 dado a menos.' : '';
     }));
+  // Bônus sorteado por habilidade: à vista em qualquer aba até acabar.
+  folego.append(conta(h('div', { className: 'sorteado' }, h('p', { role: 'status' }),
+    h('button', { type: 'button', onclick: () => { R.passarTurno(f); mudou(); } }, 'Passou 1 turno'),
+    h('button', { type: 'button', onclick: () => { f.sorteio = null; mudou(); } }, 'Encerrar')), (el) => {
+    const a = R.atributoSorteado(f);
+    el.classList.toggle('valendo', Boolean(a));
+    const { nome, bonus, turnos } = f.sorteio ?? {};
+    const texto = a ? `${nome}: +${bonus} em ${a.nome}, ${turnos > 1 ? `faltam ${turnos} turnos` : 'último turno'}` : '';
+    if (el.firstChild.textContent !== texto) el.firstChild.textContent = texto;
+  }));
   /* nível: o XP das partidas vem do banco, e o mestre só soma ou tira à mão */
   const lerNivel = () => R.nivelDoXp(R.xpTotal(feitos, f.xpDoMestre));
   const { gols = 0, assistencias = 0, roubos = 0, dribles = 0, partidas = 0 } = feitos;
@@ -78,7 +88,8 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
     const li = h('li', {}, h('span', {}, nome, conta(h('small', {}), (el) => {
       const v = R.bonusDaPassiva(f)[id];
       const troca = R.trocaDaPericia(f, id);
-      el.textContent = [v && `+${v} da passiva`, troca && `ou ${R.PERICIAS[troca]}: ${R.rolagem(f.atributos[R.ATRIBUTOS.find((x) => x.pericias.includes(troca)).id], R.pericia(f, troca))}`].filter(Boolean).join(', ');
+      const sorteado = R.bonusDoSorteio(f, id);
+      el.textContent = [v && `+${v} da passiva`, sorteado && `+${sorteado} de ${f.sorteio.nome}`, troca && `ou ${R.PERICIAS[troca]}: ${R.rolagem(f.atributos[R.ATRIBUTOS.find((x) => x.pericias.includes(troca)).id], R.pericia(f, troca))}`].filter(Boolean).join(', ');
     })), entrada,
       conta(h('output', {}), (el) => trocarTexto(el, R.rolagem(f.atributos[a.id], R.pericia(f, id)))));
     if (R.PERICIAS_DE_CLASSE.includes(id)) conta(li, (el) => { el.hidden = !R.temPericia(f, id); });
@@ -122,7 +133,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
       const custos = R.custos(hab, partidas);
       if (feitos !== custos.join()) {
         feitos = custos.join();
-        el.replaceChildren(...custos.map((c, i) => h('button', { type: 'button', value: c, onclick: () => somarFolego(-c) }, i ? `−${c}` : `Usar −${c}`)));
+        el.replaceChildren(...custos.map((c, i) => h('button', { type: 'button', value: c, onclick: () => { if (hab.sorteio) R.sortear(f, hab, partidas); somarFolego(-c); } }, i ? `−${c}` : `Usar −${c}`)));
       }
       for (const bt of el.children) {
         bt.setAttribute('aria-label', `Usar ${hab.nome || 'habilidade'}, gasta ${bt.value} de fôlego`);
