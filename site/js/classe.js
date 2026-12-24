@@ -48,6 +48,7 @@ export function oQueMudou(antes, depois) {
     if (a.nome !== h.nome) frases.push(`${a.nome} passou a se chamar ${h.nome}`);
     if (a.custo !== h.custo) frases.push(`custo de ${h.nome} de ${a.custo} para ${h.custo}`);
     if (a.efeito !== h.efeito) frases.push(`efeito de ${h.nome}`);
+    if (!iguais(a.sorteio ?? null, h.sorteio ?? null)) frases.push(`sorteio de ${h.nome}`);
   }
   for (const a of antes.habilidades) if (!depois.habilidades.some((x) => x.id === a.id)) frases.push(`tirou ${a.nome}`);
   return frases.length ? frases : ['ordem das habilidades'];

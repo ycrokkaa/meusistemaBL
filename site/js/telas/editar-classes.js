@@ -115,6 +115,11 @@ export async function telaClasse(slug) {
         campo('Nome', texto(hab, 'nome', { required: true, maxLength: 80, pattern: '.*\\S.*' })),
         campo('Custo', texto(hab, 'custo', { required: true, maxLength: 20, pattern: '\\d{1,2}(/\\d{1,2})*', title: 'Um número, ou vários separados por barra: 9/11' })),
         h('div', { className: 'inteira' }, campo('Efeito', texto(hab, 'efeito', { rows: 5, maxLength: 2000 })))),
+      hab.sorteio && h('fieldset', {}, h('legend', {}, 'Sorteio de atributo ao usar'),
+        h('div', { className: 'seis' },
+          campo('Bônus nas perícias', inteiro(() => hab.sorteio.bonus, (v) => { hab.sorteio.bonus = v; }, { min: 1, required: true })),
+          campo('Mínimo de turnos', inteiro(() => hab.sorteio.minimo, (v) => { hab.sorteio.minimo = v; }, { min: 1, max: 6, required: true }))),
+        h('p', { className: 'ajuda' }, 'A ficha usa estes números, não os do texto. Se mudar um, mude o outro.')),
       h('button', { type: 'button', className: 'discreto perigo', 'aria-label': `Tirar a habilidade ${hab.nome}`, onclick: () => { d.habilidades.splice(d.habilidades.indexOf(hab), 1); li.remove(); mudou(); } }, 'Tirar habilidade'));
     return li;
   };

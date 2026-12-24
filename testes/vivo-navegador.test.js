@@ -377,3 +377,40 @@ test('versão nova: entra sozinha, mas espera quem está escrevendo ou com janel
   assert.equal(await recarregou(), true);
   assert.deepEqual(erros, []);
 });
+
+test('Herói: usar o Modo Aleatório gasta fôlego, soma +3 no atributo sorteado e sai no fim dos turnos', async () => {
+  const { ana, criar } = await mesa();
+  const classe = ok(await ana.sb.from('classes').select('dados').eq('slug', '11-heroi').single()).dados;
+  const { nome, custo, efeito, sorteio } = classe.habilidades.find((x) => x.nome === 'Modo Aleatório');
+  assert.deepEqual(sorteio, { bonus: 3, minimo: 2 });
+  // Escolhida antes de o sorteio existir: a ficha recebe ao abrir.
+  const id = await criar(ana, { nome: 'Herói', dados: { classe: classe.nome, classeSlug: '11-heroi', folego: { atual: 16, max: 16 }, habilidades: [{ nome, custo, efeito, tipo: 'classe', daClasse: true }] } });
+  const a = await entrar(ana, `ficha/${id}/habilidades`);
+  const guardado = async () => ok(await ana.sb.from('fichas').select('dados').eq('id', id).single()).dados.sorteio;
+  const faixa = a.locator('.sorteado');
+  assert.equal(await faixa.isVisible(), false);
+  await a.getByRole('button', { name: /^Usar Modo Aleatório/ }).click();
+  await faixa.waitFor();
+  assert.equal(await a.getByLabel('Fôlego atual').inputValue(), String(16 - custo));
+  for (let n = 0; n < 40 && !(await guardado()); n++) await a.waitForTimeout(200);
+  const { atributo, turnos, bonus } = await guardado();
+  assert.ok(bonus === 3 && turnos >= 2 && turnos <= 6);
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/sorteio-habilidades.png` });
+
+  await a.reload(); // continua valendo depois de recarregar
+  await a.getByRole('tab', { name: 'Atributos' }).click();
+  const { ATRIBUTOS } = await import('../site/js/regras.js');
+  const doAtributo = ATRIBUTOS.find((x) => x.id === atributo);
+  assert.match(await faixa.innerText(), new RegExp(`\\+3 em ${doAtributo.nome}, faltam ${turnos} turnos`));
+  const somadas = a.locator('.atributo li:visible', { hasText: '+3 de Modo Aleatório' });
+  assert.ok(await somadas.count() >= doAtributo.pericias.filter((x) => !['mira', 'estrela', 'predar'].includes(x)).length);
+  assert.match(await somadas.first().locator('output').innerText(), /\+ 3$/);
+  if (process.env.FOTOS) {
+    await a.screenshot({ path: `${process.env.FOTOS}/sorteio-atributos.png` });
+    await a.setViewportSize({ width: 390, height: 780 });
+    await a.screenshot({ path: `${process.env.FOTOS}/sorteio-celular.png` });
+  }
+  for (let n = 0; n < turnos; n++) await botao(a, 'Passou 1 turno').click();
+  await faixa.waitFor({ state: 'hidden' });
+  assert.equal(await somadas.count(), 0);
+});

@@ -228,6 +228,11 @@ meter::-moz-meter-bar { background: var(--peca); }
 .tanque.baixo span { animation: alerta 1s ease-in-out 3 alternate; }
 .exausto { grid-column: 1 / -1; max-width: none; padding: .25rem .5rem; background: var(--peca); color: var(--sobre-peca); font-weight: 600; }
 .exausto:empty { display: none; }
+.sorteado { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.sorteado:not(.valendo) { display: none; }
+.sorteado p { flex: 1 1 14rem; padding: .25rem .5rem; background: var(--peca); color: var(--sobre-peca); font-weight: 600; }
+.sorteado button { background: none; border-color: currentColor; color: inherit; }
+.sorteado button:hover { background: var(--campo-fundo); }
 
 /* ficha */
 .nivel .tanque { background: var(--papel); }
