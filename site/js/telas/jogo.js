@@ -9,7 +9,7 @@ const numero = (rotulo, valor, min, max, mudar) => h('input', {
   oninput: (e) => { if (e.target.value !== '' && e.target.reportValidity()) mudar(Number(e.target.value)); },
 });
 
-export function painelDoJogo(f, salvar, souMestre = false) {
+export function painelDoJogo(f, salvar, souMestre, lerPegas) {
   const contas = []; // textos calculados: refeitos a cada mudança, sem tirar o foco de quem digita
   const conta = (el, fazer) => { contas.push(() => fazer(el)); fazer(el); return el; };
   // Mostra o valor da ficha num campo, menos naquele em que a pessoa está digitando.
@@ -149,7 +149,7 @@ export function painelDoJogo(f, salvar, souMestre = false) {
     if (mostradas === f.habilidades) return;
     mostradas = f.habilidades;
     lista.replaceChildren(...f.habilidades.map((hab) => habilidade(hab)));
-    const escolher = h('button', { type: 'button', onclick: () => escolherClasse(f, mudou) }, f.classeSlug ? 'Trocar classe' : 'Escolher classe');
+    const escolher = h('button', { type: 'button', onclick: () => escolherClasse(f, mudou, lerPegas) }, f.classeSlug ? 'Trocar classe' : 'Escolher classe');
     if (!f.classeSlug) {
       el.replaceChildren(campo('Classe', h('input', texto('classe', { maxLength: 80 }))), escolher);
       return;

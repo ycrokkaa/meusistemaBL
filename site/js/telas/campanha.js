@@ -8,6 +8,7 @@ import { abaEscudo } from './escudo.js';
 import { abaImportantes } from './importantes.js';
 import { botaoImportar } from './importar.js';
 import { abaNpcs } from './npcs.js';
+import { abaClasses } from './pegas.js';
 import { elenco as listaDeFichas, heroi, botaoCriarFicha } from './pecas.js';
 
 const linkDe = (codigo) => `${location.origin}${location.pathname}#/convite/${codigo}`;
@@ -94,6 +95,7 @@ export async function telaCampanha(id, aba) {
     itens: [
       { id: 'elenco', nome: 'Elenco', conteudo: elenco },
       mestre && { id: 'npcs', nome: 'NPCs', conteudo: () => abaNpcs(c, npcs) },
+      { id: 'classes', nome: 'Classes', conteudo: () => abaClasses(c, mestre) },
       { id: 'partidas', nome: 'Partidas', conteudo: () => abaPartidas(c, mestre) },
       { id: 'tabelas', nome: 'Classificação', conteudo: () => abaTabelas(c, mestre) },
       { id: 'importantes', nome: 'Tabelas importantes', conteudo: abaImportantes },

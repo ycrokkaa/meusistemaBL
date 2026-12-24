@@ -17,6 +17,10 @@ Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as cont
 
 ## NPCs
 
+A aba **Classes** da campanha mostra as que já têm dono. Quem joga recebe só as classes dos jogadores, sem o dono, pela função `classes_pegas` do banco. O mestre vê também de quem é cada uma e as dos NPCs.
+
+Entre as fichas dos jogadores, camisa e classe não se repetem na campanha. Quem trava é o banco (`conferir_repetida`), na entrada e em qualquer troca. NPC não ocupa nem é barrado, e o mestre pode repetir na ficha de um jogador: a tela só avisa.
+
 NPC é uma ficha do próprio mestre que está na campanha dele; não há tabela nem marca separada no banco. Elas ficam na aba **NPCs**, que só o mestre vê, e a aba **Elenco** mostra só as dos jogadores. Em **Classificação**, o mestre sorteia os NPCs nos times de um grupo da 1ª fase ou cria times sorteados na 2ª. A conta está em `sortear()`, no `site/js/fases.js`: primeiro iguala o tamanho dos times, depois as posições. A posição vem do começo das anotações da ficha (`posicao()`, em `site/js/regras.js`).
 
 ## Importar fichas em JSON

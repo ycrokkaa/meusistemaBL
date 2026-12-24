@@ -11,6 +11,8 @@ const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,atualizada_em,
 
 const MENSAGENS = [
   [/despertar_so_o_mestre/, 'Só o mestre da campanha muda o despertar. Recarregue a página.'],
+  [/numero_repetido:(\d+)/, 'A camisa $1 já está em outra ficha desta campanha. Escolha outro número.', 'numero'],
+  [/classe_repetida:(.*)/, 'A classe $1 já está em outra ficha desta campanha. Escolha outra classe.', 'dados'],
   [/invalid login credentials/i, 'Usuário ou senha não conferem.'],
   [/already registered|user_already_exists|saving new user/i, 'Esse usuário já existe. Escolha outro ou entre com ele.'],
   [/should be different|same_password/i, 'A senha nova precisa ser diferente da atual.'],
@@ -25,7 +27,9 @@ function conferir({ data, error }) {
   if (!error) return data;
   console.error(error);
   const bruto = `${error.code ?? ''} ${error.message ?? ''}`;
-  throw new Error(MENSAGENS.find(([re]) => re.test(bruto))?.[1] ?? `Algo deu errado: ${error.message}`);
+  const [re, texto, repetida] = MENSAGENS.find(([r]) => r.test(bruto)) ?? [];
+  // repetida: o campo da ficha que bateu com o de outro jogador.
+  throw Object.assign(new Error(re ? texto.replace('$1', () => bruto.match(re)[1]) : `Algo deu errado: ${error.message}`), { repetida });
 }
 
 /* ---------- conta ---------- */
@@ -77,6 +81,9 @@ export const listarParticipantes = async (id) =>
   conferir(await sb.from('participantes').select('jogador_id,jogador:perfis(usuario)').eq('campanha_id', id).order('entrou_em'));
 export const tirarParticipante = async (id, jogador) =>
   conferir(await sb.from('participantes').delete().eq('campanha_id', id).eq('jogador_id', jogador));
+
+// Só as classes dos jogadores, sem dono: é o que cada um pode saber das fichas dos outros.
+export const classesPegas = async (cid) => conferir(await sb.rpc('classes_pegas', { cid }));
 
 /* ---------- fichas ---------- */
 export const minhasFichas = async () => conferir(await sb.from('fichas').select(FICHA).eq('dono_id', eu.id).order('criada_em').order('numero'));

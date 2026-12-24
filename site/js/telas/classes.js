@@ -17,9 +17,11 @@ export const somas = (pontos) => Object.entries(pontos).map(([id, v]) => `${nome
 export const resumo = (c) => [...somas(c.atributos), ...somas(c.pericias)].join(', ');
 const simples = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-export async function escolherClasse(f, mudou) {
+// lerPegas devolve { pegas: [{ slug, nome }], travar }: as classes de outros jogadores da campanha e se elas ficam bloqueadas.
+export async function escolherClasse(f, mudou, lerPegas) {
   let classes;
-  try { classes = await lerClasses(); } catch { avisar('Não consegui carregar as classes. Tente de novo.'); return; }
+  let doOutro;
+  try { [classes, doOutro] = await Promise.all([lerClasses(), lerPegas()]); } catch { avisar('Não consegui carregar as classes. Tente de novo.'); return; }
 
   let escolhida;
   const detalhe = h('div', { className: 'detalhe', role: 'status' });
@@ -40,13 +42,16 @@ export async function escolherClasse(f, mudou) {
         h('p', {}, h('b', {}, 'Passiva: '), c.passiva || 'não está escrita no Discord.'),
         ...c.habilidades.map((x) => h('p', {}, h('b', {}, `${x.nome} (${x.custo}): `), x.efeito))));
   };
-  const itens = classes.map((c) => ({
-    busca: simples(c.nome),
-    el: h('label', { className: 'escolha opcao-classe' },
-      h('input', { type: 'radio', name: 'classe', 'aria-label': c.nome, checked: c.slug === f.classeSlug, onchange: () => escolher(c) }),
-      h('img', { src: R.imagemDaClasse(c.slug), alt: '', loading: 'lazy' }),
-      h('span', {}, c.nome)),
-  }));
+  const itens = classes.map((c) => {
+    const pega = c.slug !== f.classeSlug && doOutro.pegas.some((p) => p.slug === c.slug || simples(p.nome) === simples(c.nome));
+    return {
+      busca: simples(c.nome),
+      el: h('label', { className: `escolha opcao-classe${pega && doOutro.travar ? ' travada' : ''}` },
+        h('input', { type: 'radio', name: 'classe', 'aria-label': pega ? `${c.nome}, já pega` : c.nome, checked: c.slug === f.classeSlug, disabled: pega && doOutro.travar, onchange: () => escolher(c) }),
+        h('img', { src: R.imagemDaClasse(c.slug), alt: '', loading: 'lazy' }),
+        h('span', {}, c.nome), pega && h('small', {}, 'Já pega')),
+    };
+  });
   const nada = h('p', { className: 'ajuda', hidden: true }, 'Nenhuma classe com esse nome.');
   const busca = h('input', {
     type: 'search', placeholder: `Buscar entre as ${classes.length} classes`, 'aria-label': 'Buscar classe',

@@ -52,6 +52,48 @@ test('jogador vê a campanha e os colegas, mas não o código nem a ficha dos ou
   assert.deepEqual(ok(await bia.sb.from('fichas').update({ nome: 'x' }).eq('id', fichaAna.id).select()), []);
 });
 
+test('camisa e classe não se repetem entre jogadores; NPC não conta e o mestre pode', async () => {
+  const c = ok(await mestre.sb.from('campanhas').insert({ nome: 'Classes' }).select(CAMP).single());
+  const cod = ok(await mestre.sb.rpc('codigo_da_campanha', { cid: c.id }));
+  for (const p of [ana, bia]) ok(await p.sb.rpc('entrar_na_campanha', { cod }));
+  const doberman = { classe: 'Doberman', classeSlug: '20-doberman' };
+  const golem = { classe: 'Golem', classeSlug: '30-golem' };
+  const nova = (p, f) => p.sb.from('fichas').insert({ nome: 'x', campanha_id: c.id, ...f }).select().single();
+  const mudar = (p, f, dados) => p.sb.from('fichas').update(dados).eq('id', f.id).select();
+  const barrou = async (pedido, re) => assert.match((await pedido).error?.message ?? 'passou', re);
+
+  // NPC não ocupa: a Ana usa a camisa e a classe dele.
+  ok(await nova(mestre, { nome: 'Goro', numero: 10, dados: doberman }));
+  ok(await nova(mestre, { nome: 'Ryo', numero: 10, dados: golem }));
+  const deAna = ok(await nova(ana, { numero: 10, dados: doberman }));
+  // Entrar criando.
+  await barrou(nova(bia, { numero: 10 }), /numero_repetido:10/);
+  await barrou(nova(bia, { numero: 9, dados: doberman }), /classe_repetida:Doberman/);
+  await barrou(nova(bia, { dados: { classe: ' doberman ' } }), /classe_repetida/); // escrita à mão
+  await barrou(bia.sb.from('fichas').insert([{ nome: 'a', numero: 5, campanha_id: c.id }, { nome: 'b', numero: 5, campanha_id: c.id }]), /numero_repetido:5/);
+  // Entrar com uma ficha que já existia.
+  const deBia = ok(await nova(bia, { campanha_id: null, numero: 10, dados: golem }));
+  await barrou(mudar(bia, deBia, { campanha_id: c.id }), /numero_repetido:10/);
+  ok(await mudar(bia, deBia, { campanha_id: c.id, numero: 9 }));
+  // Trocar depois de entrar.
+  await barrou(mudar(bia, deBia, { numero: 10 }), /numero_repetido/);
+  await barrou(mudar(bia, deBia, { dados: doberman }), /classe_repetida/);
+  // Duas ao mesmo tempo: só uma fica com a camisa.
+  const corrida = await Promise.all([mudar(ana, deAna, { numero: 7 }), mudar(bia, deBia, { numero: 7 })]);
+  assert.equal(corrida.filter((r) => r.error).length, 1);
+  // O mestre pode repetir, e quem ficou repetido continua gravando o resto.
+  ok(await mudar(mestre, deBia, { numero: 1, dados: doberman }));
+  ok(await mudar(mestre, deAna, { numero: 1 }));
+  assert.equal(ok(await mudar(bia, deBia, { dados: { ...doberman, folego: 3 }, anotacoes: 'oi' })).length, 1);
+
+  // Quem joga sabe quais classes têm jogador, sem dono e sem as de NPC. Quem está de fora não sabe nada.
+  assert.deepEqual(ok(await bia.sb.rpc('classes_pegas', { cid: c.id })), [{ slug: '20-doberman', nome: 'Doberman' }]);
+  assert.deepEqual(ok(await fora.sb.rpc('classes_pegas', { cid: c.id })), []);
+  assert.ok((await cliente().rpc('classes_pegas', { cid: c.id })).error);
+  for (const [p, f] of [[ana, deAna], [bia, deBia]]) ok(await p.sb.from('fichas').delete().eq('id', f.id));
+  ok(await mestre.sb.from('campanhas').delete().eq('id', c.id));
+});
+
 test('jogador não edita nem apaga a campanha, nem tira outro jogador', async () => {
   assert.deepEqual(ok(await bia.sb.from('campanhas').update({ nome: 'x' }).eq('id', camp.id).select(CAMP)), []);
   assert.deepEqual(ok(await bia.sb.from('campanhas').delete().eq('id', camp.id).select(CAMP)), []);
