@@ -75,19 +75,31 @@ export function nivelDoXp(xp) {
 // Na classe, "bonusDaPassiva" diz o que a passiva soma sempre, sem condição:
 //   pericias: { id: bônus }
 //   escolher: { quantas, bonus, porDespertar, de }  o jogador escolhe as perícias; sem "de", vale qualquer uma
+//     porNivel e bonusPorNivel: quantas perícias e quanto de bônus cada nível depois do 1 soma
+//     critico: o dado que já é crítico nas escolhidas no nível 1, um a menos por nível; ele soma somaDoCritico, e dado 1 não tira nada
 //   comMinimo: { minimo, bonus, de }                soma nas perícias que já têm o mínimo sem a passiva
 // A ficha guarda as perícias sem esse bônus, que é somado na hora de usar.
 export const escolhasDaPassiva = (f) => {
-  const { quantas = 0, porDespertar = 0 } = f.pontosDaClasse?.bonusDaPassiva?.escolher ?? {};
-  return quantas + porDespertar * f.despertar;
+  const { quantas = 0, porDespertar = 0, porNivel = 0 } = f.pontosDaClasse?.bonusDaPassiva?.escolher ?? {};
+  return quantas + porDespertar * f.despertar + porNivel * (f.nivel - 1);
 };
+export const bonusDaEscolha = (f) => {
+  const { bonus, bonusPorNivel = 0 } = f.pontosDaClasse.bonusDaPassiva.escolher;
+  return bonus + bonusPorNivel * (f.nivel - 1);
+};
+const escolhidasNaPassiva = (f) => new Set((f.pontosDaClasse?.escolhidas ?? []).slice(0, escolhasDaPassiva(f)).filter(Boolean));
+// O crítico próprio da passiva nesta perícia, ou nulo se vale a regra geral.
+export function criticoDaPassiva(f, id) {
+  const { critico, somaDoCritico = CRITICO } = f.pontosDaClasse?.bonusDaPassiva?.escolher ?? {};
+  return critico && escolhidasNaPassiva(f).has(id) ? { de: Math.max(1, critico - (f.nivel - 1)), soma: somaDoCritico, um: 0 } : null;
+}
 export const opcoesDaPassiva = (f) => f.pontosDaClasse.bonusDaPassiva.escolher.de
   ?? Object.keys(PERICIAS).filter((id) => !PERICIAS_DE_CLASSE.includes(id) || f.periciasDeClasse.includes(id));
 export function bonusDaPassiva(f) {
   const { pericias = {}, escolher, comMinimo } = f.pontosDaClasse?.bonusDaPassiva ?? {};
   const total = { ...pericias };
   const somar = (id, v) => { total[id] = (total[id] ?? 0) + v; };
-  if (escolher) for (const id of new Set((f.pontosDaClasse.escolhidas ?? []).slice(0, escolhasDaPassiva(f)).filter(Boolean))) somar(id, escolher.bonus);
+  if (escolher) for (const id of escolhidasNaPassiva(f)) somar(id, bonusDaEscolha(f));
   if (comMinimo) for (const id of comMinimo.de) if (f.pericias[id] >= comMinimo.minimo) somar(id, comMinimo.bonus);
   return total;
 }
@@ -295,10 +307,11 @@ export const letra = (nota) => LETRAS.find(([minimo]) => nota >= minimo)[1];
 // O maior dado com 20 natural soma 10. Se qualquer dado cair 1, o resultado perde 3. As duas regras valem juntas.
 export const CRITICO = 10;
 export const PUNICAO_DO_UM = -3;
-// Média do maior de n d20, já com as duas regras.
-export function mediaDosDados(n) {
+const REGRA_GERAL = { de: 20, soma: CRITICO, um: PUNICAO_DO_UM };
+// Média do maior de n d20, já com as duas regras, ou com o crítico próprio de uma passiva.
+export function mediaDosDados(n, { de, soma, um } = REGRA_GERAL) {
   const ate = (v) => (v / 20) ** n; // chance de o maior dado ser no máximo v
-  let media = CRITICO * (1 - ate(19)) + PUNICAO_DO_UM * (1 - ate(19));
+  let media = soma * (1 - ate(de - 1)) + um * (1 - ate(19));
   for (let v = 1; v <= 20; v++) media += v * (ate(v) - ate(v - 1));
   return media;
 }
@@ -369,14 +382,14 @@ export const habilidadesNaNota = (f) => f.habilidades.map((hab) => ({
 }));
 
 // Quanto as habilidades somam, em média, em cada teste da perícia que rola n dados.
-function ganhoDasHabilidades(lidas, id, n) {
+function ganhoDasHabilidades(lidas, id, n, critico) {
   let vezes = 0;
   let soma = 0;
   for (const { usos, bonus } of lidas) {
     const b = bonus.find((x) => x.id === id);
     if (!b) continue;
     vezes += usos * b.parte;
-    soma += usos * b.parte * (b.bonus + mediaDosDados(n + b.dados) - mediaDosDados(n));
+    soma += usos * b.parte * (b.bonus + mediaDosDados(n + b.dados, critico) - mediaDosDados(n, critico));
   }
   return soma / Math.max(TESTES_POR_JOGO, vezes);
 }
@@ -384,7 +397,8 @@ function ganhoDasHabilidades(lidas, id, n) {
 // Perícia que está em dois atributos usa o melhor deles.
 const mediaDoTeste = (f, id, lidas) => {
   const n = dados(Math.max(...ATRIBUTOS.filter((a) => a.pericias.includes(id)).map((a) => f.atributos[a.id])));
-  return periciaFixa(f, id) + mediaDosDados(n) + ganhoDasHabilidades(lidas, id, n);
+  const critico = criticoDaPassiva(f, id) ?? REGRA_GERAL;
+  return periciaFixa(f, id) + mediaDosDados(n, critico) + ganhoDasHabilidades(lidas, id, n, critico);
 };
 
 const media = (lista) => lista.reduce((a, b) => a + b, 0) / lista.length;
@@ -410,7 +424,7 @@ const POSICAO_ESCRITA = [
 export function posicao(ficha) {
   const escrita = POSICAO_ESCRITA.find(([re]) => re.test((ficha.anotacoes ?? '').trim()));
   if (escrita) return escrita[1];
-  const nota = Object.fromEntries(notas(completar(ficha.dados)).areas.map((a) => [a.sigla, a.nota]));
+  const nota = Object.fromEntries(notas(completar(ficha.dados, ficha.feitos)).areas.map((a) => [a.sigla, a.nota]));
   if (nota.DEF > nota.PAS && nota.DEF > nota.CHU) return 'Defensor';
   return nota.PAS > nota.CHU ? 'Meio-campista' : 'Atacante';
 }
@@ -572,7 +586,8 @@ export function atualizarTextos(f, classes) {
 }
 
 // Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
-export function completar(d = {}) {
+// feitos é a coluna do banco com o que conta para o XP. O nível é calculado na hora e, por não ser enumerável, nunca é gravado.
+export function completar(d = {}, feitos = {}) {
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
   const f = {
     idade: '', altura: '', perna: '', despertar: 0, xpDoMestre: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '', sorteio: null,
@@ -588,6 +603,7 @@ export function completar(d = {}) {
       return tipo ? { ...h, tipo } : { ...h };
     }),
   };
+  Object.defineProperty(f, 'nivel', { get: () => nivelDoXp(xpTotal(feitos ?? {}, f.xpDoMestre)).nivel });
   acompanharFolego(f);
   return f;
 }

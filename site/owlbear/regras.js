@@ -1,5 +1,5 @@
 // Decisões da extensão, sem falar com o Owlbear nem com o banco.
-import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, completar, copiaNova, custos, dados, deslocamento, defesaCorpo, atencao, pericia, temPericia, trocaDaPericia } from '../js/regras.js';
+import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, completar, copiaNova, criticoDaPassiva, custos, dados, deslocamento, defesaCorpo, atencao, pericia, temPericia, trocaDaPericia } from '../js/regras.js';
 
 const ID = 'app.netlify.meusistemabl';
 // O que fica gravado no token todos na sala conseguem ler: por isso só o vínculo, nunca os números da ficha.
@@ -20,7 +20,7 @@ export const estaFurtivo = (item) => item.metadata[FURTIVO] === 'sim' || item.me
 
 // Com a lista de classes, a ficha recebe os textos e o bônus de passiva atuais, como quando abre no site.
 function emDia(ficha, classes) {
-  const f = completar(ficha.dados);
+  const f = completar(ficha.dados, ficha.feitos);
   atualizarTextos(f, classes);
   return f;
 }
@@ -30,7 +30,9 @@ export function numeros(ficha, classes = []) {
 }
 const nomeNaCola = (f, id) => {
   const troca = trocaDaPericia(f, id);
-  return troca ? `${PERICIAS[id]} (ou ${PERICIAS[troca]})` : PERICIAS[id];
+  const critico = criticoDaPassiva(f, id);
+  const avisos = [troca && `ou ${PERICIAS[troca]}`, critico && `crítico ${critico.de}+`].filter(Boolean);
+  return avisos.length ? `${PERICIAS[id]} (${avisos.join(', ')})` : PERICIAS[id];
 };
 // Cola das perícias: os dados são do atributo, então aparecem uma vez só; cada perícia mostra o bônus.
 export function cola(ficha, classes = []) {

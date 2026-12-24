@@ -40,6 +40,7 @@ test('ficha vazia começa com atributos em 1; a salva mantém o que tem', () => 
 });
 test('média dos dados conta o crítico', () => {
   assert.ok(Math.abs(R.mediaDosDados(1) - 10.85) < 1e-9); // 10,5 + 10 × 0,05 − 3 × 0,05
+  assert.ok(Math.abs(R.mediaDosDados(1, { de: 19, soma: 5, um: 0 }) - 11) < 1e-9); // 10,5 + 5 × 0,1
   assert.ok(Math.abs(R.mediaDosDados(2) - 14.5075) < 1e-9); // 13,825 + 10 × 0,0975 − 3 × 0,0975
 });
 test('pesos de cada área somam 1 e usam perícias que existem', () => {
@@ -150,6 +151,30 @@ test('bônus da passiva soma sozinho e sai com a classe', () => {
   R.tirarClasse(f);
   assert.equal(R.temPericia(f, 'mira'), false);
 });
+test('passiva que cresce com o nível: perícias, bônus e crítico', () => {
+  const escolher = { quantas: 1, bonus: 1, porNivel: 1, bonusPorNivel: 1, critico: 19, somaDoCritico: 5 };
+  const classes = [{ nome: 'X', slug: 'x', atributos: {}, pericias: {}, passiva: 'p', habilidades: [], bonusDaPassiva: { escolher } }];
+  const dados = { classeSlug: 'x', pontosDaClasse: { atributos: {}, pericias: {}, passiva: 'p', escolhidas: ['chute', 'drible', 'passe'] } };
+  const no = (feitos, mais) => { const f = R.completar({ ...dados, ...mais }, feitos); R.atualizarTextos(f, classes); return f; };
+  const ve = (f) => ['chute', 'drible', 'passe'].map((id) => [R.pericia(f, id), R.criticoDaPassiva(f, id)?.de]);
+  const nada = [0, undefined];
+  assert.deepEqual(ve(no({})), [[1, 19], nada, nada]);
+  assert.deepEqual(ve(no({ gols: 5 })), [[2, 18], [2, 18], nada]);
+  assert.deepEqual(ve(no({ gols: 5 }, { xpDoMestre: 20 })), [[3, 17], [3, 17], [3, 17]]);
+  assert.deepEqual(R.criticoDaPassiva(no({}), 'chute'), { de: 19, soma: 5, um: 0 });
+  assert.equal(R.criticoDaPassiva(no({}, { xpDoMestre: 9999 }), 'chute').de, 1); // sem piso, mas não passa do menor dado
+
+  // O XP que o mestre muda com a ficha aberta vale na hora, e o nível nunca é gravado.
+  const f = no({});
+  f.xpDoMestre = 15;
+  assert.deepEqual(ve(f), [[2, 18], [2, 18], nada]);
+  assert.ok(!('nivel' in JSON.parse(JSON.stringify(f))));
+
+  // Outra classe com escolha não muda com o nível.
+  classes[0] = { ...classes[0], bonusDaPassiva: { escolher: { quantas: 1, bonus: 2 } } };
+  assert.deepEqual(ve(no({ gols: 5 })), [[2, undefined], nada, nada]);
+});
+
 test('troca de perícia: só nas escolhidas, até o limite, e sai com a classe', () => {
   const classe = (mais) => ({ nome: 'X', slug: 'x', atributos: {}, pericias: {}, passiva: 'p', habilidades: [], ...mais });
   const troca = { trocaDePericia: { quantas: 2, por: 'enganacao' } };

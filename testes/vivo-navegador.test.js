@@ -202,6 +202,30 @@ test('Atacante Controlador: escolhe 2 perícias e só nelas a ficha mostra o tes
   assert.equal(await escolha(1).inputValue(), 'chute');
 });
 
+test('Atacante Especializado: cada nível abre uma perícia, aumenta o bônus e baixa o crítico', async () => {
+  const { mestre, ana, criar } = await mesa();
+  const slug = '24-atacante-especializado';
+  const dados = ok(await ana.sb.from('classes').select('dados').eq('slug', slug).single()).dados;
+  const id = await criar(ana, { nome: 'Barou', dados: { classe: dados.nome, classeSlug: slug, passiva: dados.passiva, pericias: dados.pericias,
+    pontosDaClasse: { atributos: dados.atributos, pericias: dados.pericias, passiva: dados.passiva } } });
+  const a = await entrar(ana, `ficha/${id}/habilidades`);
+  const escolha = (n) => a.getByLabel(`Perícia da passiva ${n} `);
+  await a.getByLabel('Perícia da passiva 1 (+1)').selectOption('Acrobacia');
+  assert.equal(await escolha(2).count(), 0);
+  await a.waitForFunction(() => document.querySelector('.estado').textContent === 'Salvo');
+  // O mestre dá XP, e a ficha aberta do jogador acompanha.
+  const m = await entrar(mestre, `ficha/${id}/jogador`);
+  await m.getByLabel('XP dado pelo mestre').fill('15');
+  await a.getByLabel('Perícia da passiva 2 (+2)').waitFor();
+  assert.equal(await escolha(1).inputValue(), 'acrobacia');
+  assert.equal(await escolha(2).locator('option', { hasText: /^Acrobacia$/ }).evaluate((o) => o.disabled), true);
+  await escolha(2).selectOption('Reflexo');
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/especializado-escolha.png`, fullPage: true });
+  await a.getByRole('tab', { name: 'Atributos' }).click();
+  assert.deepEqual(await a.locator('.atributo li', { hasText: 'crítico com 18 ou mais soma 5, dado 1 não tira 3' }).locator('span').evaluateAll((s) => s.map((x) => x.firstChild.textContent)), ['Acrobacia', 'Reflexo']);
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/especializado-atributos.png`, fullPage: true });
+});
+
 test('cópias do Atacante Completo: copia, troca com o limite cheio e volta ao normal quando a partida acaba', async () => {
   const { mestre, ana, c, criar } = await mesa();
   const id = await criar(ana, { nome: 'Isagi', dados: { classe: 'Atacante Completo', classeSlug: '07-atacante-completo', folego: { atual: 20, max: 20 } } });
@@ -269,6 +293,7 @@ test('classes: só o editor muda, o banco confere e guarda como era', async () =
     const errados = [
       { ...dados, nome: ' ' }, { ...dados, atributos: { forca: 2 } }, { ...dados, pericias: { chute: 'x' } }, { ...dados, pericias: { chute: 1.5 } },
       { ...dados, passiva: null }, { ...dados, bonusDaPassiva: { pericias: { chute: 99 } } }, { ...dados, bonusDaPassiva: { escolher: { bonus: 2 } } },
+      { ...dados, bonusDaPassiva: { escolher: { quantas: 1, bonus: 1, critico: 21 } } }, { ...dados, bonusDaPassiva: { escolher: { quantas: 1, bonus: 1, outro: 1 } } },
       { ...dados, bonusDaPassiva: { comMinimo: { bonus: 2, minimo: 2, de: ['nada'] } } }, { ...dados, habilidades: [{ ...h1, custo: 'dez' }] },
       { ...dados, habilidades: [h1, { ...h2, nome: h1.nome }] }, { ...dados, habilidades: {} }, [],
     ];

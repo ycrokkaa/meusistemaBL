@@ -43,6 +43,13 @@ test('a cola avisa em quais perícias dá para rolar outra no lugar', () => {
   assert.deepEqual(r.cola(ficha, classes)[0].pericias.map((p) => p.nome), ['Corpo a Corpo', 'Cabeceio', 'Chute (ou Enganação)']);
 });
 
+test('a cola mostra o crítico menor da passiva e o bônus do nível', () => {
+  const classes = [{ slug: 'x', nome: 'X', atributos: {}, pericias: {}, passiva: '', habilidades: [], bonusDaPassiva: { escolher: { quantas: 1, bonus: 1, porNivel: 1, bonusPorNivel: 1, critico: 19, somaDoCritico: 5 } } }];
+  const ficha = { feitos: { gols: 5 }, dados: { classeSlug: 'x', pontosDaClasse: { atributos: {}, pericias: {}, passiva: '', escolhidas: ['chute'] } } };
+  const [potencia] = r.cola(ficha, classes);
+  assert.deepEqual(potencia.pericias.map((p) => [p.nome, p.bonus]), [['Corpo a Corpo', '+0'], ['Cabeceio', '+0'], ['Chute (crítico 18+)', '+2']]);
+});
+
 test('a cola das habilidades traz o texto atual da classe, respeita o editado à mão e termina na passiva', () => {
   const classes = [{ slug: 'x', nome: 'X', atributos: {}, pericias: {}, passiva: 'nova', habilidades: [{ nome: 'Finta', custo: '9/11', efeito: 'atual' }] }];
   const habilidades = [{ nome: 'Finta', custo: '5', efeito: 'velho', daClasse: true, tipo: 'classe' }, { nome: 'Minha', custo: '3', efeito: 'à mão' }];
