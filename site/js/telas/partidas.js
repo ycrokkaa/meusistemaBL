@@ -104,11 +104,50 @@ function escolherTimes(c, times, partidas) {
 }
 
 /* ---------- lista ---------- */
-function cartaoPartida(p) {
+function cartaoPartida(p, situacao) {
   const [a, b] = F.placar(p.dados);
   return h('li', {}, h('a', { href: `#/partida/${p.id}`, className: 'jogo' },
     h('span', {}, p.dados.a.nome), h('b', { className: 'gols' }, `${a} x ${b}`), h('span', {}, p.dados.b.nome),
-    h('small', {}, `${p.fase}ª fase${p.fase === 2 ? `, ${F.nomeDaEtapa(p.dados.a.jogadores.length)}` : ''}`)));
+    h('small', {}, situacao ?? `${p.fase}ª fase${p.fase === 2 ? `, ${F.nomeDaEtapa(p.dados.a.jogadores.length)}` : ''}`)));
+}
+
+const criarRodada = (c, i, { jogos }) => {
+  const faltam = jogos.filter((j) => !j.partida);
+  const vazios = [...new Set(faltam.flatMap((j) => [j.a, j.b]).filter((t) => !t.jogadores.length).map((t) => t.nome))];
+  dialogoFormulario(`Criar os jogos da rodada ${i + 1}?`, {
+    botao: 'Criar jogos',
+    enviar: async () => {
+      const time = (t) => ({ nome: t.nome, jogadores: t.jogadores });
+      await banco.criarPartidas(faltam.map(({ a, b }) => ({
+        campanha_id: c.id, fase: 1, time_a: a.id, time_b: b.id, dados: { a: time(a), b: time(b), gols: [], roubado: null },
+      })));
+      mudou();
+    },
+  },
+  h('p', {}, `${faltam.map((j) => `${j.a.nome} x ${j.b.nome}`).join(', ')}.`),
+  h('p', { className: 'ajuda' }, 'Cada time entra com o elenco inteiro que tem agora. Para escolher quem joga, crie a partida sozinha.'),
+  vazios.length > 0 && h('p', { className: 'alerta' }, `Sem jogadores: ${vazios.join(', ')}. Coloque o elenco antes, na aba Classificação.`));
+};
+
+// Todos os jogos de um grupo da 1ª fase, rodada por rodada.
+function jogosDoGrupo(c, mestre, g, partidas) {
+  const lista = F.calendario(g.times, partidas);
+  if (!lista.length) return null;
+  const todos = lista.flatMap((r) => r.jogos);
+  const feitos = todos.filter((j) => j.partida?.encerrada_em).length;
+  const atual = lista.findIndex((r) => !r.feita);
+  const jogo = ({ a, b, partida }) => (partida ? cartaoPartida(partida, partida.encerrada_em ? 'Encerrada' : 'Em andamento')
+    : h('li', {}, h('div', { className: 'jogo' }, h('span', {}, a.nome), h('b', { className: 'gols' }, 'x'), h('span', {}, b.nome),
+      mestre ? h('button', { type: 'button', 'aria-label': `Criar partida ${a.nome} x ${b.nome}`, onclick: () => criarPartidaCom(c, 1, [a, b], partidas) }, 'Criar partida')
+        : h('small', {}, 'A jogar'))));
+  return h('section', { className: 'folha' },
+    h('div', { className: 'cabeca' }, h('h2', {}, `Jogos do ${g.nome}`), h('span', { className: 'ajuda' }, `${feitos} de ${todos.length} feitos`)),
+    h('p', { className: 'ajuda' }, `Todos se enfrentam uma vez, em ${lista.length} ${lista.length === 1 ? 'rodada' : 'rodadas'}. A ordem foi sorteada.`),
+    h('div', { className: 'rodadas' }, lista.map((r, i) => h('section', { className: i === atual ? 'atual' : '' },
+      h('h3', {}, `Rodada ${i + 1}`, r.feita ? ', feita' : ''),
+      h('ul', { className: 'jogos' }, r.jogos.map(jogo)),
+      r.folga && h('p', { className: 'ajuda' }, `Folga: ${r.folga.nome}`),
+      mestre && i === atual && r.jogos.some((j) => !j.partida) && h('button', { type: 'button', className: 'principal', onclick: () => criarRodada(c, i, r) }, `Criar jogos da rodada ${i + 1}`)))));
 }
 
 export const abaPartidas = (c, mestre) => viva(async () => {
@@ -117,13 +156,14 @@ export const abaPartidas = (c, mestre) => viva(async () => {
   const feitas = partidas.filter((p) => p.encerrada_em).sort((x, y) => Date.parse(y.encerrada_em) - Date.parse(x.encerrada_em));
   const bloco = (titulo, lista, vazio, botao) => h('section', { className: 'folha' },
     h('div', { className: 'cabeca' }, h('h2', {}, titulo), botao),
-    lista.length ? h('ul', { className: 'jogos' }, lista.map(cartaoPartida)) : h('p', { className: 'vazio' }, vazio));
+    lista.length ? h('ul', { className: 'jogos' }, lista.map((p) => cartaoPartida(p))) : h('p', { className: 'vazio' }, vazio));
   const semTimes = times.length < 2;
   return [
     bloco('Em andamento', abertas,
       mestre && semTimes ? 'Primeiro monte os times na aba Classificação. Depois a partida é criada aqui.' : 'Nenhuma partida rolando agora.',
       mestre && !semTimes && h('button', { type: 'button', className: 'principal', onclick: () => escolherTimes(c, times, partidas) }, 'Criar partida')),
     abertas.length > 0 && arteDosTimes(abertas),
+    ...F.grupos(times, partidas).map((g) => jogosDoGrupo(c, mestre, g, partidas)),
     feitas.length > 0 && bloco('Encerradas', feitas, ''),
   ];
 });

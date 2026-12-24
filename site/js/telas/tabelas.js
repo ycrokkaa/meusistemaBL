@@ -3,7 +3,7 @@ import { h, campo, avisar, confirmar, dialogoFormulario } from '../dom.js';
 import * as banco from '../banco.js';
 import * as F from '../fases.js';
 import { arteDaClassificacao, arteDoGrupo } from './arte.js';
-import { viva, mudou, criarPartidaCom } from './partidas.js';
+import { viva, mudou } from './partidas.js';
 import { lerContagem } from './contagem.js';
 import { sortearNoGrupo, sortearTimes } from './sorteio.js';
 
@@ -83,7 +83,7 @@ campo('Nome do grupo', h('input', { name: 'grupo', required: true, maxLength: 40
 campo('Times', h('textarea', { name: 'times', rows: 6, required: true, value: F.TIMES_DO_GRUPO.join('\n') }), 'Um por linha. Os jogadores entram depois, em cada time.'),
 npcs.length > 0 && h('div', { className: 'opcoes' }, h('label', { className: 'escolha' }, h('input', { type: 'checkbox', name: 'sortear', checked: true }), 'Sortear os NPCs nos times')));
 
-function tabelaDoGrupo(g, { mestre, editar, partidas, c, sortearNpcs }) {
+function tabelaDoGrupo(g, { mestre, editar, c, sortearNpcs }) {
   const pendentes = g.faltam.length;
   return h('section', { className: 'folha' },
     h('div', { className: 'cabeca' }, h('h2', {}, g.nome),
@@ -106,13 +106,7 @@ function tabelaDoGrupo(g, { mestre, editar, partidas, c, sortearNpcs }) {
       l.melhores.length === 0 ? 'ninguém pontuou ainda'
         : l.melhores.length === 1 ? `${l.melhores[0].nome}, ${l.melhores[0].pontos} ${l.melhores[0].pontos === 1 ? 'ponto' : 'pontos'}`
           : `${nomes(l.melhores)} empatados em pontos e gols. Você decide.`))),
-    mestre && pendentes > 0 && h('details', {}, h('summary', {}, 'Jogos que faltam'),
-      h('ul', { className: 'linhas' }, g.faltam.map(([a, b]) => {
-        const aberta = partidas.find((p) => !p.encerrada_em && [p.time_a, p.time_b].includes(a.id) && [p.time_a, p.time_b].includes(b.id));
-        return h('li', {}, h('div', {}, h('b', {}, `${a.nome} x ${b.nome}`),
-          aberta ? h('a', { href: `#/partida/${aberta.id}` }, 'Abrir partida')
-            : h('button', { type: 'button', 'aria-label': `Criar partida ${a.nome} x ${b.nome}`, onclick: () => criarPartidaCom(c, 1, [a, b], partidas) }, 'Criar partida')));
-      }))));
+    pendentes > 0 && h('a', { href: `#/campanha/${c.id}/partidas` }, 'Ver os jogos, rodada por rodada'));
 }
 
 function tabelaArtilharia(partidas, fase) {
@@ -141,7 +135,7 @@ function primeira({ c, mestre, times, partidas, fichas, npcs, contagem }) {
           h('button', { type: 'button', className: 'principal', onclick: () => criarGrupo(c, grupos.length, npcs) }, 'Criar grupo'))),
       h('p', {}, `Todos jogam contra todos no grupo. Vitória vale ${F.PONTOS.vitoria}, empate ${F.PONTOS.empate} e derrota ${F.PONTOS.derrota}. Passam os ${F.CLASSIFICADOS_POR_GRUPO} primeiros e quem tem mais pontos em cada time que caiu.`),
       !grupos.length && h('p', { className: 'vazio' }, mestre ? 'Crie um grupo para a tabela aparecer. Ele já vem com os times V, W, X, Y e Z do anime.' : 'O mestre ainda não montou os grupos.')),
-    ...grupos.map((g) => tabelaDoGrupo(g, { mestre, editar, partidas, c, sortearNpcs: npcs.length > 0 && ((grupo) => sortearNoGrupo(c, grupo, npcs, times)) })),
+    ...grupos.map((g) => tabelaDoGrupo(g, { mestre, editar, c, sortearNpcs: npcs.length > 0 && ((grupo) => sortearNoGrupo(c, grupo, npcs, times)) })),
     mestre && daFase.length > 0 && apagarTimes(daFase, partidas),
     tabelaArtilharia(partidas, 1),
   ];

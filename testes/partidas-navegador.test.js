@@ -120,14 +120,14 @@ test('duas fases, da criação dos times até as artes', async () => {
   assert.match(await linha('Barou').innerText(), /na frente\s+5\s+2\s+0\s+0\s+1/);
   await foto(m, 'c1-escudo');
   await ir(m, 'partidas');
-  await m.getByRole('link', { name: /Time Z/ }).click();
+  await m.getByRole('link', { name: /Time Z/ }).first().click();
   await botao(m, 'Tirar o gol 4').click();
   await m.getByRole('heading', { name: 'Time Z 2, Time X 1' }).waitFor();
   await ir(m, 'partidas');
   await botao(m, 'Baixar imagem').waitFor();
   assert.equal(await baixar(m, 'arte-times', 'Tabela de times'), 'tabela-de-times.png');
   await foto(m, 'p2-partidas');
-  await m.getByRole('link', { name: /Time Z/ }).click();
+  await m.getByRole('link', { name: /Time Z/ }).first().click();
   await botao(m, 'Encerrar partida').click();
   await botao(m, 'Encerrar e criar a arte').click();
   assert.equal(await baixar(m, 'arte-resultado', 'Arte do resultado'), 'resultado.png');
@@ -138,6 +138,24 @@ test('duas fases, da criação dos times até as artes', async () => {
   assert.match(await m.locator('table').first().locator('tbody tr').first().innerText(), /Time Z[\s\S]*3\s+1\s+1\s+0\s+0\s+2\s+1\s+1/);
   await m.getByText('Só você vê esta lista').waitFor();
   await foto(m, 'p4-primeira');
+
+  // Jogos do grupo: 5 rodadas de 2, com folga. O que já foi jogado aparece, e a rodada cria só o que falta.
+  await m.getByRole('link', { name: 'Ver os jogos, rodada por rodada' }).click();
+  await m.getByText('1 de 10 feitos').waitFor();
+  assert.equal(await m.locator('.rodadas > section').count(), 5);
+  assert.equal(await m.getByText(/^Folga: Time/).count(), 5);
+  assert.equal(await m.getByRole('button', { name: /^Criar partida Time/ }).count(), 9);
+  const naRodada = await m.locator('.rodadas > .atual').getByRole('button', { name: /^Criar partida Time/ }).count();
+  await foto(m, 'j1-jogos');
+  await botao(m, 'Criar jogos da rodada 1').click();
+  await botao(m, 'Criar jogos').click();
+  await m.getByRole('dialog').waitFor({ state: 'detached' });
+  await m.waitForFunction((n) => document.querySelectorAll('.rodadas div.jogo').length === n, 9 - naRodada);
+  assert.equal(await m.getByRole('button', { name: /^Criar jogos da rodada/ }).count(), 0);
+  const { data: criadas } = await mestre.sb.from('partidas').select('id').is('encerrada_em', null);
+  assert.equal(criadas.length, naRodada);
+  for (const { id } of criadas) await mestre.sb.from('partidas').delete().eq('id', id);
+  await ir(m, 'tabelas');
 
   // 2ª fase: prova, times, partida e jogador roubado.
   await m.getByRole('radio', { name: '2ª fase' }).check();
@@ -209,7 +227,11 @@ test('duas fases, da criação dos times até as artes', async () => {
   assert.equal(await j.evaluate(() => [...document.querySelectorAll('#painel-importantes .rolar:has(.texto)')].filter((x) => x.scrollWidth > x.clientWidth).length), 0);
   await foto(j, 'p9-importantes-celular');
   await ir(j, 'partidas');
-  await j.getByRole('link', { name: /Time Z/ }).click();
+  await j.getByText('1 de 10 feitos').waitFor();
+  assert.equal(await j.getByRole('button', { name: /Criar/ }).count(), 0);
+  assert.ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await foto(j, 'j2-jogos-celular');
+  await j.getByRole('link', { name: /Time Z/ }).first().click();
   await botao(j, 'Baixar imagem').waitFor();
   assert.equal(await botao(j, 'Reabrir partida').count(), 0);
   assert.ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -221,7 +243,7 @@ test('duas fases, da criação dos times até as artes', async () => {
   // Os botões cabem no celular do mestre, com partida aberta.
   const mc = await entrar(mestre, { width: 390, height: 844 });
   await ir(mc, 'partidas');
-  await mc.getByRole('link', { name: /Time Z/ }).click();
+  await mc.getByRole('link', { name: /Time Z/ }).first().click();
   await botao(mc, 'Reabrir partida').click();
   await botao(mc.getByRole('dialog'), 'Reabrir').click();
   await botao(mc, 'Gol de Barou').waitFor();

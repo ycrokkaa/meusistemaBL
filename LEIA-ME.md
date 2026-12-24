@@ -21,6 +21,8 @@ A aba **Classes** da campanha mostra as que já têm dono. Quem joga recebe só 
 
 Entre as fichas dos jogadores, camisa e classe não se repetem na campanha. Quem trava é o banco (`conferir_repetida`), na entrada e em qualquer troca. NPC não ocupa nem é barrado, e o mestre pode repetir na ficha de um jogador: a tela só avisa.
 
+Na aba **Partidas**, cada grupo da 1ª fase mostra todos os jogos em rodadas, cada dupla uma vez, com folga quando o número de times é ímpar. A conta está em `rodadas()`, no `fases.js`, e nada fica guardado: a ordem vem dos ids dos times, então só muda se entrar ou sair um time do grupo. A partida só existe no banco quando o mestre cria.
+
 NPC é uma ficha do próprio mestre que está na campanha dele; não há tabela nem marca separada no banco. Elas ficam na aba **NPCs**, que só o mestre vê, e a aba **Elenco** mostra só as dos jogadores. Em **Classificação**, o mestre sorteia os NPCs nos times de um grupo da 1ª fase ou cria times sorteados na 2ª. A conta está em `sortear()`, no `site/js/fases.js`: primeiro iguala o tamanho dos times, depois as posições. A posição vem do começo das anotações da ficha (`posicao()`, em `site/js/regras.js`).
 
 ## Importar fichas em JSON

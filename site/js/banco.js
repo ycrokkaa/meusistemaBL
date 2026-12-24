@@ -117,6 +117,8 @@ export const apagarTime = async (id) => conferir(await sb.from('times').delete()
 export const listarPartidas = async (cid) => conferir(await sb.from('partidas').select(PARTIDA).eq('campanha_id', cid).order('criada_em'));
 export const lerPartida = async (id) => conferir(await sb.from('partidas').select(PARTIDA).eq('id', id).maybeSingle());
 export const criarPartida = async (dados) => conferir(await sb.from('partidas').insert(dados).select('id').single()).id;
+// Todas ou nenhuma, para uma falha no meio não deixar a rodada pela metade.
+export const criarPartidas = async (lista) => conferir(await sb.from('partidas').insert(lista));
 export const apagarPartida = async (id) => conferir(await sb.from('partidas').delete().eq('id', id));
 // Como na ficha: só grava em cima da versão que está na tela.
 export async function salvarPartida(p, dados) {
