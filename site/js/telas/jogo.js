@@ -82,6 +82,9 @@ export function painelDoJogo(f, salvar, souMestre, lerPegas) {
     h('dl', { className: 'contas' }, R.valoresFixos.map((v) => h('div', {}, h('dt', {}, v.nome), conta(h('dd', {}), (el) => {
       const { total, conta: soma } = R.valorFixo(f, v.id);
       el.replaceChildren(`${soma} = `, h('b', {}, `${total}${v.unidade ?? ''}`));
+      if (v.id !== 'deslocamento') return;
+      const { normal, reta } = R.deslocamentoComBola(f);
+      el.append(h('br'), 'Com a bola: ', h('b', {}, `${normal} m`), ', ou ', h('b', {}, `${reta} m`), ' em linha reta');
     })))),
     h('p', { className: 'ajuda' }, 'A metade do atributo é arredondada para baixo.'),
     livres,
