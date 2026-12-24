@@ -1,5 +1,7 @@
 import { h, campo, dialogoFormulario } from '../dom.js';
-import { quemSou, listarCampanhas, criarCampanha, entrarNaCampanha, minhasFichas } from '../banco.js';
+import { recarregar } from '../app.js';
+import { clicando, seMudou } from '../vivo.js';
+import { quemSou, novidades, listarCampanhas, criarCampanha, entrarNaCampanha, minhasFichas } from '../banco.js';
 import { botaoImportar } from './importar.js';
 import { elenco, heroi, botaoCriarFicha } from './pecas.js';
 
@@ -14,9 +16,11 @@ const entrar = () => dialogoFormulario('Entrar numa campanha', {
 }, campo('Código', h('input', { name: 'codigo', required: true, className: 'codigo', autocomplete: 'off', spellcheck: false }), 'São 8 letras e números. Quem passa é o mestre.'));
 
 export async function telaInicio() {
+  const marca = await novidades();
   const [campanhas, fichas] = await Promise.all([listarCampanhas(), minhasFichas()]);
   const eu = quemSou();
   return {
+    olhar: seMudou(marca, () => novidades(), () => recarregar(() => !clicando())),
     conteudo: [
       heroi({ titulo: 'Campanhas' },
         h('div', { className: 'acoes' },

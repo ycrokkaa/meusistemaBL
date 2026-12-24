@@ -3,7 +3,7 @@ import { h, campo, dialogoFormulario } from '../dom.js';
 import * as banco from '../banco.js';
 import { posicao } from '../regras.js';
 import { POSICOES, TAMANHO_FINAL, TAMANHO_INICIAL, sortear } from '../fases.js';
-import { mudou } from './partidas.js';
+import { mudou } from '../vivo.js';
 
 const comPosicao = (f) => ({ id: f.id, nome: f.nome, numero: f.numero, ficha: true, posicao: posicao(f) });
 const paraOTime = ({ posicao: _, ...j }) => j;

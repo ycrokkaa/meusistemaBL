@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { URL_LOCAL, CHAVE_LOCAL, contaNova } from './apoio.js';
 
 const FOTOS = process.env.FOTOS;
-const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json', webp: 'image/webp' };
+const TIPOS = { html: 'text/html', txt: 'text/plain', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json', webp: 'image/webp' };
 let servidor, base, navegador;
 const erros = [];
 

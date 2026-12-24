@@ -25,6 +25,14 @@ Na aba **Partidas**, cada grupo da 1ª fase mostra todos os jogos em rodadas, ca
 
 NPC é uma ficha do próprio mestre que está na campanha dele; não há tabela nem marca separada no banco. Elas ficam na aba **NPCs**, que só o mestre vê, e a aba **Elenco** mostra só as dos jogadores. Em **Classificação**, o mestre sorteia os NPCs nos times de um grupo da 1ª fase ou cria times sorteados na 2ª. A conta está em `sortear()`, no `site/js/fases.js`: primeiro iguala o tamanho dos times, depois as posições. A posição vem do começo das anotações da ficha (`posicao()`, em `site/js/regras.js`).
 
+## Atualização sem recarregar
+
+A cada 3 segundos, com a aba visível, a tela pede ao banco uma marca (`novidades`) que muda quando muda algo que aquela conta pode ver. Só então ela busca o resto. A função roda com o acesso de quem chama: para o jogador, a marca não se mexe com NPC, dribles ou roubos. Tabela nova que aparece na tela precisa entrar nela.
+
+Cada tela devolve `olhar`, e as abas usam `viva()`, em `site/js/vivo.js`. A troca mantém foco, rolagem e blocos abertos. A ficha espera enquanto há gravação, janela ou habilidade em edição. Se duas pessoas gravam a mesma ficha, `site/js/juntar.js` junta as mudanças e só para quando as duas mudaram a mesma coisa.
+
+O Netlify escreve `site/versao.txt` a cada publicação (comando no `netlify.toml`). O site aberto confere esse arquivo a cada minuto e recarrega quando a pessoa está parada. No repositório ele fica vazio.
+
 ## Importar fichas em JSON
 
 O botão **Importar JSON** fica ao lado de **Criar ficha**, no início, no Elenco do jogador e na aba NPCs do mestre. **Baixar modelo**, na mesma janela, dá um arquivo de exemplo. Só `nome` é obrigatório.

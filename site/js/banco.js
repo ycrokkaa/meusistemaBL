@@ -10,7 +10,7 @@ const CAMPANHA = 'id,nome,descricao,mestre_id,criada_em,mestre:perfis!mestre_id(
 const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,atualizada_em,dono:perfis!dono_id(usuario),campanha:campanhas(id,nome,mestre_id)';
 
 const MENSAGENS = [
-  [/despertar_so_o_mestre/, 'Só o mestre da campanha muda o despertar. Recarregue a página.'],
+  [/despertar_so_o_mestre/, 'Só o mestre da campanha muda o despertar.'],
   [/numero_repetido:(\d+)/, 'A camisa $1 já está em outra ficha desta campanha. Escolha outro número.', 'numero'],
   [/classe_repetida:(.*)/, 'A classe $1 já está em outra ficha desta campanha. Escolha outra classe.', 'dados'],
   [/invalid login credentials/i, 'Usuário ou senha não conferem.'],
@@ -65,6 +65,8 @@ export async function trocarSenha(atual, nova) {
 export const sair = () => sb.auth.signOut({ scope: 'local' });
 
 /* ---------- campanhas ---------- */
+// Muda quando muda algo que esta conta pode ver na campanha; sem campanha, na tela inicial.
+export const novidades = async (cid = null) => conferir(await sb.rpc('novidades', { cid }));
 export const listarCampanhas = async () => conferir(await sb.from('campanhas').select(CAMPANHA).order('criada_em'));
 export const lerCampanha = async (id) => conferir(await sb.from('campanhas').select(CAMPANHA).eq('id', id).maybeSingle());
 export const criarCampanha = async (nome) => conferir(await sb.from('campanhas').insert({ nome }).select('id').single()).id;
@@ -123,7 +125,7 @@ export const apagarPartida = async (id) => conferir(await sb.from('partidas').de
 // Como na ficha: só grava em cima da versão que está na tela.
 export async function salvarPartida(p, dados) {
   const linhas = conferir(await sb.from('partidas').update(dados).eq('id', p.id).eq('atualizada_em', p.atualizada_em).select(PARTIDA));
-  if (!linhas[0]) throw new Error('Esta partida mudou em outra aba ou aparelho. Recarregue a página para ver a versão atual.');
+  if (!linhas[0]) throw new Error('Esta partida mudou em outra aba ou aparelho. Feche esta janela, espere a tela se atualizar e marque de novo.');
   return linhas[0];
 }
 

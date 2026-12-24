@@ -1,46 +1,26 @@
 // Aba Partidas e a tela de uma partida: criar, marcar gols, encerrar e gerar a arte.
 import { h, campo, avisar, confirmar, abrirDialogo, dialogoFormulario, trocarTexto } from '../dom.js';
 import * as banco from '../banco.js';
+import { clicando, mudou, seMudou, trocarNos, viva } from '../vivo.js';
 import * as F from '../fases.js';
+import { mostrar } from '../app.js';
 import { contadores, lerContagem } from './contagem.js';
 import { arteDoResultado, arteDaRodada, arteDosTimes } from './arte.js';
-
-/* ---------- telas que se refazem sozinhas ---------- */
-const MUDOU = 'partidas-mudaram';
-export const mudou = () => document.dispatchEvent(new Event(MUDOU));
-
-// Caixa que carrega de novo quando algo muda, sem trocar de aba nem voltar ao topo.
-export async function viva(carregar) {
-  const caixa = h('div', { className: 'viva' });
-  let vez = 0;
-  const refazer = async () => {
-    const minha = ++vez;
-    const nos = (await carregar()).flat().filter(Boolean);
-    if (minha === vez) caixa.replaceChildren(...nos);
-  };
-  const ouvir = () => {
-    if (!caixa.isConnected) { document.removeEventListener(MUDOU, ouvir); return; }
-    refazer().catch((e) => avisar(e.message));
-  };
-  await refazer();
-  document.addEventListener(MUDOU, ouvir);
-  return caixa;
-}
 
 const nomeCom = (j) => (j.numero == null ? j.nome : `${j.numero} ${j.nome}`);
 const LADOS = ['a', 'b'];
 const outro = (lado) => (lado === 'a' ? 'b' : 'a');
 
 /* ---------- marcar gol ---------- */
-// Abre a janela da assistência, ou a do gol contra e sem autor. gravarGols recebe a lista inteira de gols.
-export function marcarGol(p, lado, autor, gravarGols) {
+// Abre a janela da assistência, ou a do gol contra e sem autor. gravarGol recebe só o gol novo: outro pode ter entrado com a janela aberta.
+export function marcarGol(p, lado, autor, gravarGol) {
   const colegas = p.dados[lado].jogadores.filter((j) => j.id !== autor?.id);
   const erro = h('p', { className: 'erro', role: 'alert' });
   const salvar = async (gol) => {
     const botoes = [...d.querySelectorAll('button')];
     botoes.forEach((bt) => { bt.disabled = true; });
     try {
-      await gravarGols([...p.dados.gols, { lado, autor: null, assistencia: null, ...gol }]);
+      await gravarGol({ lado, autor: null, assistencia: null, ...gol });
       d.close();
     } catch (x) { erro.textContent = x.message; botoes.forEach((bt) => { bt.disabled = false; }); }
   };
@@ -173,9 +153,11 @@ export async function telaPartida(id) {
   let p = await banco.lerPartida(id);
   if (!p) throw new Error('Esta partida não existe mais ou você não participa da campanha dela.');
   const c = await banco.lerCampanha(p.campanha_id);
+  const marca = await banco.novidades(c.id);
+  p = await banco.lerPartida(id) ?? p;
   const mestre = c.mestre_id === banco.quemSou().id;
   // Dribles e roubos: o jogador nem recebe esses números.
-  const contagem = mestre && await lerContagem(c.id);
+  let contagem = mestre && await lerContagem(c.id);
   const voltar = `#/campanha/${c.id}/partidas`;
   const caixa = h('div', { className: 'viva' });
   const situacao = h('p', {});
@@ -191,7 +173,7 @@ export async function telaPartida(id) {
   const jogador = (jid) => LADOS.flatMap((l) => p.dados[l].jogadores).find((j) => j.id === jid);
 
   /* gols */
-  const novoGol = (lado, autor) => marcarGol(p, lado, autor, (gols) => gravar({ gols }));
+  const novoGol = (lado, autor) => marcarGol(p, lado, autor, (gol) => gravar({ gols: [...p.dados.gols, gol] }));
 
   const textoDoGol = (g) => {
     if (g.contra) return `${jogador(g.autor)?.nome} (contra)`;
@@ -224,6 +206,7 @@ export async function telaPartida(id) {
     dialogoFormulario('Encerrar partida', {
       botao: 'Encerrar e criar a arte',
       enviar: async (d) => {
+        if (F.placar(p.dados).join() !== `${a},${b}`) throw new Error('O placar mudou com esta janela aberta. Cancele e confira antes de encerrar.');
         await gravar({ roubado: d.get('roubado') || null }, { encerrada_em: new Date().toISOString() });
       },
     },
@@ -254,7 +237,7 @@ export async function telaPartida(id) {
     trocarTexto(golsB, b);
     levou.textContent = roubado ? `${p.dados[ganhou].nome} levou ${roubado.nome}.` : '';
     encerrarBt.hidden = !mestre || Boolean(p.encerrada_em);
-    caixa.replaceChildren(...[
+    trocarNos(caixa, [
       p.encerrada_em && arteDoResultado(p),
       p.encerrada_em && p.fase === 2 && arteDaRodada(p, c),
       h('div', { className: 'dois-times' }, LADOS.map(time)),
@@ -264,7 +247,7 @@ export async function telaPartida(id) {
           return h('li', {}, h('div', {}, h('span', {}, h('b', {}, `${ga} x ${gb} `), `${textoDoGol(g)}, ${p.dados[g.lado].nome}`),
             mestre && !p.encerrada_em && h('button', {
               type: 'button', className: 'discreto', 'aria-label': `Tirar o gol ${i + 1}`,
-              onclick: () => gravar({ gols: p.dados.gols.filter((x) => x !== g) }).catch((x) => avisar(x.message)),
+              onclick: () => gravar({ gols: p.dados.gols.filter((_, k) => k !== i) }).catch((x) => avisar(x.message)),
             }, 'Tirar')));
         }))),
       h('div', { className: 'acoes' }, h('a', { className: 'botao', href: voltar }, 'Voltar às partidas'),
@@ -273,5 +256,14 @@ export async function telaPartida(id) {
     ].filter(Boolean));
   }
   desenhar();
-  return { titulo: `${p.dados.a.nome} x ${p.dados.b.nome}`, conteudo: [h('section', { className: 'heroi marcador' }, situacao, numeros, levou, encerrarBt), caixa] };
+  const olhar = seMudou(marca, () => banco.novidades(c.id), async () => {
+    const antes = p;
+    const [nova, contados] = await Promise.all([banco.lerPartida(id), mestre && lerContagem(c.id)]);
+    if (!nova) { mostrar(); return true; }
+    if (clicando() || p !== antes) return false;
+    [p, contagem] = [nova, contados];
+    desenhar();
+    return true;
+  });
+  return { titulo: `${p.dados.a.nome} x ${p.dados.b.nome}`, olhar, conteudo: [h('section', { className: 'heroi marcador' }, situacao, numeros, levou, encerrarBt), caixa] };
 }

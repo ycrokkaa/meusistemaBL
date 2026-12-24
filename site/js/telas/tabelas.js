@@ -3,7 +3,7 @@ import { h, campo, avisar, confirmar, dialogoFormulario } from '../dom.js';
 import * as banco from '../banco.js';
 import * as F from '../fases.js';
 import { arteDaClassificacao, arteDoGrupo } from './arte.js';
-import { viva, mudou } from './partidas.js';
+import { viva, mudou } from '../vivo.js';
 import { lerContagem } from './contagem.js';
 import { sortearNoGrupo, sortearTimes } from './sorteio.js';
 

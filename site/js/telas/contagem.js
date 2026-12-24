@@ -10,8 +10,14 @@ let fila = Promise.resolve();
 
 // Tudo o que foi contado na campanha. Espera os cliques que ainda estão indo para o banco.
 export async function lerContagem(cid) {
-  await fila;
-  return new Map((await banco.listarContagens(cid)).map((l) => [chave(l.partida_id, l.jogador_id), l]));
+  let linhas;
+  let antes;
+  do {
+    antes = fila;
+    await antes;
+    linhas = await banco.listarContagens(cid);
+  } while (fila !== antes); // clicaram durante a leitura
+  return new Map(linhas.map((l) => [chave(l.partida_id, l.jogador_id), l]));
 }
 
 const NOMES = { dribles: ['Drible', 'drible'], roubos: ['Roubo', 'roubo'] };
