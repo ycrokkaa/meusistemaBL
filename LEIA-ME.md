@@ -21,7 +21,7 @@ O botão **Importar JSON** fica ao lado de **Criar ficha**, na campanha e no in�
 
 - `classe` e `habilidades` vão pelo nome. O site soma os pontos e a passiva da classe do jeito que ela está hoje.
 - `pontos_livres` são os 3 pontos de atributo da criação da ficha, como `{"Potência": 2, "Velocidade": 1}`. O que faltar pode ser posto depois, na aba Atributos.
-- `atributos_a_mais` e `pericias_a_mais` levam só o que passa do atributo inicial e da classe.
+- `atributos_a_mais` e `pericias_a_mais` levam só o que passa do atributo inicial e da classe. O bônus da passiva entra sozinho: não ponha em `pericias_a_mais`.
 - Habilidade que não é da classe nem geral vai como `{"nome": "...", "custo": "8", "efeito": "..."}`.
 - `despertar` só o mestre importa, dentro da campanha dele.
 
@@ -34,6 +34,8 @@ Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir
 ## Classes
 
 Nomes, pontos, passivas e habilidades ficam em `site/classes/classes.json`, e a imagem de cada uma em `site/classes/<slug>.webp`. A ficha guarda uma cópia do que a classe preencheu. Ao abrir, ela busca de novo os textos e os custos deste arquivo, menos no que a pessoa editou; mudar os pontos só vale para quem escolher a classe depois.
+
+`bonusDaPassiva` diz o que a passiva soma sempre nas perícias, sem condição (o formato está em `site/js/regras.js`). A ficha soma sozinha na hora de usar, e o número precisa ser o mesmo do texto da passiva.
 
 ## Habilidades na nota da carta
 

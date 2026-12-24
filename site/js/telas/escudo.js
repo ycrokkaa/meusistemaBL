@@ -1,8 +1,9 @@
 // Escudo do mestre: goleiro, dados, tabelas de consulta, fôlego do elenco e notas que só o mestre lê.
 import { h, campo } from '../dom.js';
 import * as banco from '../banco.js';
-import { completar, d, dados, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
+import { atualizarTextos, completar, pericia, d, dados, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
 import { viva } from './partidas.js';
+import { lerClasses } from './classes.js';
 import { areaDeGol, passe, tabelasDeAcoes } from './importantes.js';
 
 const CONSULTA = [
@@ -57,15 +58,19 @@ function goleiro() {
         h('tr', {}, h('th', { scope: 'row' }, '5'), h('td', { colSpan: 2 }, 'Dado do atacante'))))));
 }
 
-function elenco(fichas) {
-  const linhas = fichas.map((f) => ({ ...f, d: completar(f.dados) }));
+function elenco(fichas, classes) {
+  const linhas = fichas.map((f) => {
+    const dados = completar(f.dados);
+    atualizarTextos(dados, classes);
+    return { ...f, d: dados };
+  });
   return h('section', { className: 'folha' }, h('h2', {}, 'Elenco num olhar'),
     linhas.length
       ? h('div', { className: 'rolar', tabIndex: 0, role: 'region', 'aria-label': 'Elenco' }, h('table', { className: 'tabela' },
         h('thead', {}, h('tr', {}, ['Personagem', 'Fôlego', 'Desloc.', 'Defesa no corpo', 'DT de atenção', 'Reflexo', 'Roubo', 'Visão', 'Intuição'].map((t) => h('th', { scope: 'col' }, t)))),
-        h('tbody', {}, linhas.map(({ id, nome, d: f }) => {
-          const teste = (pericia, ...atributos) => `${dados(Math.max(...atributos.map((a) => f.atributos[a])))}d ${sinal(f.pericias[pericia])}`;
-          return h('tr', { className: f.folego.max > 0 && f.folego.atual === 0 ? 'fora' : '' }, h('th', { scope: 'row' }, h('a', { href: `#/ficha/${id}` }, nome)),
+        h('tbody', {}, linhas.map(({ id: ficha, nome, d: f }) => {
+          const teste = (id, ...atributos) => `${dados(Math.max(...atributos.map((a) => f.atributos[a])))}d ${sinal(pericia(f, id))}`;
+          return h('tr', { className: f.folego.max > 0 && f.folego.atual === 0 ? 'fora' : '' }, h('th', { scope: 'row' }, h('a', { href: `#/ficha/${ficha}` }, nome)),
             [`${f.folego.atual} de ${f.folego.max}`, `${deslocamento(f)} m`, defesaCorpo(f), atencao(f), teste('reflexo', 'agilidade'), teste('roubo', 'velocidade', 'agilidade'), teste('visao', 'conhecimento'), teste('intuicao', 'tecnica')].map((t) => h('td', {}, t)));
         }))))
       : h('p', { className: 'vazio' }, 'As fichas da campanha aparecem aqui.'));
@@ -89,10 +94,11 @@ function notas(c, texto) {
 }
 
 export async function abaEscudo(c) {
-  const texto = await banco.lerNotas(c.id);
+  // Sem a lista de classes, vale o que cada ficha tem guardado.
+  const [texto, classes] = await Promise.all([banco.lerNotas(c.id), lerClasses().catch((e) => { console.error(e); return []; })]);
   return h('div', { className: 'viva' },
     h('div', { className: 'dois-times' }, goleiro(), dado()),
-    await viva(async () => [elenco(await banco.fichasDaCampanha(c.id))]),
+    await viva(async () => [elenco(await banco.fichasDaCampanha(c.id), classes)]),
     notas(c, texto),
     passe(), areaDeGol(),
     ...tabelasDeAcoes(),

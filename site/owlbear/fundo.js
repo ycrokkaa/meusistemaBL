@@ -2,6 +2,7 @@
 import { buildImage, buildLabel } from '../vendor/obr.js';
 import * as banco from '../js/banco.js';
 import { OBR, naMesa, comErro, fichasEmDia, originais, trocarFurtivo, mostrarSelos } from './mesa.js';
+import { lerClasses } from '../js/telas/classes.js';
 import { criarRegua, medindo } from './regua.js';
 import {
   COPIA, CONTA, FICHA, FURTIVO, SELO, acimaDoToken, atenderFurtivo, devoVerCopia, donoCerto, ehToken, fichaDoToken, limiteDoSelo, lugar, quemMexeu, textoDoSelo,
@@ -91,6 +92,7 @@ async function cuidarDasCopias(tokens, locais, eu) {
 }
 
 /* ---------- números acima do token ---------- */
+let classes; // sem a lista, vale o que a ficha tem guardado
 async function cuidarDosSelos(tokens, copias, eu) {
   const dpi = await OBR.scene.grid.getDpi();
   const certos = new Map();
@@ -98,7 +100,7 @@ async function cuidarDosSelos(tokens, copias, eu) {
     const ficha = fichas.get(fichaDoToken(t));
     const base = copias.get(t.id) ?? (t.visible || eu.role === 'GM' ? t : null);
     if (!ficha || !base) continue;
-    const texto = textoDoSelo(ficha);
+    const texto = textoDoSelo(ficha, classes);
     certos.set(JSON.stringify([base.id, texto, base.scale, base.image, base.grid, dpi]), { base, texto });
   }
   const locais = await OBR.scene.local.getItems((l) => Boolean(l.metadata[SELO]));
@@ -175,6 +177,7 @@ await naMesa();
 await banco.iniciarSessao(() => { dizerConta().catch(console.error); fichas.olhar(); });
 await dizerConta();
 await criarMenus();
+lerClasses().then((lista) => { classes = lista; arrumar(); }, console.error);
 await criarRegua();
 OBR.scene.onReadyChange(arrumar);
 OBR.scene.items.onChange(arrumar);

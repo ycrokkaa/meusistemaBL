@@ -1,7 +1,7 @@
 // A parte da ficha que segue as regras: fôlego, atributos, perícias, classe e habilidades.
 import { h, campo, trocarTexto, semMovimento } from '../dom.js';
 import * as R from '../regras.js';
-import { escolherClasse, resumo } from './classes.js';
+import { escolherClasse, resumo, somas } from './classes.js';
 import { escolherHabilidades } from './habilidades.js';
 
 const numero = (rotulo, valor, min, max, mudar) => h('input', {
@@ -59,9 +59,12 @@ export function painelDoJogo(f, salvar, souMestre = false) {
     const nome = R.PERICIAS[id];
     const entrada = ligado(numero(`${nome}, em ${a.nome}`, f.pericias[id], -20, R.MAXIMO_DA_PERICIA[id] ?? 50,
       (v) => { f.pericias[id] = v; mudou(); }), () => f.pericias[id]);
-    const li = h('li', {}, h('span', {}, nome), entrada,
-      conta(h('output', {}), (el) => trocarTexto(el, R.rolagem(f.atributos[a.id], f.pericias[id]))));
-    if (R.PERICIAS_DE_CLASSE.includes(id)) conta(li, (el) => { el.hidden = !f.periciasDeClasse.includes(id); });
+    const li = h('li', {}, h('span', {}, nome, conta(h('small', {}), (el) => {
+      const v = R.bonusDaPassiva(f)[id];
+      el.textContent = v ? `+${v} da passiva` : '';
+    })), entrada,
+      conta(h('output', {}), (el) => trocarTexto(el, R.rolagem(f.atributos[a.id], R.pericia(f, id)))));
+    if (R.PERICIAS_DE_CLASSE.includes(id)) conta(li, (el) => { el.hidden = !R.temPericia(f, id); });
     return li;
   };
   const ondeForam = h('p', { role: 'status' });
@@ -77,7 +80,7 @@ export function painelDoJogo(f, salvar, souMestre = false) {
   });
   const atributos = h('section', { className: 'folha' },
     h('h2', {}, 'Atributos e perícias'),
-    h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10, 1 natural tira 10.'),
+    h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10, 1 natural tira 10. O bônus da passiva entra sozinho na conta: não some no campo.'),
     h('p', { className: 'ajuda' }, 'Sem rolar dado: deslocamento é 10 + Velocidade + Corrida, defesa no corpo a corpo é 12 + Agilidade + Reflexo, e DT de atenção é 12 + Conhecimento + Visão de Jogo.'),
     livres,
     h('div', { className: 'atributos' }, R.ATRIBUTOS.map((a) => h('div', { className: 'atributo' },
@@ -159,6 +162,29 @@ export function painelDoJogo(f, salvar, souMestre = false) {
         h('div', { className: 'acoes' }, escolher,
           h('button', { type: 'button', className: 'discreto', onclick: () => { R.tirarClasse(f); mudou(); } }, 'Tirar classe'))));
   };
+  // Passiva em que o jogador escolhe a perícia: um campo por escolha, refeito só quando a quantidade ou a classe muda.
+  let feitas;
+  const daPassiva = conta(h('div', { className: 'dupla' }), (el) => {
+    const quantas = R.escolhasDaPassiva(f);
+    const chave = `${f.classeSlug} ${quantas}`;
+    if (feitas === chave) return;
+    feitas = chave;
+    el.hidden = !quantas;
+    el.replaceChildren(...Array.from({ length: quantas }, (_, i) => campo(`Perícia da passiva ${i + 1} (+${f.pontosDaClasse.bonusDaPassiva.escolher.bonus})`,
+      h('select', {
+        onchange: (e) => {
+          const escolhidas = Array.from({ length: quantas }, (_, n) => f.pontosDaClasse.escolhidas?.[n] ?? '');
+          escolhidas[i] = e.target.value;
+          f.pontosDaClasse = { ...f.pontosDaClasse, escolhidas };
+          mudou();
+        },
+      }, ['', ...R.opcoesDaPassiva(f)].map((id) => h('option', { value: id, selected: id === (f.pontosDaClasse.escolhidas?.[i] ?? '') }, R.PERICIAS[id] ?? 'Nenhuma'))))));
+  });
+  const somaDaPassiva = conta(h('p', { className: 'ajuda' }), (el) => {
+    const v = somas(R.bonusDaPassiva(f));
+    el.textContent = v.length ? `A passiva já soma sozinha: ${v.join(', ')}.` : '';
+    el.hidden = !v.length;
+  });
   const contar = conta(h('div', { className: 'escolhas' }, contagem, aMais, dica), () => {
     const e = R.escolhas(f);
     const partes = [['classe', 'da classe'], ['geral', 'gerais']].map(([t, nome]) => `${Math.min(e[t].tem, e[t].pode)} de ${e[t].pode} ${nome}`);
@@ -176,10 +202,10 @@ export function painelDoJogo(f, salvar, souMestre = false) {
       conta(h('div', { className: 'classe-atual' }), mostrarClasse),
       h('fieldset', {}, h('legend', {}, 'Perícias que a classe dá'), R.PERICIAS_DE_CLASSE.map((id) => h('label', { className: 'marca-opcao' },
         conta(h('input', {
-          type: 'checkbox', checked: f.periciasDeClasse.includes(id),
+          type: 'checkbox',
           onchange: (e) => { f.periciasDeClasse = e.target.checked ? [...f.periciasDeClasse, id] : f.periciasDeClasse.filter((x) => x !== id); mudou(); },
-        }), (el) => { el.checked = f.periciasDeClasse.includes(id); }), R.PERICIAS[id])))),
-    campo('Passiva', ligado(h('textarea', texto('passiva', { rows: 4, maxLength: 3000 })), () => f.passiva)),
+        }), (el) => { el.checked = R.temPericia(f, id); el.disabled = Boolean(R.bonusDaPassiva(f)[id]); }), R.PERICIAS[id])))),
+    campo('Passiva', ligado(h('textarea', texto('passiva', { rows: 4, maxLength: 3000 })), () => f.passiva)), somaDaPassiva, daPassiva,
     h('h3', {}, 'Habilidades'), contar, lista,
     h('div', { className: 'acoes' },
       daClasse, gerais,

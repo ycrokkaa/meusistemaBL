@@ -50,13 +50,47 @@ export const dados = (atributo) => (atributo < SEGUNDO_DADO ? 1 : 1 + Math.floor
 export const rolagem = (atributo, pericia) =>
   `${dados(atributo)}d20${pericia ? ` ${pericia < 0 ? '−' : '+'} ${Math.abs(pericia)}` : ''}`;
 
+// ============ BÔNUS DA PASSIVA ============
+// Em classes.json, "bonusDaPassiva" diz o que a passiva soma sempre, sem condição:
+//   pericias: { id: bônus }
+//   escolher: { quantas, bonus, porDespertar, de }  o jogador escolhe as perícias; sem "de", vale qualquer uma
+//   comMinimo: { minimo, bonus, de }                soma nas perícias que já têm o mínimo sem a passiva
+// A ficha guarda as perícias sem esse bônus, que é somado na hora de usar.
+export const escolhasDaPassiva = (f) => {
+  const { quantas = 0, porDespertar = 0 } = f.pontosDaClasse?.bonusDaPassiva?.escolher ?? {};
+  return quantas + porDespertar * f.despertar;
+};
+export const opcoesDaPassiva = (f) => f.pontosDaClasse.bonusDaPassiva.escolher.de
+  ?? Object.keys(PERICIAS).filter((id) => !PERICIAS_DE_CLASSE.includes(id) || f.periciasDeClasse.includes(id));
+export function bonusDaPassiva(f) {
+  const { pericias = {}, escolher, comMinimo } = f.pontosDaClasse?.bonusDaPassiva ?? {};
+  const total = { ...pericias };
+  const somar = (id, v) => { total[id] = (total[id] ?? 0) + v; };
+  if (escolher) for (const id of new Set((f.pontosDaClasse.escolhidas ?? []).slice(0, escolhasDaPassiva(f)).filter(Boolean))) somar(id, escolher.bonus);
+  if (comMinimo) for (const id of comMinimo.de) if (f.pericias[id] >= comMinimo.minimo) somar(id, comMinimo.bonus);
+  return total;
+}
+// Mira, Estrela e Predar só aparecem para quem as marcou ou tem uma passiva que soma nelas.
+export const temPericia = (f, id) => !PERICIAS_DE_CLASSE.includes(id) || f.periciasDeClasse.includes(id) || Boolean(bonusDaPassiva(f)[id]);
+// O que vale no teste: o que está na ficha mais a passiva.
+export const pericia = (f, id) => f.pericias[id] + (bonusDaPassiva(f)[id] ?? 0);
+
+// Antes de o site somar a passiva, ela valia +3 ou +4 e era somada à mão. Tira esse valor exato, para não contar duas vezes.
+const PASSIVA_A_MAO = [3, 4];
+function tirarPassivaDaMao(f, { pericias = {}, comMinimo }) {
+  for (const id of new Set([...Object.keys(pericias), ...(comMinimo?.de ?? [])])) {
+    const aMais = f.pericias[id] - (f.pontosDaClasse.pericias[id] ?? 0);
+    if (PASSIVA_A_MAO.includes(aMais)) f.pericias[id] -= aMais;
+  }
+}
+
 // Valores fixos, sem rolar dado.
 const DESLOCAMENTO_BASE = 10; // metros
 const DEFESA_BASE = 12;
 const ATENCAO_BASE = 12;
-export const deslocamento = (f) => DESLOCAMENTO_BASE + f.atributos.velocidade + f.pericias.corrida;
-export const defesaCorpo = (f) => DEFESA_BASE + f.atributos.agilidade + f.pericias.reflexo;
-export const atencao = (f) => ATENCAO_BASE + f.atributos.conhecimento + f.pericias.visao;
+export const deslocamento = (f) => DESLOCAMENTO_BASE + f.atributos.velocidade + pericia(f, 'corrida');
+export const defesaCorpo = (f) => DEFESA_BASE + f.atributos.agilidade + pericia(f, 'reflexo');
+export const atencao = (f) => ATENCAO_BASE + f.atributos.conhecimento + pericia(f, 'visao');
 
 export const valoresFixos = [
   { nome: 'Deslocamento', base: DESLOCAMENTO_BASE, soma: 'Velocidade + Corrida', uso: 'Metros por lance, e a DT para quem acompanha você.' },
@@ -269,7 +303,7 @@ function ganhoDasHabilidades(lidas, id, n) {
 // Perícia que está em dois atributos usa o melhor deles.
 const mediaDoTeste = (f, id, lidas) => {
   const n = dados(Math.max(...ATRIBUTOS.filter((a) => a.pericias.includes(id)).map((a) => f.atributos[a.id])));
-  return f.pericias[id] + mediaDosDados(n) + ganhoDasHabilidades(lidas, id, n);
+  return pericia(f, id) + mediaDosDados(n) + ganhoDasHabilidades(lidas, id, n);
 };
 
 const media = (lista) => lista.reduce((a, b) => a + b, 0) / lista.length;
@@ -347,14 +381,14 @@ export function usarClasse(f, c, preencher = true) {
   const extras = PERICIAS_DE_CLASSE.filter((id) => c.pericias[id]);
   f.periciasDeClasse = [...new Set([...f.periciasDeClasse, ...extras])];
   if (!preencher) return;
-  f.pontosDaClasse = { atributos: { ...c.atributos }, pericias: { ...c.pericias }, passiva: c.passiva };
+  f.pontosDaClasse = { atributos: { ...c.atributos }, pericias: { ...c.pericias }, passiva: c.passiva, bonusDaPassiva: c.bonusDaPassiva ?? null };
   f.passiva = [f.passiva, c.passiva].filter(Boolean).join('\n\n');
   for (const grupo of ['atributos', 'pericias']) {
     for (const [id, v] of Object.entries(c[grupo])) f[grupo][id] += v;
   }
 }
 
-// A ficha guarda cópia dos textos da classe. Traz os atuais, menos no que a pessoa editou.
+// A ficha guarda cópia dos textos da classe e do bônus da passiva. Traz os atuais, menos no texto que a pessoa editou.
 export function atualizarTextos(f, classes) {
   const c = classes.find((x) => x.slug === f.classeSlug);
   if (!c) return;
@@ -366,6 +400,11 @@ export function atualizarTextos(f, classes) {
   if (antiga && c.passiva && antiga !== c.passiva && f.passiva.includes(antiga)) {
     f.passiva = f.passiva.split(antiga).join(c.passiva);
     f.pontosDaClasse = { ...f.pontosDaClasse, passiva: c.passiva };
+  }
+  if (f.pontosDaClasse) {
+    const bonus = c.bonusDaPassiva ?? null;
+    if (bonus && f.pontosDaClasse.bonusDaPassiva === undefined) tirarPassivaDaMao(f, bonus);
+    f.pontosDaClasse = { ...f.pontosDaClasse, bonusDaPassiva: bonus };
   }
 }
 

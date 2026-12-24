@@ -239,6 +239,7 @@ meter::-moz-meter-bar { background: var(--peca); }
 .atributo .titulo h3 { align-self: center; padding: .5rem .75rem; }
 .atributo .titulo input { width: 4.5rem; min-height: 3.25rem; padding: 0; background: var(--peca); color: var(--sobre-peca); border: 0; border-radius: 0; font-size: 2rem; line-height: 1; font-weight: 900; font-stretch: 65%; text-align: center; appearance: textfield; }
 .atributo li { display: grid; grid-template-columns: 1fr 3.5rem 5.75rem; align-items: center; gap: .5rem; padding: .25rem 0 .25rem .75rem; border-bottom: 2px solid var(--papel); transition: background .15s; }
+.atributo li small { display: block; font-size: .8125rem; font-weight: 600; }
 .atributo li:focus-within { background: var(--papel); }
 .atributo li input { padding: .25rem; text-align: center; font-weight: 600; appearance: textfield; }
 .atributo output { font-size: 1.125rem; font-weight: 700; font-stretch: 80%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; transform-origin: 100% 50%; }

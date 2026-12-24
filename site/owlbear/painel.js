@@ -2,14 +2,16 @@
 import * as banco from '../js/banco.js';
 import { h } from '../js/dom.js';
 import { OBR, naMesa, comErro, fichasEmDia, formularioDeEntrada, trocarFurtivo, mostrarSelos, guardarSelos } from './mesa.js';
+import { lerClasses } from '../js/telas/classes.js';
 import { ehToken, estaFurtivo, fichaDoToken, numeros } from './regras.js';
 
 const tela = document.getElementById('tela');
 const fichas = fichasEmDia(() => mostrar());
 let desenhado = '';
+let classes; // sem a lista, vale o que a ficha tem guardado
 
 function cartao({ item, ficha, podeEsconder }) {
-  const n = numeros(ficha);
+  const n = numeros(ficha, classes);
   const furtivo = estaFurtivo(item);
   const linha = (nome, valor) => h('div', {}, h('dt', {}, nome), h('dd', {}, String(valor)));
   return h('section', { className: `folha${furtivo ? ' furtivo' : ''}` },
@@ -34,7 +36,7 @@ async function mostrar() {
   const lista = tokens.map((item) => ({ item, ficha: fichas.get(fichaDoToken(item)), podeEsconder: papel === 'GM' || item.createdUserId === eu }))
     .filter((x) => x.ficha).sort((a, b) => a.ficha.nome.localeCompare(b.ficha.nome, 'pt-BR'));
   // Mover um token também avisa: só redesenha se algo da tela mudou, para não tirar o foco do botão.
-  const novo = JSON.stringify([conta.id, aberta, lista.map((x) => [x.item.id, estaFurtivo(x.item), x.podeEsconder, x.ficha.id, x.ficha.atualizada_em])]);
+  const novo = JSON.stringify([conta.id, aberta, Boolean(classes), lista.map((x) => [x.item.id, estaFurtivo(x.item), x.podeEsconder, x.ficha.id, x.ficha.atualizada_em])]);
   if (novo === desenhado) return;
   desenhado = novo;
   tela.replaceChildren(
@@ -53,4 +55,5 @@ await banco.iniciarSessao(() => { fichas.olhar(); tentar(); });
 OBR.scene.onReadyChange(tentar);
 OBR.scene.items.onChange(tentar);
 OBR.player.onChange(tentar);
+lerClasses().then((lista) => { classes = lista; tentar(); }, console.error);
 tentar();

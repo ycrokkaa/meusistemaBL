@@ -30,6 +30,13 @@ test('a cola tem os dados do atributo, o bônus da perícia e só as perícias d
   assert.ok(!presenca.pericias.some((p) => p.nome === 'Predar'));
 });
 
+test('a passiva da classe entra na cola e nos números, mesmo em ficha que ainda não foi aberta no site', () => {
+  const classes = [{ slug: 'x', passiva: '', habilidades: [], bonusDaPassiva: { pericias: { reflexo: 2 } } }];
+  const ficha = { dados: { classeSlug: 'x', pericias: { reflexo: 5 }, pontosDaClasse: { atributos: {}, pericias: { reflexo: 2 }, passiva: '' } } };
+  assert.equal(r.numeros(ficha, classes).defesa, 12 + 1 + 4);
+  assert.equal(r.cola(ficha, classes)[3].pericias.find((p) => p.nome === 'Reflexo').bonus, '+4');
+});
+
 test('a cola das habilidades traz o texto atual da classe, respeita o editado à mão e termina na passiva', () => {
   const classes = [{ slug: 'x', passiva: 'nova', habilidades: [{ nome: 'Finta', custo: '9/11', efeito: 'atual' }] }];
   const habilidades = [{ nome: 'Finta', custo: '5', efeito: 'velho', daClasse: true, tipo: 'classe' }, { nome: 'Minha', custo: '3', efeito: 'à mão' }];

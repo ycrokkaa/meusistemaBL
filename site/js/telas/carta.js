@@ -110,11 +110,11 @@ export function cartaDoJogador({ foto, fotoDaCarta, lerNome, dados, mudarFoto, m
           })),
         radar.el),
       h('details', {}, h('summary', {}, 'Como cada número é calculado'),
-        h('p', {}, 'Cada área usa o resultado médio dos testes destas perícias, com os dados do atributo, o bônus da perícia e o crítico. Atributo 1 com perícia 0 dá nota 40, e cada ponto a mais no resultado médio vale ' + NOTA_POR_PONTO + '.'),
+        h('p', {}, 'Cada área usa o resultado médio dos testes destas perícias, com os dados do atributo, o bônus da perícia (com a passiva que soma sempre) e o crítico. Atributo 1 com perícia 0 dá nota 40, e cada ponto a mais no resultado médio vale ' + NOTA_POR_PONTO + '.'),
         h('ul', {}, AREAS.map((a) => h('li', {}, h('b', {}, `${a.nome}: `),
           Object.entries(a.pesos).map(([id, peso]) => `${PERICIAS[id]} ${Math.round(peso * 100)}%`).join(', ')))),
         h('p', {}, 'O OVR é a média entre as seis áreas e as três melhores.'),
-        h('p', {}, `As habilidades da ficha também contam: cada geral 2 vezes por jogo e cada uma da classe 1 vez, contando ${TESTES_POR_JOGO} testes de cada perícia por jogo. Só entra o bônus fixo que está no texto. Ficam fora a passiva, a punição no rival e o bônus que depende de condição ou de fôlego extra.`),
+        h('p', {}, `As habilidades da ficha também contam: cada geral 2 vezes por jogo e cada uma da classe 1 vez, contando ${TESTES_POR_JOGO} testes de cada perícia por jogo. Só entra o bônus fixo que está no texto. Ficam fora a passiva que depende de condição, a punição no rival e o bônus que depende de condição ou de fôlego extra.`),
         contadas)),
   };
 }
