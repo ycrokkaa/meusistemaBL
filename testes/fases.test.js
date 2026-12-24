@@ -58,11 +58,11 @@ test('2ª fase: o vencedor leva um jogador, e quem sobra sozinho no 2x2 cai', ()
   assert.deepEqual(F.segundaFase([...times, time('Novo', 2, 'Naruhaya', 'Kunigami')], [primeiro, segundo]).eliminados, []);
 });
 
-test('dado do escudo: maior face, 20 soma 10 e 1 tira 10', () => {
+test('dado do escudo: maior face, 20 soma 10 e qualquer 1 tira 3', () => {
   const fixo = (...faces) => () => faces.shift();
   assert.equal(rolar(2, 5, fixo(7, 12)).total, 17);
-  assert.equal(rolar(2, 5, fixo(20, 1)).total, 35);
-  assert.equal(rolar(2, 5, fixo(1, 1)).total, -4);
+  assert.equal(rolar(2, 5, fixo(20, 1)).total, 32);
+  assert.equal(rolar(2, 5, fixo(1, 1)).total, 3);
 });
 
 test('sorteio divide as pessoas e as posições por igual, sem perder ninguém', () => {

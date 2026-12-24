@@ -110,7 +110,7 @@ export function cartaDoJogador({ foto, fotoDaCarta, lerNome, dados, mudarFoto, m
           })),
         radar.el),
       h('details', {}, h('summary', {}, 'Como cada número é calculado'),
-        h('p', {}, 'Cada área usa o resultado médio dos testes destas perícias, com os dados do atributo, o bônus da perícia (com a passiva que soma sempre) e o crítico. Atributo 1 com perícia 0 dá nota 40, e cada ponto a mais no resultado médio vale ' + NOTA_POR_PONTO + '.'),
+        h('p', {}, 'Cada área usa o resultado médio dos testes destas perícias, com os dados do atributo, o bônus da perícia (com a passiva que soma sempre) o crítico e o -3 de quando cai 1. Atributo 1 com perícia 0 dá nota 40, e cada ponto a mais no resultado médio vale ' + NOTA_POR_PONTO + '.'),
         h('ul', {}, AREAS.map((a) => h('li', {}, h('b', {}, `${a.nome}: `),
           Object.entries(a.pesos).map(([id, peso]) => `${PERICIAS[id]} ${Math.round(peso * 100)}%`).join(', ')))),
         h('p', {}, 'O OVR é a média entre as seis áreas e as três melhores.'),

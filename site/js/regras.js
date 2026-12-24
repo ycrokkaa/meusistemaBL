@@ -93,7 +93,7 @@ export const defesaCorpo = (f) => DEFESA_BASE + f.atributos.agilidade + pericia(
 export const atencao = (f) => ATENCAO_BASE + f.atributos.conhecimento + pericia(f, 'visao');
 
 export const valoresFixos = [
-  { nome: 'Deslocamento', base: DESLOCAMENTO_BASE, soma: 'Velocidade + Corrida', uso: 'Metros por lance, e a DT para quem acompanha você.' },
+  { nome: 'Deslocamento', base: DESLOCAMENTO_BASE, soma: 'Velocidade + Corrida', uso: 'Metros que você corre, e a DT para quem acompanha você.' },
   { nome: 'Defesa no corpo', base: DEFESA_BASE, soma: 'Agilidade + Reflexo', uso: 'DT de quem usa Corpo a Corpo em você.' },
   { nome: 'DT de atenção', base: ATENCAO_BASE, soma: 'Conhecimento + Visão de Jogo', uso: 'DT de quem usa Enganação em você.' },
 ];
@@ -219,18 +219,26 @@ export const NOTA_POR_PONTO = 4; // cada ponto a mais no resultado médio do tes
 const LETRAS = [[90, 'S'], [80, 'A'], [70, 'B'], [60, 'C'], [50, 'D'], [0, 'E']];
 export const letra = (nota) => LETRAS.find(([minimo]) => nota >= minimo)[1];
 
-// Média do maior de n d20, já com +10 no 20 natural e -10 no 1 natural.
+// O maior dado com 20 natural soma 10. Se qualquer dado cair 1, o resultado perde 3. As duas regras valem juntas.
+export const CRITICO = 10;
+export const PUNICAO_DO_UM = -3;
+// Média do maior de n d20, já com as duas regras.
 export function mediaDosDados(n) {
   const ate = (v) => (v / 20) ** n; // chance de o maior dado ser no máximo v
-  let media = 10 * (1 - ate(19)) - 10 * ate(1);
+  let media = CRITICO * (1 - ate(19)) + PUNICAO_DO_UM * (1 - ate(19));
   for (let v = 1; v <= 20; v++) media += v * (ate(v) - ate(v - 1));
   return media;
 }
-// Chance de n d20 (fica o maior, com o crítico) chegarem a x, sem bônus. De 20 a 30, só com o 20 natural.
+// Chance de n d20 (fica o maior, com as duas regras) chegarem a x, sem bônus.
 export function chance(n, x) {
-  const passa = (v) => v + (v === 20 ? 10 : v === 1 ? -10 : 0) >= x;
   let soma = 0;
-  for (let v = 1; v <= 20; v++) if (passa(v)) soma += (v / 20) ** n - ((v - 1) / 20) ** n;
+  for (let v = 1; v <= 20; v++) {
+    const total = v + (v === 20 ? CRITICO : 0);
+    const maiorEh = (v / 20) ** n - ((v - 1) / 20) ** n;
+    const semUm = v === 1 ? 0 : ((v - 1) / 20) ** n - ((v - 2) / 20) ** n;
+    if (total >= x) soma += semUm;
+    if (total + PUNICAO_DO_UM >= x) soma += maiorEh - semUm;
+  }
   return soma;
 }
 
@@ -445,7 +453,7 @@ export function completar(d = {}) {
 }
 
 // ============ ESCUDO DO MESTRE ============
-// Números da proposta v0.2, ainda sem teste em jogo.
+// Números de proposta v0.4, do jeito que a mesa joga.
 // [dados, bônus] dos goleiros 1 a 4. O 5 rola o dado do atacante.
 export const GOLEIROS = { 1: [[2, 6], [3, 9], [3, 13], [4, 15]], 2: [[3, 10], [4, 13], [4, 17], [5, 19]] };
 export const PASSE = {
@@ -458,11 +466,16 @@ export const PASSE = {
 export const DT_DO_DOMINIO = [[7, 13, 21, 28], [PASSE.limpo - 1, 10, 17, 23]];
 export const MARCADO = { deslocamento: -3, chute: -5 };
 export const DT_DO_FURTIVO = 20;
+export const FOLEGO_DO_FURTIVO = 4;
+export const FOLEGO_PARA_ACOMPANHAR = 4;
+export const CONDUZIR = -3; // metros
+export const ALCANCE_DA_REACAO = 5; // metros, só para Carrinho e Acompanhar; o resto pede encostar
 
 export const d = (lados) => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % lados);
 export function rolar(quantos, bonus, dado = () => d(20)) {
   const faces = Array.from({ length: quantos }, dado);
   const maior = Math.max(...faces);
-  const critico = maior === 20 ? 10 : maior === 1 ? -10 : 0;
-  return { faces, maior, critico, total: maior + bonus + critico };
+  const critico = maior === 20 ? CRITICO : 0;
+  const um = faces.includes(1) ? PUNICAO_DO_UM : 0;
+  return { faces, maior, critico, um, total: maior + bonus + critico + um };
 }

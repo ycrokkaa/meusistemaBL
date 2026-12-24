@@ -173,6 +173,7 @@ test('duas fases, da criação dos times até as artes', async () => {
   await j.getByRole('tab', { name: 'Tabelas importantes' }).click();
   await j.getByRole('heading', { name: 'Dados e chance de passar' }).waitFor();
   await j.getByText('Com 27 ou mais').waitFor();
+  assert.equal(await j.locator('#painel-importantes').getByText(/\blances?\b/i).count(), 0);
   await botao(j, 'Ações livres').click();
   await j.waitForFunction(() => {
     const titulo = [...document.querySelectorAll('#painel-importantes h2')].find((x) => x.textContent === 'Ações livres').getBoundingClientRect();
