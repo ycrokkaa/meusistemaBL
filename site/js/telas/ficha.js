@@ -159,7 +159,7 @@ export async function telaFicha(id, aba) {
   };
   // Sem a lista de classes, a ficha abre com os textos que já tinha.
   const classes = await lerClasses().catch((e) => { console.error(e); return []; });
-  const arrumar = (d) => { const pronta = completar(d); atualizarTextos(pronta, classes); return pronta; };
+  const arrumar = (d) => { const pronta = completar(d, f.feitos); atualizarTextos(pronta, classes); return pronta; };
   const dados = arrumar(f.dados);
   const g = gravador(f, dados, estado, arrumar, () => avisarRepetida().catch((e) => console.error(e)));
   const mudarSeValido = (chave, valor) => (e) => { if (e.target.reportValidity()) g.mudar({ [chave]: valor(e.target.value) }); };
