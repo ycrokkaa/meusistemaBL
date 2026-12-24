@@ -230,6 +230,9 @@ meter::-moz-meter-bar { background: var(--peca); }
 .exausto:empty { display: none; }
 
 /* ficha */
+.nivel .tanque { background: var(--papel); }
+.nivel .tanque span { background: var(--acao); }
+.nivel .campo input { max-width: 8rem; }
 .estado { justify-self: end; margin-bottom: -.75rem; color: var(--tinta-leve); font-size: .875rem; }
 .estado.problema { position: fixed; z-index: 6; inset: auto 1rem 1rem; margin: auto; width: fit-content; padding: .75rem 1.25rem; background: var(--folha); border: 3px solid var(--perigo); color: var(--perigo); font-weight: 600; }
 .identidade { display: grid; grid-template-columns: 6rem 2fr 1.5fr; gap: 1rem; }

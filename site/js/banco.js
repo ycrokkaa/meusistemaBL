@@ -7,12 +7,13 @@ const sb = configurado ? window.supabase.createClient(supabaseUrl, supabaseChave
 // Não mude o domínio depois que houver contas: elas deixariam de entrar.
 const DOMINIO = 'meusistemabl.netlify.app';
 const CAMPANHA = 'id,nome,descricao,mestre_id,criada_em,mestre:perfis!mestre_id(usuario)';
-const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,atualizada_em,dono:perfis!dono_id(usuario),campanha:campanhas(id,nome,mestre_id)';
+const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,feitos,atualizada_em,dono:perfis!dono_id(usuario),campanha:campanhas(id,nome,mestre_id)';
 
 const MENSAGENS = [
   [/classe_invalida:(.*)/, 'A classe não foi salva: $1.'],
   [/classes_nome_idx/, 'Já existe outra classe com esse nome.'],
   [/despertar_so_o_mestre/, 'Só o mestre da campanha muda o despertar.'],
+  [/xp_so_o_mestre/, 'Só o mestre da campanha dá ou tira XP.'],
   [/numero_repetido:(\d+)/, 'A camisa $1 já está em outra ficha desta campanha. Escolha outro número.', 'numero'],
   [/classe_repetida:(.*)/, 'A classe $1 já está em outra ficha desta campanha. Escolha outra classe.', 'dados'],
   [/invalid login credentials/i, 'Usuário ou senha não conferem.'],

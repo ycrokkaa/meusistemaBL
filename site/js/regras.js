@@ -50,6 +50,27 @@ export const dados = (atributo) => (atributo < SEGUNDO_DADO ? 1 : 1 + Math.floor
 export const rolagem = (atributo, pericia) =>
   `${dados(atributo)}d20${pericia ? ` ${pericia < 0 ? '−' : '+'} ${Math.abs(pericia)}` : ''}`;
 
+// ============ NÍVEL E XP ============
+// XP não é o ponto da fase (PONTOS_DO_JOGADOR, em fases.js): são contas separadas.
+export const XP_POR = { gol: 3, assistencia: 2, roubo: 1, driblesPorXp: 2 };
+// XP para subir do nível 1 para o 2, do 2 para o 3... A contagem recomeça a cada nível.
+export const XP_PARA_SUBIR = [15, 20];
+// Depois do último valor da lista, cada nível custa isto a mais que o anterior.
+export const XP_A_MAIS_POR_NIVEL = 5;
+export const xpParaSubir = (nivel) => XP_PARA_SUBIR[nivel - 1]
+  ?? XP_PARA_SUBIR.at(-1) + (nivel - XP_PARA_SUBIR.length) * XP_A_MAIS_POR_NIVEL;
+
+// feitos é o que o banco contou nas partidas encerradas; xpDoMestre é o que ele deu ou tirou à mão.
+export const xpTotal = ({ gols = 0, assistencias = 0, roubos = 0, dribles = 0 }, xpDoMestre = 0) => Math.max(0,
+  gols * XP_POR.gol + assistencias * XP_POR.assistencia + roubos * XP_POR.roubo + Math.floor(dribles / XP_POR.driblesPorXp) + xpDoMestre);
+// Em que nível este XP deixa o personagem, quanto ele já tem dentro do nível e quanto o próximo pede.
+export function nivelDoXp(xp) {
+  let nivel = 1;
+  let tem = xp;
+  while (tem >= xpParaSubir(nivel)) tem -= xpParaSubir(nivel++);
+  return { nivel, tem, precisa: xpParaSubir(nivel) };
+}
+
 // ============ BÔNUS DA PASSIVA ============
 // Na classe, "bonusDaPassiva" diz o que a passiva soma sempre, sem condição:
 //   pericias: { id: bônus }
@@ -358,17 +379,18 @@ export function posicao(ficha) {
 export const custos = (h) => String(h.custo).split('/').map(Number);
 
 // ============ ESCOLHA DE HABILIDADES ============
-// O jogador começa com 1 da classe e 2 gerais, e cada despertar dá mais 1, da classe ou geral ('livre').
+// O jogador começa com 1 da classe e 2 gerais, e cada despertar e cada nível dão mais 1, da classe ou geral ('livre').
 export const ESCOLHAS_INICIAIS = { classe: 1, geral: 2 };
 export const ESCOLHAS_POR_DESPERTAR = { classe: 0, geral: 0, livre: 1 };
+export const LIVRES_POR_NIVEL = 1; // a partir do nível 2
 
 // Habilidade escrita à mão não tem tipo e não gasta escolha.
-export function escolhas(f) {
+export function escolhas(f, nivel = 1) {
   const [classe, geral] = ['classe', 'geral'].map((tipo) => ({
     tem: f.habilidades.filter((h) => h.tipo === tipo).length,
     pode: ESCOLHAS_INICIAIS[tipo] + f.despertar * ESCOLHAS_POR_DESPERTAR[tipo],
   }));
-  const livres = f.despertar * ESCOLHAS_POR_DESPERTAR.livre;
+  const livres = f.despertar * ESCOLHAS_POR_DESPERTAR.livre + (nivel - 1) * LIVRES_POR_NIVEL;
   const usadas = [classe, geral].reduce((soma, t) => soma + Math.max(0, t.tem - t.pode), 0);
   for (const t of [classe, geral]) t.faltam = Math.max(0, t.pode - t.tem) + Math.max(0, livres - usadas);
   return { classe, geral, livres, livresUsadas: Math.min(usadas, livres), sobrando: Math.max(0, usadas - livres) };
@@ -473,7 +495,7 @@ export function atualizarTextos(f, classes) {
 export function completar(d = {}) {
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
   const f = {
-    idade: '', altura: '', perna: '', despertar: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '',
+    idade: '', altura: '', perna: '', despertar: 0, xpDoMestre: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '',
     ...d,
     atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
     pericias: base(Object.keys(PERICIAS), 0, d.pericias),
