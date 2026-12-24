@@ -1,9 +1,10 @@
 // Aba Classificação: grupos e artilharia da 1ª fase, prova, times e eliminados da 2ª.
-import { h, campo, confirmar, dialogoFormulario } from '../dom.js';
+import { h, campo, avisar, confirmar, dialogoFormulario } from '../dom.js';
 import * as banco from '../banco.js';
 import * as F from '../fases.js';
 import { arteDaClassificacao, arteDoGrupo } from './arte.js';
 import { viva, mudou, criarPartidaCom } from './partidas.js';
+import { sortearNoGrupo, sortearTimes } from './sorteio.js';
 
 const nomes = (lista) => lista.map((j) => j.nome).join(', ');
 const camisaDe = (j) => (j.numero == null ? '' : `${j.numero} `);
@@ -65,24 +66,28 @@ function dialogoTime({ c, fase, time, grupo = '', disponiveis, travado }) {
 }
 
 /* ---------- 1ª fase ---------- */
-const criarGrupo = (c, quantos) => dialogoFormulario('Criar grupo', {
+const criarGrupo = (c, quantos, npcs) => dialogoFormulario('Criar grupo', {
   botao: 'Criar grupo',
   enviar: async (d) => {
     const times = [...new Set(d.get('times').split('\n').map((t) => t.trim()).filter(Boolean))];
     if (times.length < 2) throw new Error('Um grupo precisa de pelo menos 2 times.');
     if (times.some((t) => t.length > 40)) throw new Error('O nome de um time tem até 40 letras.');
-    await banco.criarTimes(times.map((nome) => ({ campanha_id: c.id, fase: 1, grupo: d.get('grupo').trim(), nome })));
+    const grupo = d.get('grupo').trim();
+    await banco.criarTimes(times.map((nome) => ({ campanha_id: c.id, fase: 1, grupo, nome })));
     mudou();
+    if (d.get('sortear')) sortearNoGrupo(c, grupo, npcs, await banco.listarTimes(c.id));
   },
 },
 campo('Nome do grupo', h('input', { name: 'grupo', required: true, maxLength: 40, pattern: '.*\\S.*', value: `Grupo ${quantos + 1}` })),
-campo('Times', h('textarea', { name: 'times', rows: 6, required: true, value: F.TIMES_DO_GRUPO.join('\n') }), 'Um por linha. Os jogadores entram depois, em cada time.'));
+campo('Times', h('textarea', { name: 'times', rows: 6, required: true, value: F.TIMES_DO_GRUPO.join('\n') }), 'Um por linha. Os jogadores entram depois, em cada time.'),
+npcs.length > 0 && h('div', { className: 'opcoes' }, h('label', { className: 'escolha' }, h('input', { type: 'checkbox', name: 'sortear', checked: true }), 'Sortear os NPCs nos times')));
 
-function tabelaDoGrupo(g, { mestre, editar, partidas, c }) {
+function tabelaDoGrupo(g, { mestre, editar, partidas, c, sortearNpcs }) {
   const pendentes = g.faltam.length;
   return h('section', { className: 'folha' },
     h('div', { className: 'cabeca' }, h('h2', {}, g.nome),
-      h('span', { className: 'ajuda' }, pendentes ? `Faltam ${pendentes} ${pendentes === 1 ? 'jogo' : 'jogos'}` : 'Todos os jogos feitos')),
+      h('span', { className: 'ajuda' }, pendentes ? `Faltam ${pendentes} ${pendentes === 1 ? 'jogo' : 'jogos'}` : 'Todos os jogos feitos'),
+      sortearNpcs && h('button', { type: 'button', 'aria-label': `Sortear NPCs no ${g.nome}`, onclick: () => sortearNpcs(g.nome) }, 'Sortear NPCs')),
     arteDoGrupo(g),
     h('div', { className: 'rolar', tabIndex: 0, role: 'region', 'aria-label': `Tabela do ${g.nome}` },
       h('table', { className: 'tabela' },
@@ -120,7 +125,7 @@ function tabelaArtilharia(partidas, fase) {
     F.MOSTRAR_BL && h('p', { className: 'ajuda' }, `Pontos BL: ${F.PONTOS_BL.gol} por gol e ${F.PONTOS_BL.assistencia} por assistência. Os 100 da queimada não entram aqui.`));
 }
 
-function primeira({ c, mestre, times, partidas, fichas }) {
+function primeira({ c, mestre, times, partidas, fichas, npcs }) {
   const grupos = F.grupos(times, partidas);
   const daFase = times.filter((t) => t.fase === 1);
   const editar = (time, grupo) => {
@@ -132,10 +137,10 @@ function primeira({ c, mestre, times, partidas, fichas }) {
       h('div', { className: 'cabeca' }, h('h2', {}, '1ª fase: grupos'),
         mestre && h('div', { className: 'acoes' },
           grupos.length > 0 && h('button', { type: 'button', onclick: () => editar(null, grupos.at(-1).nome) }, 'Criar time'),
-          h('button', { type: 'button', className: 'principal', onclick: () => criarGrupo(c, grupos.length) }, 'Criar grupo'))),
+          h('button', { type: 'button', className: 'principal', onclick: () => criarGrupo(c, grupos.length, npcs) }, 'Criar grupo'))),
       h('p', {}, `Todos jogam contra todos no grupo. Vitória vale ${F.PONTOS.vitoria}, empate ${F.PONTOS.empate} e derrota ${F.PONTOS.derrota}. Passam os ${F.CLASSIFICADOS_POR_GRUPO} primeiros e o artilheiro de cada time que caiu.`),
       !grupos.length && h('p', { className: 'vazio' }, mestre ? 'Crie um grupo para a tabela aparecer. Ele já vem com os times V, W, X, Y e Z do anime.' : 'O mestre ainda não montou os grupos.')),
-    ...grupos.map((g) => tabelaDoGrupo(g, { mestre, editar, partidas, c })),
+    ...grupos.map((g) => tabelaDoGrupo(g, { mestre, editar, partidas, c, sortearNpcs: npcs.length > 0 && ((grupo) => sortearNoGrupo(c, grupo, npcs, times)) })),
     mestre && daFase.length > 0 && apagarTimes(daFase, partidas),
     tabelaArtilharia(partidas, 1),
   ];
@@ -198,7 +203,7 @@ function prova({ c, mestre, resultados, elegiveis }) {
       : h('p', { className: 'vazio' }, 'Ninguém na prova ainda.'));
 }
 
-function segunda({ c, mestre, times, partidas, fichas, resultados }) {
+function segunda({ c, mestre, times, partidas, fichas, npcs, resultados }) {
   const { times: atuais, eliminados } = F.segundaFase(times, partidas);
   const ocupados = new Set(atuais.flatMap((t) => t.jogadores.map((j) => j.id)));
   // Fichas da campanha, personagens da 1ª fase e quem fez a prova.
@@ -214,7 +219,16 @@ function segunda({ c, mestre, times, partidas, fichas, resultados }) {
     prova({ c, mestre, resultados, elegiveis }),
     h('section', { className: 'folha' },
       h('div', { className: 'cabeca' }, h('h2', {}, 'Batalha de rivais'),
-        mestre && h('button', { type: 'button', className: 'principal', onclick: () => editar(null) }, 'Criar time')),
+        mestre && h('div', { className: 'acoes' },
+          npcs.length > 0 && h('button', {
+            type: 'button',
+            onclick: () => {
+              const livres = npcs.filter((f) => !ocupados.has(f.id));
+              if (livres.length < 4) { avisar('Faltam NPCs livres. São precisos pelo menos 4 para formar 2 times.'); return; }
+              sortearTimes(c, livres, new Set(eliminados.map((j) => j.id)), times.filter((t) => t.fase === 2));
+            },
+          }, 'Sortear times de NPCs'),
+          h('button', { type: 'button', className: 'principal', onclick: () => editar(null) }, 'Criar time'))),
       h('p', {}, `Quem fizer ${F.GOLS_PARA_VENCER} gols primeiro vence e leva um jogador do rival. O time cresce até ${F.TAMANHO_FINAL} e passa. Quem perde encolhe, e o que sobrar sozinho depois do 2 contra 2 está fora.`),
       h('ol', { className: 'etapas' }, etapas.map((n) => {
         const aqui = atuais.filter((t) => (n === F.TAMANHO_FINAL ? t.passou : t.jogadores.length === n));
@@ -239,7 +253,8 @@ export async function abaTabelas(c, mestre) {
       banco.listarTimes(c.id), banco.listarPartidas(c.id), banco.lerProva(c.id), mestre ? banco.fichasDaCampanha(c.id) : [],
     ]);
     fase ??= times.some((t) => t.fase === 2) || resultados.length ? 2 : 1;
-    return (fase === 1 ? primeira : segunda)({ c, mestre, times, partidas, resultados, fichas });
+    const npcs = fichas.filter((f) => f.dono_id === c.mestre_id);
+    return (fase === 1 ? primeira : segunda)({ c, mestre, times, partidas, resultados, fichas, npcs });
   });
   return [
     h('fieldset', { className: 'opcoes' }, h('legend', {}, 'Fase'), [1, 2].map((n) => h('label', { className: 'escolha' },

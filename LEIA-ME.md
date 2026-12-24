@@ -15,9 +15,13 @@ Quem garante isso é o banco (as regras estão em `supabase/migrations/`), não 
 
 Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as contas da carta (pesos, notas e letras) ficam em `site/js/regras.js`. A ficha se ajusta sozinha; as fichas já salvas não perdem nada.
 
+## NPCs
+
+NPC é uma ficha do próprio mestre que está na campanha dele; não há tabela nem marca separada no banco. Elas ficam na aba **NPCs**, que só o mestre vê, e a aba **Elenco** mostra só as dos jogadores. Em **Classificação**, o mestre sorteia os NPCs nos times de um grupo da 1ª fase ou cria times sorteados na 2ª. A conta está em `sortear()`, no `site/js/fases.js`: primeiro iguala o tamanho dos times, depois as posições. A posição vem do começo das anotações da ficha (`posicao()`, em `site/js/regras.js`).
+
 ## Importar fichas em JSON
 
-O botão **Importar JSON** fica ao lado de **Criar ficha**, na campanha e no início. **Baixar modelo**, na mesma janela, dá um arquivo de exemplo. Só `nome` é obrigatório.
+O botão **Importar JSON** fica ao lado de **Criar ficha**, no início, no Elenco do jogador e na aba NPCs do mestre. **Baixar modelo**, na mesma janela, dá um arquivo de exemplo. Só `nome` é obrigatório.
 
 - `classe` e `habilidades` vão pelo nome. O site soma os pontos e a passiva da classe do jeito que ela está hoje.
 - `pontos_livres` são os 3 pontos de atributo da criação da ficha, como `{"Potência": 2, "Velocidade": 1}`. O que faltar pode ser posto depois, na aba Atributos.

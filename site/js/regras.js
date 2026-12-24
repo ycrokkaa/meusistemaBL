@@ -319,6 +319,21 @@ export function notas(f) {
   return { areas, geral: Math.round((media(ordem) + media(ordem.slice(0, 3))) / 2) };
 }
 
+// Posição para o sorteio dos times. Vale o começo das anotações ("Defensor: zagueiro de força").
+// Sem isso, sai da área mais forte entre Defesa, Passe e Chute.
+const POSICAO_ESCRITA = [
+  [/^(defens|zagueir|lateral|libero|líbero)/i, 'Defensor'],
+  [/^(meio|meia|volante|armador)/i, 'Meio-campista'],
+  [/^(atacante|ponta|centroavante|pivô)/i, 'Atacante'],
+];
+export function posicao(ficha) {
+  const escrita = POSICAO_ESCRITA.find(([re]) => re.test((ficha.anotacoes ?? '').trim()));
+  if (escrita) return escrita[1];
+  const nota = Object.fromEntries(notas(completar(ficha.dados)).areas.map((a) => [a.sigla, a.nota]));
+  if (nota.DEF > nota.PAS && nota.DEF > nota.CHU) return 'Defensor';
+  return nota.PAS > nota.CHU ? 'Meio-campista' : 'Atacante';
+}
+
 // O custo pode ter vários valores, como '9/11/15': um botão para cada.
 export const custos = (h) => String(h.custo).split('/').map(Number);
 

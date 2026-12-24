@@ -74,3 +74,11 @@ a.botao { text-decoration: none; }
 @font-face { font-family: 'Zen Dots'; src: url(fontes/zen-dots.woff2) format('woff2'); }
 .quadro-arte { display: block; width: 100%; max-width: 40rem; height: auto; border-radius: var(--raio); }
 .viva > .quadro-arte { max-width: none; }
+
+/* sorteio de NPCs */
+.opcoes .escolha small { display: block; color: inherit; font-weight: 400; }
+.sorteio { display: grid; gap: 1.25rem; }
+.sorteio h3 small { font-weight: 400; }
+.sorteio ul { margin: 0; padding: 0; list-style: none; }
+.sorteio li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(6rem, 40%); align-items: center; gap: .75rem; padding: .375rem 0; border-top: 2px solid var(--papel); overflow-wrap: anywhere; }
+.sorteio li small { display: block; }
