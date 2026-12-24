@@ -15,8 +15,8 @@ const CHAVE = 'owlbear-cola';
 let aba = 'pericias';
 try { if (localStorage.getItem(CHAVE) in ABAS) aba = localStorage.getItem(CHAVE); } catch { /* sem armazenamento: começa nas perícias */ }
 
-function verPericias(ficha) {
-  return h('div', { className: 'pericias' }, cola(ficha).map((a) => h('section', {},
+function verPericias(ficha, classes) {
+  return h('div', { className: 'pericias' }, cola(ficha, classes).map((a) => h('section', {},
     h('h2', {}, a.nome, h('b', {}, a.dados)),
     h('dl', {}, a.pericias.map((p) => h('div', {}, h('dt', {}, p.nome), h('dd', {}, p.bonus)))))));
 }

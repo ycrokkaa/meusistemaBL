@@ -13,7 +13,7 @@ export async function lerClasses() {
 }
 
 const nomes = { ...R.PERICIAS, ...Object.fromEntries(R.ATRIBUTOS.map((a) => [a.id, a.nome])) };
-const somas = (pontos) => Object.entries(pontos).map(([id, v]) => `${nomes[id]} +${v}`);
+export const somas = (pontos) => Object.entries(pontos).map(([id, v]) => `${nomes[id]} +${v}`);
 export const resumo = (c) => [...somas(c.atributos), ...somas(c.pericias)].join(', ');
 const simples = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 

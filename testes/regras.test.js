@@ -96,6 +96,62 @@ test('trocar e tirar a classe devolve o que foi digitado à mão', () => {
   R.usarClasse(f, CLASSES[0], false);
   assert.deepEqual([f.classe, f.atributos, f.habilidades], [CLASSES[0].nome, antes.atributos, antes.habilidades]);
 });
+test('bônus da passiva soma sozinho e sai com a classe', () => {
+  const classe = (bonusDaPassiva) => ({ nome: 'X', slug: 'x', atributos: {}, pericias: { corrida: 2, chute: 2 }, passiva: 'p', habilidades: [], bonusDaPassiva });
+  const vale = (f, ...ids) => ids.map((id) => R.pericia(f, id));
+  const f = R.completar();
+  const antes = R.deslocamento(f);
+  const semPassiva = R.completar();
+  R.usarClasse(semPassiva, classe());
+  R.usarClasse(f, classe({ pericias: { corrida: 2 } }));
+  assert.deepEqual([f.pericias.corrida, ...vale(f, 'corrida', 'chute')], [2, 4, 2]);
+  assert.equal(R.deslocamento(f), antes + 4);
+  assert.ok(R.notas(f).areas[0].nota > R.notas(semPassiva).areas[0].nota);
+  assert.equal(R.pericia(R.completar(structuredClone(f)), 'corrida'), 4); // salvar e abrir não soma de novo
+  R.atualizarTextos(f, [classe({ pericias: { chute: 1 } })]); // a classe mudou depois
+  assert.deepEqual(vale(f, 'corrida', 'chute'), [2, 3]);
+  R.tirarClasse(f);
+  assert.deepEqual(vale(f, 'corrida', 'chute'), [0, 0]);
+
+  // O jogador escolhe, e cada despertar dá mais uma.
+  R.usarClasse(f, classe({ escolher: { quantas: 1, bonus: 2, porDespertar: 1 } }));
+  f.pontosDaClasse.escolhidas = ['passe', 'drible'];
+  assert.deepEqual(vale(f, 'passe', 'drible'), [2, 0]);
+  f.despertar = 1;
+  assert.deepEqual([R.escolhasDaPassiva(f), ...vale(f, 'passe', 'drible')], [2, 2, 2]);
+  f.pontosDaClasse.escolhidas = ['passe', 'passe'];
+  assert.deepEqual(vale(f, 'passe'), [2]); // a mesma perícia duas vezes conta uma
+  assert.ok(!R.opcoesDaPassiva(f).includes('mira'));
+
+  // Só nas perícias que já têm o mínimo.
+  R.usarClasse(f, classe({ comMinimo: { minimo: 2, bonus: 2, de: ['corrida', 'carrinho'] } }));
+  assert.deepEqual(vale(f, 'corrida', 'carrinho', 'chute'), [4, 0, 2]);
+
+  // Mira aparece para quem a passiva dá, e some com a classe.
+  R.usarClasse(f, classe({ pericias: { mira: 2 } }));
+  assert.deepEqual([R.temPericia(f, 'mira'), R.temPericia(f, 'predar')], [true, false]);
+  R.tirarClasse(f);
+  assert.equal(R.temPericia(f, 'mira'), false);
+});
+test('passiva que o jogador já tinha somado à mão não conta duas vezes', () => {
+  const classes = [{ slug: 'x', passiva: 'p', habilidades: [], bonusDaPassiva: { pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2 } } }];
+  const f = R.completar({ classeSlug: 'x', pericias: { corrida: 6, reflexo: 5, visao: 2, passe: 7, chute: 5 }, pontosDaClasse: { atributos: {}, pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2, chute: 2 }, passiva: 'p' } });
+  const vale = () => ['corrida', 'reflexo', 'visao', 'passe', 'chute'].map((id) => R.pericia(f, id));
+  R.atualizarTextos(f, classes);
+  // +4 e +3 eram a passiva; +5 é treino e fica; chute não é da passiva.
+  assert.deepEqual(vale(), [4, 4, 4, 9, 5]);
+  f.pericias.visao = 5; // treino posto depois não é confundido com a passiva
+  R.atualizarTextos(f, classes);
+  assert.deepEqual(vale(), [4, 4, 7, 9, 5]);
+});
+test('classes.json só marca passiva com perícia que existe', () => {
+  for (const { nome, bonusDaPassiva: b } of CLASSES.filter((c) => c.bonusDaPassiva)) {
+    const ids = [...Object.keys(b.pericias ?? {}), ...(b.escolher?.de ?? []), ...(b.comMinimo?.de ?? [])];
+    assert.ok(ids.length || b.escolher, nome);
+    assert.ok(ids.every((id) => R.PERICIAS[id]), nome);
+    assert.ok(Object.keys(b).every((k) => ['pericias', 'escolher', 'comMinimo'].includes(k)), nome);
+  }
+});
 test('endereço da imagem não aceita nada além do nome da classe', () => {
   assert.equal(R.imagemDaClasse(undefined), null); // ficha nova, ainda sem classe
   assert.equal(R.imagemDaClasse('../x'), null);
