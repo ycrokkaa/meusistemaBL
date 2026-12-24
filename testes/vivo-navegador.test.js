@@ -154,6 +154,33 @@ test('nível: encerrar a partida sobe o nível na ficha aberta e libera uma habi
   await m.getByText(/nível 2/).waitFor();
 });
 
+test('Atacante Controlador: escolhe 2 perícias e só nelas a ficha mostra o teste de Enganação', async () => {
+  const { ana, criar } = await mesa();
+  const dados = ok(await ana.sb.from('classes').select('dados').eq('slug', '10-atacante-controlador').single()).dados;
+  // Ficha de antes da escolha existir.
+  const id = await criar(ana, { nome: 'Karasu', dados: { classe: dados.nome, classeSlug: '10-atacante-controlador', passiva: dados.passiva, pericias: dados.pericias, atributos: { conhecimento: 4 },
+    pontosDaClasse: { atributos: dados.atributos, pericias: dados.pericias, passiva: dados.passiva } } });
+  const a = await entrar(ana, `ficha/${id}/habilidades`);
+  const escolha = (n) => a.getByLabel(`Enganação no lugar de (${n} de 2)`);
+  await a.getByText('Faltam 2 perícias para escolher.').waitFor();
+  await escolha(1).selectOption('Chute');
+  await a.getByText('Falta 1 perícia para escolher.').waitFor();
+  assert.equal(await escolha(2).locator('option', { hasText: /^Chute$/ }).evaluate((o) => o.disabled), true); // não repete
+  assert.equal(await escolha(2).locator('option', { hasText: /^(Enganação|Mira|Estrela|Predar)$/ }).count(), 0);
+  await escolha(2).selectOption('Drible');
+  await a.getByText(/para escolher\./).waitFor({ state: 'detached' });
+  const guardadas = async () => ok(await ana.sb.from('fichas').select('dados').eq('id', id).single()).dados.pontosDaClasse.trocadas;
+  for (let n = 0; n < 40 && (await guardadas())?.[1] !== 'drible'; n++) await a.waitForTimeout(200);
+  assert.deepEqual(await guardadas(), ['chute', 'drible']);
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/troca-escolha.png`, fullPage: true });
+  await a.reload();
+  await a.getByRole('tab', { name: 'Atributos' }).click();
+  await a.getByText('ou Enganação: 2d20 + 2').first().waitFor();
+  // Drible aparece em dois atributos.
+  assert.deepEqual(await a.locator('.atributo li', { hasText: 'ou Enganação: 2d20 + 2' }).locator('span').evaluateAll((s) => s.map((x) => x.firstChild.textContent)), ['Chute', 'Drible', 'Drible']);
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/troca-atributos.png`, fullPage: true });
+});
+
 test('cópias do Atacante Completo: copia, troca com o limite cheio e volta ao normal quando a partida acaba', async () => {
   const { mestre, ana, c, criar } = await mesa();
   const id = await criar(ana, { nome: 'Isagi', dados: { classe: 'Atacante Completo', classeSlug: '07-atacante-completo', folego: { atual: 20, max: 20 } } });

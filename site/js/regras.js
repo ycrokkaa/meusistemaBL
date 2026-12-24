@@ -96,6 +96,15 @@ export const temPericia = (f, id) => !PERICIAS_DE_CLASSE.includes(id) || f.peric
 // O que vale no teste: o que está na ficha mais a passiva.
 export const pericia = (f, id) => f.pericias[id] + (bonusDaPassiva(f)[id] ?? 0);
 
+// Na classe, "trocaDePericia" { quantas, por }: o jogador escolhe perícias básicas e pode rolar a perícia "por" no lugar delas.
+// A ficha guarda as escolhas em pontosDaClasse.trocadas.
+export const opcoesDaTroca = (f) => Object.keys(PERICIAS).filter((id) => !PERICIAS_DE_CLASSE.includes(id) && id !== f.pontosDaClasse.trocaDePericia.por);
+// A perícia que pode ser rolada no lugar desta, ou nulo.
+export function trocaDaPericia(f, id) {
+  const { quantas, por } = f.pontosDaClasse?.trocaDePericia ?? {};
+  return por && (f.pontosDaClasse.trocadas ?? []).slice(0, quantas).includes(id) ? por : null;
+}
+
 // Antes de o site somar a passiva, ela valia +3 ou +4 e era somada à mão. Tira esse valor exato, para não contar duas vezes.
 const PASSIVA_A_MAO = [3, 4];
 function tirarPassivaDaMao(f, { pericias = {}, comMinimo }) {
@@ -461,6 +470,10 @@ export function tirarClasse(f) {
   Object.assign(f, { classe: '', classeSlug: '', pontosDaClasse: null });
 }
 
+// Regras que só algumas classes têm. A ficha copia as que a classe tiver.
+const REGRAS_PROPRIAS = ['comBola', 'trocaDePericia'];
+const regrasProprias = (c) => Object.fromEntries(REGRAS_PROPRIAS.filter((k) => c[k]).map((k) => [k, { ...c[k] }]));
+
 // preencher = false: a pessoa já tinha digitado os pontos e a passiva na ficha.
 // As habilidades não entram sozinhas: o jogador escolhe.
 export function usarClasse(f, c, preencher = true) {
@@ -471,7 +484,7 @@ export function usarClasse(f, c, preencher = true) {
   const extras = PERICIAS_DE_CLASSE.filter((id) => c.pericias[id]);
   f.periciasDeClasse = [...new Set([...f.periciasDeClasse, ...extras])];
   if (!preencher) return;
-  f.pontosDaClasse = { atributos: { ...c.atributos }, pericias: { ...c.pericias }, passiva: c.passiva, bonusDaPassiva: c.bonusDaPassiva ?? null, ...(c.comBola && { comBola: { ...c.comBola } }) };
+  f.pontosDaClasse = { atributos: { ...c.atributos }, pericias: { ...c.pericias }, passiva: c.passiva, bonusDaPassiva: c.bonusDaPassiva ?? null, ...regrasProprias(c) };
   f.passiva = [f.passiva, c.passiva].filter(Boolean).join('\n\n');
   for (const grupo of ['atributos', 'pericias']) {
     for (const [id, v] of Object.entries(c[grupo])) f[grupo][id] += v;
@@ -505,8 +518,8 @@ export function atualizarTextos(f, classes) {
   const bonus = c.bonusDaPassiva ?? null;
   if (bonus && p.bonusDaPassiva === undefined) tirarPassivaDaMao(f, bonus);
   p.bonusDaPassiva = bonus;
-  if (c.comBola) p.comBola = { ...c.comBola };
-  else delete p.comBola;
+  for (const k of REGRAS_PROPRIAS) delete p[k];
+  Object.assign(p, regrasProprias(c));
 
   const antiga = p.passiva ?? '';
   if (antiga !== c.passiva && f.passiva.includes(antiga)) {

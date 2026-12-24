@@ -1,5 +1,5 @@
 // Decisões da extensão, sem falar com o Owlbear nem com o banco.
-import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, completar, copiaNova, custos, dados, deslocamento, defesaCorpo, atencao, pericia, temPericia } from '../js/regras.js';
+import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, completar, copiaNova, custos, dados, deslocamento, defesaCorpo, atencao, pericia, temPericia, trocaDaPericia } from '../js/regras.js';
 
 const ID = 'app.netlify.meusistemabl';
 // O que fica gravado no token todos na sala conseguem ler: por isso só o vínculo, nunca os números da ficha.
@@ -28,13 +28,17 @@ export function numeros(ficha, classes = []) {
   const f = emDia(ficha, classes);
   return { folego: `${f.folego.atual}/${f.folego.max}`, defesa: defesaCorpo(f), atencao: atencao(f), deslocamento: deslocamento(f) };
 }
+const nomeNaCola = (f, id) => {
+  const troca = trocaDaPericia(f, id);
+  return troca ? `${PERICIAS[id]} (ou ${PERICIAS[troca]})` : PERICIAS[id];
+};
 // Cola das perícias: os dados são do atributo, então aparecem uma vez só; cada perícia mostra o bônus.
 export function cola(ficha, classes = []) {
   const f = emDia(ficha, classes);
   return ATRIBUTOS.map((a) => ({
     nome: a.nome,
     dados: `${dados(f.atributos[a.id])}d20`,
-    pericias: a.pericias.filter((id) => temPericia(f, id)).map((id) => ({ nome: PERICIAS[id], bonus: `${pericia(f, id) < 0 ? '−' : '+'}${Math.abs(pericia(f, id))}` })),
+    pericias: a.pericias.filter((id) => temPericia(f, id)).map((id) => ({ nome: nomeNaCola(f, id), bonus: `${pericia(f, id) < 0 ? '−' : '+'}${Math.abs(pericia(f, id))}` })),
   }));
 }
 // Segunda aba da cola.

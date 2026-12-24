@@ -77,7 +77,8 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
       (v) => { f.pericias[id] = v; mudou(); }), () => f.pericias[id]);
     const li = h('li', {}, h('span', {}, nome, conta(h('small', {}), (el) => {
       const v = R.bonusDaPassiva(f)[id];
-      el.textContent = v ? `+${v} da passiva` : '';
+      const troca = R.trocaDaPericia(f, id);
+      el.textContent = [v && `+${v} da passiva`, troca && `ou ${R.PERICIAS[troca]}: ${R.rolagem(f.atributos[R.ATRIBUTOS.find((x) => x.pericias.includes(troca)).id], R.pericia(f, troca))}`].filter(Boolean).join(', ');
     })), entrada,
       conta(h('output', {}), (el) => trocarTexto(el, R.rolagem(f.atributos[a.id], R.pericia(f, id)))));
     if (R.PERICIAS_DE_CLASSE.includes(id)) conta(li, (el) => { el.hidden = !R.temPericia(f, id); });
@@ -216,6 +217,25 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
         },
       }, ['', ...R.opcoesDaPassiva(f)].map((id) => h('option', { value: id, selected: id === (f.pontosDaClasse.escolhidas?.[i] ?? '') }, R.PERICIAS[id] ?? 'Nenhuma'))))));
   });
+  // Passiva que deixa rolar uma perícia no lugar de outras, escolhidas na criação.
+  let trocaFeita;
+  const daTroca = conta(h('div', {}), (el) => {
+    const { quantas = 0, por } = f.pontosDaClasse?.trocaDePericia ?? {};
+    const trocadas = Array.from({ length: quantas }, (_, i) => f.pontosDaClasse.trocadas?.[i] ?? '');
+    const chave = `${f.classeSlug} ${por} ${trocadas}`;
+    if (trocaFeita === chave) return;
+    const foco = [...el.querySelectorAll('select')].indexOf(document.activeElement);
+    trocaFeita = chave;
+    el.hidden = !quantas;
+    if (!quantas) { el.replaceChildren(); return; }
+    const faltam = trocadas.filter((id) => !id).length;
+    el.replaceChildren(
+      h('div', { className: 'dupla' }, trocadas.map((atual, i) => campo(`${R.PERICIAS[por]} no lugar de (${i + 1} de ${quantas})`,
+        h('select', { onchange: (e) => { f.pontosDaClasse = { ...f.pontosDaClasse, trocadas: trocadas.with(i, e.target.value) }; mudou(); } },
+          ['', ...R.opcoesDaTroca(f)].map((id) => h('option', { value: id, selected: id === atual, disabled: Boolean(id) && id !== atual && trocadas.includes(id) }, R.PERICIAS[id] ?? 'Escolher perícia')))))),
+      h('p', { className: 'ajuda' }, `${faltam ? `${faltam > 1 ? `Faltam ${faltam} perícias` : 'Falta 1 perícia'} para escolher. ` : ''}A escolha é feita na criação do personagem. Só nestas perícias você pode rolar ${R.PERICIAS[por]} no lugar.`));
+    if (foco >= 0) el.querySelectorAll('select')[foco]?.focus();
+  });
   const somaDaPassiva = conta(h('p', { className: 'ajuda' }), (el) => {
     const v = somas(R.bonusDaPassiva(f));
     el.textContent = v.length ? `A passiva já soma sozinha: ${v.join(', ')}.` : '';
@@ -262,7 +282,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
           type: 'checkbox',
           onchange: (e) => { f.periciasDeClasse = e.target.checked ? [...f.periciasDeClasse, id] : f.periciasDeClasse.filter((x) => x !== id); mudou(); },
         }), (el) => { el.checked = R.temPericia(f, id); el.disabled = Boolean(R.bonusDaPassiva(f)[id]); }), R.PERICIAS[id])))),
-    campo('Passiva', ligado(h('textarea', texto('passiva', { rows: 4, maxLength: 3000 })), () => f.passiva)), somaDaPassiva, daPassiva,
+    campo('Passiva', ligado(h('textarea', texto('passiva', { rows: 4, maxLength: 3000 })), () => f.passiva)), somaDaPassiva, daPassiva, daTroca,
     h('h3', {}, 'Habilidades'), contar, lista,
     h('div', { className: 'acoes' },
       daClasse, gerais,
