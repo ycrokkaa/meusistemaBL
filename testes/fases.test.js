@@ -46,6 +46,34 @@ test('pontos do jogador: drible que sobra vai para a outra partida, e empate é 
   assert.equal(F.melhoresDoTime([a, b]).length, 2);
 });
 
+test('rodadas: cada dupla joga uma vez, ninguém joga duas vezes na rodada e a folga é justa', () => {
+  assert.deepEqual(F.rodadas([time('A', 1)]), []);
+  for (let n = 2; n <= 9; n++) {
+    const times = [...Array(n)].map((_, i) => time(`T${i}`, 1));
+    const lista = F.rodadas(times);
+    assert.equal(lista.length, n % 2 ? n : n - 1);
+    const duplas = lista.flatMap((r) => r.jogos.map((j) => j.map((t) => t.id).sort().join()));
+    assert.equal(duplas.length, n * (n - 1) / 2);
+    assert.equal(new Set(duplas).size, duplas.length);
+    for (const r of lista) {
+      const nela = [...r.jogos.flat(), r.folga].filter(Boolean).map((t) => t.id);
+      assert.equal(new Set(nela).size, n);
+      assert.equal(nela.length, n);
+    }
+    if (n % 2) assert.equal(new Set(lista.map((r) => r.folga.id)).size, n);
+    assert.deepEqual(F.rodadas([...times].reverse()), lista); // a ordem da lista não muda o sorteio
+  }
+});
+
+test('calendário aproveita a partida que já existe, em qualquer lado', () => {
+  const [x, y, z] = ['X', 'Y', 'Z'].map((n) => time(n, 1));
+  const jogos = [jogo(z, x, [gol('a')]), { ...jogo(x, y, []), encerrada_em: null }];
+  const todos = F.calendario([x, y, z], jogos).flatMap((r) => r.jogos);
+  const de = (...ids) => todos.find((j) => ids.includes(j.a.id) && ids.includes(j.b.id)).partida;
+  assert.deepEqual([de('X', 'Z'), de('X', 'Y'), de('Y', 'Z')], [jogos[0], jogos[1], null]);
+  assert.equal(F.calendario([x, y, z], jogos).filter((r) => r.feita).length, 1);
+});
+
 test('empate total no corte é avisado; partida aberta e gol contra não contam para jogador', () => {
   const [x, y, z] = [time('X', 1, 'Barou'), time('Y', 1), time('Z', 1)];
   const jogos = [jogo(x, y, [gol('a')]), jogo(x, z, [gol('a')]), { ...jogo(y, z, [gol('a')]), encerrada_em: null }];

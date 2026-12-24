@@ -117,6 +117,31 @@ export function grupos(times, partidas, contagens = null) {
   });
 }
 
+// Todos contra todos, um jogo por dupla, em rodadas em que cada time joga uma vez só.
+// Com número ímpar, um folga por rodada. A ordem é a dos ids, que o banco cria ao acaso:
+// vale como sorteio e não muda ao recarregar, sem guardar nada.
+export function rodadas(times) {
+  const roda = [...times].sort((x, y) => (x.id < y.id ? -1 : 1));
+  if (roda.length < 2) return [];
+  if (roda.length % 2) roda.push(null);
+  return roda.slice(1).map(() => {
+    const pares = roda.slice(0, roda.length / 2).map((t, i) => [t, roda[roda.length - 1 - i]]);
+    roda.splice(1, 0, roda.pop()); // o primeiro fica parado e os outros giram
+    return { jogos: pares.filter(([a, b]) => a && b), folga: pares.find(([a, b]) => !a || !b)?.find(Boolean) ?? null };
+  });
+}
+
+// As mesmas rodadas com a partida que já existe de cada dupla, seja qual for a ordem em que jogaram.
+export function calendario(times, partidas) {
+  return rodadas(times).map(({ jogos, folga }) => {
+    const comPartida = jogos.map(([a, b]) => {
+      const delas = partidas.filter((p) => p.fase === 1 && [p.time_a, p.time_b].includes(a.id) && [p.time_a, p.time_b].includes(b.id));
+      return { a, b, partida: delas.find((p) => !p.encerrada_em) ?? delas.at(-1) ?? null };
+    });
+    return { jogos: comPartida, folga, feita: comPartida.every((j) => j.partida?.encerrada_em) };
+  });
+}
+
 /* ---------- 2ª fase ---------- */
 // Etapa 1: quem fez os gols passa, e a ordem é o tempo que levou.
 export function classificarProva(resultados) {
