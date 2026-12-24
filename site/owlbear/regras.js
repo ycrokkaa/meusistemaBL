@@ -1,5 +1,5 @@
 // Decisões da extensão, sem falar com o Owlbear nem com o banco.
-import { ATRIBUTOS, PERICIAS, atualizarTextos, completar, dados, deslocamento, defesaCorpo, atencao, pericia, temPericia } from '../js/regras.js';
+import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, completar, copiaNova, custos, dados, deslocamento, defesaCorpo, atencao, pericia, temPericia } from '../js/regras.js';
 
 const ID = 'app.netlify.meusistemabl';
 // O que fica gravado no token todos na sala conseguem ler: por isso só o vínculo, nunca os números da ficha.
@@ -40,8 +40,13 @@ export function cola(ficha, classes = []) {
 // Segunda aba da cola.
 export function colaDasHabilidades(ficha, classes) {
   const f = emDia(ficha, classes);
+  const partidas = ficha.feitos?.partidas;
   return [
-    ...f.habilidades.map((hab) => ({ nome: hab.nome || 'Habilidade sem nome', custo: String(hab.custo), efeito: hab.efeito })),
+    ...f.habilidades.map((hab) => ({
+      nome: hab.nome || 'Habilidade sem nome',
+      custo: custos(hab, partidas).join('/'),
+      efeito: copiaNova(hab, partidas) ? `(Cópia desta partida: cada bônus vale ${MENOS_NA_COPIA_NOVA} a menos)\n${hab.efeito}` : hab.efeito,
+    })),
     ...(f.passiva.trim() ? [{ nome: 'Passiva', custo: '', efeito: f.passiva.trim() }] : []),
   ];
 }

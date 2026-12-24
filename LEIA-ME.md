@@ -51,6 +51,12 @@ O banco conta gols, assistências, roubos e dribles das partidas **encerradas** 
 
 O XP e o nível não são gravados: saem de `XP_POR`, `XP_PARA_SUBIR` e `XP_A_MAIS_POR_NIVEL`, em `site/js/regras.js`. Mudar um deles muda o nível de todas as fichas. O mestre pode dar ou tirar XP à mão (`xpDoMestre`), e o banco recusa essa mudança vinda do jogador.
 
+## Habilidades copiadas
+
+`COPIAS`, em `site/js/regras.js`, diz que classe guarda habilidades de outros jogadores e quantas. Hoje é só o Atacante Completo: 1 de classe e 2 gerais no nível 1, mais 1 de cada por nível. A cópia fica em `habilidades`, com `tipo: 'copia'`, e não gasta as escolhas normais.
+
+Na partida em que foi feita, ela custa 2/3 do fôlego e os bônus valem 2 a menos. A ficha sabe que essa partida acabou quando muda `feitos.partidas`, o número de partidas encerradas que o personagem jogou. Quem não usa as partidas do site toca em **A partida acabou**.
+
 ## Fôlego
 
 **Rolar fôlego inicial** aparece enquanto o máximo é 0: 1d6 + 10 + metade da Potência, da Agilidade ou da Técnica, arredondada para baixo. O jogador escolhe o atributo ao rolar; se ele mudar depois, o máximo acompanha. Para escolher de novo, ponha o máximo em 0. Quem digitou o fôlego à mão fica com o número que digitou.

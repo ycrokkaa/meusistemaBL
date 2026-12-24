@@ -45,6 +45,11 @@ test('a cola das habilidades traz o texto atual da classe, respeita o editado à
     { nome: 'Finta', custo: '9/11', efeito: 'atual' }, { nome: 'Minha', custo: '3', efeito: 'à mão' }, { nome: 'Passiva', custo: '', efeito: 'nova' },
   ]);
   assert.deepEqual(r.colaDasHabilidades({ dados: {} }, classes), []);
+  // Cópia: custo menor só até a partida acabar.
+  const copia = { dados: { habilidades: [{ nome: 'C', custo: '10', efeito: '+5 em passe', tipo: 'copia', copia: { tipo: 'geral', em: 0 } }] } };
+  assert.deepEqual(r.colaDasHabilidades(copia, classes)[0].custo, '7');
+  assert.match(r.colaDasHabilidades(copia, classes)[0].efeito, /2 a menos/);
+  assert.deepEqual(r.colaDasHabilidades({ ...copia, feitos: { partidas: 1 } }, classes), [{ nome: 'C', custo: '10', efeito: '+5 em passe' }]);
 });
 
 test('o mestre atende os pedidos de furtivo e respeita o menu do Owlbear', () => {

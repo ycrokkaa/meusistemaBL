@@ -11,8 +11,8 @@ const feitos = async (quem = ana) => ok(await quem.sb.from('fichas').select('fei
 const mudar = async (dados, id = partida) => ok(await mestre.sb.from('partidas').update(dados).eq('id', id).select('id').single());
 const contar = async (d, r) => ok(await mestre.sb.rpc('contar', { pid: partida, jid: isagi, mais_dribles: d, mais_roubos: r }));
 const agora = () => new Date().toISOString();
-const TUDO = { gols: 2, assistencias: 1, dribles: 3, roubos: 1 };
-const ZERO = { gols: 0, assistencias: 0, dribles: 0, roubos: 0 };
+const TUDO = { partidas: 1, gols: 2, assistencias: 1, dribles: 3, roubos: 1 };
+const ZERO = { partidas: 0, gols: 0, assistencias: 0, dribles: 0, roubos: 0 };
 
 before(async () => {
   [mestre, ana] = await Promise.all(['mestre', 'ana'].map(contaNova));
@@ -21,7 +21,7 @@ before(async () => {
   isagi = ok(await ana.sb.from('fichas').insert({ nome: 'Isagi', campanha_id: camp }).select('id').single()).id;
   [x, y] = ok(await mestre.sb.from('times').insert(['X', 'Y'].map((nome) => ({ campanha_id: camp, fase: 1, grupo: 'G', nome }))).select('id'));
   const gols = [{ autor: isagi }, { autor: isagi, assistencia: 'npc' }, { autor: 'npc', assistencia: isagi }, { autor: isagi, contra: true }, { autor: null }];
-  partida = ok(await mestre.sb.from('partidas').insert({ campanha_id: camp, fase: 1, time_a: x.id, time_b: y.id, dados: { gols } }).select('id').single()).id;
+  partida = ok(await mestre.sb.from('partidas').insert({ campanha_id: camp, fase: 1, time_a: x.id, time_b: y.id, dados: { a: { jogadores: [{ id: isagi, nome: 'Isagi' }] }, b: { jogadores: [] }, gols } }).select('id').single()).id;
   await contar(3, 1);
 });
 
