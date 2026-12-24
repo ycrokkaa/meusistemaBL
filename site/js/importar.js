@@ -113,7 +113,7 @@ function lerFicha(o, classes, mestre, erro) {
       if (typeof item === 'string') {
         const daClasse = classe && achar(classe.habilidades, item);
         const geral = achar(R.HABILIDADES_GERAIS, item);
-        if (daClasse) hab = { ...daClasse, tipo: 'classe', daClasse: true };
+        if (daClasse) hab = { ...R.copiaDaHabilidade(daClasse), tipo: 'classe', daClasse: true };
         else if (geral) hab = { ...geral, tipo: 'geral' };
         else { erro(`não achei a habilidade "${item}" ${classe ? `em ${classe.nome} nem ` : ''}nas gerais.`); continue; }
       } else {

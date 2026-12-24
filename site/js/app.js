@@ -1,4 +1,4 @@
-import { configurado, iniciarSessao, quemSou, sair } from './banco.js';
+import { configurado, editoClasses, iniciarSessao, quemSou, sair } from './banco.js';
 import { h } from './dom.js';
 import { guardarLugar, seguirVersao } from './vivo.js';
 import { telaEntrar } from './telas/entrar.js';
@@ -7,6 +7,7 @@ import { telaCampanha } from './telas/campanha.js';
 import { telaFicha } from './telas/ficha.js';
 import { telaPartida } from './telas/partidas.js';
 import { escolherTema } from './telas/temas.js';
+import { telaClasses, telaClasse } from './telas/editar-classes.js';
 import { telaConta, telaConvite } from './telas/conta.js';
 
 // O segundo grupo do endereço, quando existe, é a aba.
@@ -15,6 +16,8 @@ const ROTAS = [
   [/^#\/ficha\/([\w-]+)(?:\/([\w-]+))?$/, telaFicha],
   [/^#\/partida\/([\w-]+)$/, telaPartida],
   [/^#\/convite\/(\w+)$/, telaConvite],
+  [/^#\/classes$/, telaClasses],
+  [/^#\/classes\/([\w-]+)$/, telaClasse],
   [/^#\/conta$/, telaConta],
 ];
 const tela = document.getElementById('tela');
@@ -36,9 +39,11 @@ async function olharAgora() {
 function mostrarTopo(eu) {
   topo.hidden = !eu;
   if (!eu) return;
+  const classes = h('a', { href: '#/classes', hidden: true }, 'Editar classes');
+  editoClasses().then((sim) => { classes.hidden = !sim; }, console.error);
   topo.replaceChildren(
     h('a', { href: '#/', className: 'marca' }, 'Fichas Blue Lock'),
-    h('nav', {},
+    h('nav', {}, classes,
       h('button', { type: 'button', className: 'discreto', onclick: escolherTema }, 'Tema'),
       h('a', { href: '#/conta' }, eu.usuario),
       h('button', { type: 'button', className: 'discreto', onclick: async () => { await aoSair?.(); aoSair = null; await sair(); } }, 'Sair')));

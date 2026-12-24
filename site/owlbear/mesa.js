@@ -2,6 +2,7 @@
 import OBR from '../vendor/obr.js';
 import * as banco from '../js/banco.js';
 import { h, campo, formulario } from '../js/dom.js';
+import { lerClasses } from '../js/telas/classes.js';
 import { COPIA, FURTIVO, estaFurtivo, fichaDoToken } from './regras.js';
 
 export { OBR };
@@ -46,6 +47,20 @@ export function fichasEmDia(aoMudar) {
       semParar();
     },
   };
+}
+
+// Avisa com a lista nova sempre que uma classe muda no site.
+export function seguirClasses(aoMudar) {
+  let antes;
+  const olhar = async () => {
+    const agora = await lerClasses();
+    if (agora === antes) return;
+    antes = agora;
+    aoMudar(agora);
+  };
+  const semParar = () => olhar().catch((e) => console.error(e));
+  semParar();
+  setInterval(semParar, 3 * ESPERA);
 }
 
 // O clique pode ter sido na cópia local do token furtivo: vale o original.

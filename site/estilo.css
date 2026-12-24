@@ -448,3 +448,30 @@ dialog.janela-classes { width: min(66rem, calc(100% - 2rem)); }
   .editor-token { grid-template-columns: minmax(0, 1fr); }
   .editor-token .com-foto { position: static; }
 }
+
+/* editar as classes */
+.classes.todas { overflow: visible; padding: 0; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+a.opcao-classe:hover img, a.opcao-classe:focus-visible img { outline: 4px solid var(--acao); scale: .96; }
+.editar-classe { display: grid; gap: 1.25rem; }
+.editar-classe .classe-atual > div { gap: .75rem; }
+.editar-classe .campo > label > input { max-width: 28rem; }
+.editar-classe fieldset { display: block; width: 100%; min-width: 0; }
+.editar-classe legend { margin-bottom: .5rem; font-size: 1.125rem; }
+.editar-classe .habilidades { padding: 0; list-style: none; }
+body:has(.salvar-classe) #aviso { bottom: 9rem; }
+.seis { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .75rem; align-items: end; }
+.linhas-pontos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: .5rem 1.5rem; }
+.linha-pontos { display: grid; grid-template-columns: 1fr 4.5rem auto; gap: .5rem; }
+.editar-hab .inteira { grid-column: 1 / -1; }
+.salvar-classe { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 1.5rem; background: var(--campo); color: var(--sobre-campo); border-radius: var(--raio); }
+.salvar-classe .principal { background: var(--peca); border-color: var(--peca); color: var(--sobre-peca); }
+.salvar-classe .discreto { color: inherit; }
+.salvar-classe .erro { flex-basis: 100%; order: -1; padding: .5rem .75rem; background: var(--folha); }
+.salvar-classe .erro:empty { display: none; }
+.mudancas { display: grid; gap: .75rem; }
+.mudancas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding-bottom: .75rem; border-bottom: 2px solid var(--papel); }
+.mudancas li > div { flex: 1 1 18rem; }
+@media (max-width: 40rem) {
+  .editar-classe .editar-hab { grid-template-columns: minmax(0, 1fr); }
+  #topo:has(a[href="#/classes"]:not([hidden])) { flex-wrap: wrap; row-gap: 0; }
+}

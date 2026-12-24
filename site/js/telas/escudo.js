@@ -123,12 +123,12 @@ async function pontos(c) {
 }
 
 export async function abaEscudo(c) {
-  // Sem a lista de classes, vale o que cada ficha tem guardado.
-  const [texto, classes] = await Promise.all([banco.lerNotas(c.id), lerClasses().catch((e) => { console.error(e); return []; })]);
+  const texto = await banco.lerNotas(c.id);
   return h('div', { className: 'viva' },
     await viva(() => pontos(c)),
     h('div', { className: 'dois-times' }, goleiro(), dado()),
-    await viva(async () => [elenco(await banco.fichasDaCampanha(c.id), classes)]),
+    // Sem a lista de classes, vale o que cada ficha tem guardado.
+    await viva(async () => [elenco(...await Promise.all([banco.fichasDaCampanha(c.id), lerClasses().catch((e) => { console.error(e); return []; })]))]),
     notas(c, texto),
     passe(), areaDeGol(),
     ...tabelasDeAcoes(),

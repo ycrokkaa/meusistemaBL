@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { CLASSES } from './classes.js';
 import * as R from '../site/js/regras.js';
 
 test('2 dados com 4 pontos de atributo, 3 com 6, 4 com 9 e assim por diante', () => {
@@ -66,7 +67,6 @@ test('perícia em dois atributos usa o melhor', () => {
   assert.ok(dri({ agilidade: 9 }) > dri({}));
 });
 
-const CLASSES = JSON.parse(readFileSync(new URL('../site/classes/classes.json', import.meta.url)));
 test('toda classe tem imagem e só usa atributos e perícias que existem', () => {
   assert.equal(CLASSES.length, 73);
   assert.equal(new Set(CLASSES.map((c) => c.slug)).size, 73);
@@ -136,7 +136,7 @@ test('bônus da passiva soma sozinho e sai com a classe', () => {
   assert.equal(R.temPericia(f, 'mira'), false);
 });
 test('passiva que o jogador já tinha somado à mão não conta duas vezes', () => {
-  const classes = [{ slug: 'x', passiva: 'p', habilidades: [], bonusDaPassiva: { pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2 } } }];
+  const classes = [{ slug: 'x', nome: 'X', atributos: {}, pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2, chute: 2 }, passiva: 'p', habilidades: [], bonusDaPassiva: { pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2 } } }];
   const f = R.completar({ classeSlug: 'x', pericias: { corrida: 6, reflexo: 5, visao: 2, passe: 7, chute: 5 }, pontosDaClasse: { atributos: {}, pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2, chute: 2 }, passiva: 'p' } });
   const vale = () => ['corrida', 'reflexo', 'visao', 'passe', 'chute'].map((id) => R.pericia(f, id));
   R.atualizarTextos(f, classes);
@@ -146,7 +146,7 @@ test('passiva que o jogador já tinha somado à mão não conta duas vezes', () 
   R.atualizarTextos(f, classes);
   assert.deepEqual(vale(), [4, 4, 7, 9, 5]);
 });
-test('classes.json só marca passiva com perícia que existe', () => {
+test('as classes iniciais só marcam passiva com perícia que existe', () => {
   for (const { nome, bonusDaPassiva: b } of CLASSES.filter((c) => c.bonusDaPassiva)) {
     const ids = [...Object.keys(b.pericias ?? {}), ...(b.escolher?.de ?? []), ...(b.comMinimo?.de ?? [])];
     assert.ok(ids.length || b.escolher, nome);
@@ -173,16 +173,35 @@ test('escolhas: 1 da classe e 2 gerais, mais o que o despertar libera', () => {
   assert.deepEqual(faltam(4, 2, 0), [0, 0, 3]); // ficha antiga com tudo: avisa, não tira
 });
 
-test('ficha preenchida com +5 e +3 da classe passa a +2 e +1 uma vez só, sem perder o que foi posto à mão', () => {
-  const salva = { classe: 'Playmaker', classeSlug: '01-playmaker', atributos: { tecnica: 4 }, pericias: { passe: 7, drible: 5, chute: 5, furtividade: 3 },
-    pontosDaClasse: { atributos: { tecnica: 3 }, pericias: { passe: 5, drible: 5, furtividade: 3 }, passiva: '' } };
-  const f = R.completar(salva);
-  assert.deepEqual([f.pericias.passe, f.pericias.drible, f.pericias.chute, f.pericias.furtividade], [4, 2, 5, 1]);
-  assert.deepEqual(R.completar(f), f);
-  assert.equal(salva.pontosDaClasse.pericias.passe, 5);
+test('mudar a classe chega na ficha pronta, sem mexer no que é do jogador', () => {
+  const c = { slug: 'x', nome: 'X', atributos: { potencia: 2, tecnica: 1 }, pericias: { chute: 2, mira: 1 }, passiva: 'velha',
+    habilidades: [{ id: '1', nome: 'Tiro', custo: '9', efeito: 'a' }, { id: '2', nome: 'Finta', custo: '8', efeito: 'b' }] };
+  const f = R.completar({});
+  R.usarClasse(f, c);
+  f.passiva += '\n\nMinha';
+  f.atributos.potencia += 1; // treino
+  f.habilidades.push({ ...R.copiaDaHabilidade(c.habilidades[0]), tipo: 'classe', daClasse: true });
+  R.rolarFolego(f, 'potencia', 3); // 4 de Potência: metade é 2
+  const antes = structuredClone(f);
+  R.atualizarTextos(f, [c]);
+  assert.deepEqual(f, { ...antes, pontosDaClasse: { ...antes.pontosDaClasse, bonusDaPassiva: null } }); // nada mudou na classe
+
+  const nova = { ...c, nome: 'Y', atributos: { potencia: 4, agilidade: 1 }, pericias: { chute: 3, passe: 2 }, passiva: 'nova',
+    habilidades: [{ id: '1', nome: 'Canhão', custo: '10', efeito: 'c', antes: ['Tiro'] }] };
+  for (const vez of [1, 2]) { // abrir de novo não soma de novo
+    R.atualizarTextos(f, [nova]);
+    assert.deepEqual([f.classe, f.atributos.potencia, f.atributos.tecnica, f.atributos.agilidade, f.pericias.chute, f.pericias.passe, f.pericias.mira], ['Y', 6, 1, 2, 3, 2, 0], vez);
+    assert.deepEqual([f.passiva, f.periciasDeClasse, f.folego.max], ['nova\n\nMinha', [], 16]);
+    assert.deepEqual(f.habilidades, [{ nome: 'Canhão', custo: '10', efeito: 'c', tipo: 'classe', daClasse: true }]);
+    Object.assign(f, R.completar(structuredClone(f)));
+  }
+  // Classe que ganha passiva depois, e que perde.
+  R.atualizarTextos(f, [{ ...nova, passiva: '' }]);
+  assert.equal(f.passiva, 'Minha');
+  R.atualizarTextos(f, [nova]);
+  assert.equal(f.passiva, 'Minha\n\nnova');
   R.tirarClasse(f);
-  assert.deepEqual([f.pericias.passe, f.pericias.drible, f.atributos.tecnica], [2, 0, 1]);
-  assert.ok(CLASSES.every((c) => Object.values(c.pericias).every((v) => v === 2 || v === 1)));
+  assert.deepEqual([f.atributos.potencia, f.pericias.chute, f.passiva], [2, 0, 'Minha']);
 });
 
 test('ficha salva recebe os textos novos, menos no que a pessoa editou', () => {

@@ -1,16 +1,19 @@
 // Janela de escolher a classe pela imagem.
 import { h, abrirDialogo, avisar } from '../dom.js';
+import * as banco from '../banco.js';
 import * as R from '../regras.js';
 
+// Devolve a mesma lista enquanto nenhuma classe mudar no banco: comparar as duas diz se houve mudança.
 let lista;
-export async function lerClasses() {
-  if (!lista) {
-    const r = await fetch('/classes/classes.json');
-    if (!r.ok) throw new Error();
-    lista = await r.json();
-  }
+let marca;
+let vindo = null;
+async function buscar() {
+  let agora;
+  try { agora = await banco.marcaDasClasses(); } catch (e) { if (lista) return lista; throw e; }
+  if (!lista || agora !== marca) { lista = await banco.listarClasses(); marca = agora; }
   return lista;
 }
+export const lerClasses = () => (vindo ??= buscar().finally(() => { vindo = null; }));
 
 const nomes = { ...R.PERICIAS, ...Object.fromEntries(R.ATRIBUTOS.map((a) => [a.id, a.nome])) };
 export const somas = (pontos) => Object.entries(pontos).map(([id, v]) => `${nomes[id]} +${v}`);
@@ -39,7 +42,7 @@ export async function escolherClasse(f, mudou, lerPegas) {
       h('ul', { className: 'somas' }, [...somas(c.atributos), ...somas(c.pericias)].map((s) => h('li', {}, s))),
       ...(c.livres ? [h('span', {}, `Depois, some +${R.BONUS_DA_CLASSE} em ${c.livres} perícias à sua escolha.`)] : []),
       h('details', {}, h('summary', {}, 'Ver passiva e habilidades'),
-        h('p', {}, h('b', {}, 'Passiva: '), c.passiva || 'não está escrita no Discord.'),
+        h('p', {}, h('b', {}, 'Passiva: '), c.passiva || 'ainda não escrita.'),
         ...c.habilidades.map((x) => h('p', {}, h('b', {}, `${x.nome} (${x.custo}): `), x.efeito))));
   };
   const itens = classes.map((c) => {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { URL_LOCAL, CHAVE_LOCAL, contaNova } from './apoio.js';
+import { URL_LOCAL, CHAVE_LOCAL, cliente, contaNova, peloPainel } from './apoio.js';
 
 const TIPOS = { html: 'text/html', txt: 'text/plain', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json', webp: 'image/webp' };
 let servidor, base, navegador;
@@ -124,6 +124,113 @@ test('campanha: fichas, classes, partida e placar chegam sozinhos, e o jogador n
   await a.getByRole('heading', { name: 'Fase 2' }).waitFor();
   assert.ok(await a.locator('#painel-partidas').isVisible());
   assert.equal(await a.evaluate(() => window.semRecarregar), true);
+});
+
+// As classes são as mesmas para todos os testes: cada um usa uma que os outros não usam e devolve no fim.
+const devolver = (slug, dados) => peloPainel(`update public.classes set dados = $d$${JSON.stringify(dados)}$d$ where slug = '${slug}'; delete from public.classes_historico where slug = '${slug}';`);
+const lerClasse = async (sb, slug) => ok(await sb.from('classes').select('dados,atualizada_em').eq('slug', slug).single());
+
+test('classes: só o editor muda, o banco confere e guarda como era', async () => {
+  const slug = '25-jovem-prodigio';
+  const [dona, ana] = await Promise.all(['dona', 'ana'].map(contaNova));
+  peloPainel(`insert into privado.editores values ('${dona.id}')`);
+  const { dados } = await lerClasse(cliente(), slug);
+  const gravar = (p, d) => p.sb.from('classes').update({ dados: d }).eq('slug', slug).select('slug');
+  try {
+    assert.deepEqual([ok(await dona.sb.rpc('edita_classes')), ok(await ana.sb.rpc('edita_classes'))], [true, false]);
+    assert.deepEqual(ok(await gravar(ana, { ...dados, nome: 'Hackeada' })), []);
+    assert.ok((await cliente().from('classes').update({ dados }).eq('slug', slug)).error);
+    for (const p of [dona, ana]) {
+      assert.ok((await p.sb.from('classes').update({ slug: 'outro' }).eq('slug', slug)).error);
+      assert.ok((await p.sb.from('classes').insert({ slug: 'nova', ordem: 99, dados })).error);
+      assert.ok((await p.sb.from('classes').delete().eq('slug', slug)).error);
+      assert.ok((await p.sb.from('classes_historico').delete().eq('slug', slug)).error);
+    }
+    const [h1, h2] = dados.habilidades;
+    const errados = [
+      { ...dados, nome: ' ' }, { ...dados, atributos: { forca: 2 } }, { ...dados, pericias: { chute: 'x' } }, { ...dados, pericias: { chute: 1.5 } },
+      { ...dados, passiva: null }, { ...dados, bonusDaPassiva: { pericias: { chute: 99 } } }, { ...dados, bonusDaPassiva: { escolher: { bonus: 2 } } },
+      { ...dados, bonusDaPassiva: { comMinimo: { bonus: 2, minimo: 2, de: ['nada'] } } }, { ...dados, habilidades: [{ ...h1, custo: 'dez' }] },
+      { ...dados, habilidades: [h1, { ...h2, nome: h1.nome }] }, { ...dados, habilidades: {} }, [],
+    ];
+    for (const d of errados) assert.match((await gravar(dona, d)).error?.message ?? '', /classe_invalida/, JSON.stringify(d).slice(0, 90));
+    assert.match((await gravar(dona, { ...dados, nome: 'doberman' })).error.message, /classes_nome_idx/);
+    assert.deepEqual(ok(await dona.sb.from('classes_historico').select('id').eq('slug', slug)), []);
+
+    // Trocar o nome da habilidade deixa os de antes marcados, também ao voltar para a versão velha.
+    ok(await gravar(dona, { ...dados, habilidades: [{ ...h1, nome: 'Nome novo' }, ...dados.habilidades.slice(1)] }));
+    assert.deepEqual((await lerClasse(ana.sb, slug)).dados.habilidades[0].antes, [h1.nome]);
+    const [velha] = ok(await dona.sb.from('classes_historico').select('dados').eq('slug', slug));
+    assert.deepEqual(velha.dados, dados);
+    assert.deepEqual(ok(await ana.sb.from('classes_historico').select('dados')), []);
+    ok(await gravar(dona, velha.dados));
+    const voltou = (await lerClasse(ana.sb, slug)).dados;
+    assert.deepEqual(voltou.habilidades[0], { ...h1, antes: ['Nome novo'] });
+    const trocados = [{ ...voltou.habilidades[0], nome: h2.nome }, { ...h2, nome: 'Outro' }];
+    assert.match((await gravar(dona, { ...dados, habilidades: trocados })).error?.message ?? '', /classe_invalida/);
+  } finally { devolver(slug, dados); }
+});
+
+test('tela de editar classes: salva, chega na ficha aberta do jogador, e desfaz', async () => {
+  const slug = '42-golem';
+  const { mestre, ana, c, criar } = await mesa();
+  peloPainel(`insert into privado.editores values ('${mestre.id}')`);
+  const { dados } = await lerClasse(mestre.sb, slug);
+  const [hab] = dados.habilidades;
+  try {
+    const id = await criar(ana, { nome: 'Isagi', numero: 11, dados: {
+      classe: dados.nome, classeSlug: slug, passiva: dados.passiva, atributos: { potencia: 1 + dados.atributos.potencia + 1 },
+      pontosDaClasse: { atributos: dados.atributos, pericias: dados.pericias, passiva: dados.passiva, bonusDaPassiva: dados.bonusDaPassiva ?? null },
+      habilidades: [{ nome: hab.nome, custo: hab.custo, efeito: hab.efeito, tipo: 'classe', daClasse: true }],
+    } });
+    // Duas fichas com a mesma classe, como o mestre pode deixar: trocar o nome da classe não esbarra na trava.
+    const outra = await criar(mestre, { nome: 'Rin', dados: { classe: dados.nome, classeSlug: slug } });
+    const [m, a] = await Promise.all([entrar(mestre, 'classes'), entrar(ana, `ficha/${id}/habilidades`)]);
+    assert.equal(await a.getByRole('link', { name: 'Editar classes' }).count(), 0);
+    await m.getByRole('link', { name: 'Editar classes' }).waitFor();
+    if (process.env.FOTOS) { await m.waitForTimeout(800); await m.screenshot({ path: `${process.env.FOTOS}/classes-lista.png` }); }
+    await m.getByLabel('Buscar classe').fill('gole');
+    await m.getByRole('link', { name: dados.nome, exact: true }).click();
+    const salvar = botao(m, 'Salvar para todos');
+    assert.equal(await salvar.isDisabled(), true);
+    await m.getByLabel('Nome', { exact: true }).first().fill('Colosso');
+    await m.getByLabel('Potência', { exact: true }).fill(String(dados.atributos.potencia + 2));
+    const li = m.locator('.habilidades > li').first();
+    await li.getByLabel('Nome').fill('Punho de pedra');
+    await li.getByLabel('Custo').fill('11/13');
+    // Sair sem salvar não perde nada.
+    await m.getByRole('link', { name: 'Voltar para todas as classes' }).click();
+    await m.getByRole('link', { name: dados.nome, exact: true }).click();
+    assert.equal(await m.getByLabel('Potência', { exact: true }).inputValue(), String(dados.atributos.potencia + 2));
+    if (process.env.FOTOS) for (const [n, width] of [['pc', 1200], ['celular', 390]]) {
+      await m.setViewportSize({ width, height: 800 }); await m.waitForTimeout(500);
+      assert.ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n);
+      await m.screenshot({ path: `${process.env.FOTOS}/classe-${n}.png`, fullPage: true });
+    }
+    await m.setViewportSize({ width: 1200, height: 800 });
+    await salvar.click();
+    await m.getByRole('heading', { name: 'Colosso' }).waitFor();
+    await m.getByText(`nome de ${dados.nome} para Colosso`).waitFor();
+
+    await a.locator('.classe-atual', { hasText: 'Colosso' }).waitFor();
+    await a.getByRole('heading', { name: 'Punho de pedra' }).waitFor();
+    await a.getByRole('tab', { name: 'Atributos' }).click();
+    assert.equal(await a.getByLabel('Potência', { exact: true }).inputValue(), String(1 + dados.atributos.potencia + 2 + 1));
+    assert.equal(await a.evaluate(() => window.semRecarregar), true);
+    assert.equal(ok(await mestre.sb.from('fichas').select('dados').eq('id', outra).single()).dados.classe, 'Colosso');
+
+    if (process.env.FOTOS) await m.screenshot({ path: `${process.env.FOTOS}/classe-historico.png`, fullPage: true });
+    await botao(m, 'Desfazer').click();
+    await botao(m.getByRole('dialog'), 'Desfazer').click();
+    await m.getByRole('heading', { name: dados.nome, exact: true }).waitFor();
+    await a.waitForFunction((v) => document.querySelector('[aria-label="Potência"]').value === v, String(1 + dados.atributos.potencia + 1));
+    await a.getByRole('tab', { name: 'Habilidades' }).click();
+    await a.getByRole('heading', { name: hab.nome }).waitFor();
+
+    await a.goto(`${base}#/classes/${slug}`);
+    await a.getByText('Só a conta que cuida das classes abre esta tela.').waitFor();
+    ok(await mestre.sb.from('campanhas').delete().eq('id', c.id));
+  } finally { devolver(slug, dados); }
 });
 
 test('versão nova: entra sozinha, mas espera quem está escrevendo ou com janela aberta', async () => {

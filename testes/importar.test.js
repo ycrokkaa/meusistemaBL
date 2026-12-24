@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { lerFichas, MODELO } from '../site/js/importar.js';
+import { CLASSES as classes } from './classes.js';
 import * as R from '../site/js/regras.js';
-
-const classes = JSON.parse(await readFile('site/classes/classes.json', 'utf8'));
 const ler = (v, mestre) => lerFichas(typeof v === 'string' ? v : JSON.stringify(v), classes, mestre);
 
 test('o modelo que o site oferece importa sem erro', () => assert.deepEqual(ler(MODELO).erros, []));
