@@ -2,6 +2,7 @@
 import { h, campo, avisar, confirmar, abrirDialogo, dialogoFormulario, trocarTexto } from '../dom.js';
 import * as banco from '../banco.js';
 import * as F from '../fases.js';
+import { contadores, lerContagem } from './contagem.js';
 import { arteDoResultado, arteDaRodada, arteDosTimes } from './arte.js';
 
 /* ---------- telas que se refazem sozinhas ---------- */
@@ -29,6 +30,30 @@ export async function viva(carregar) {
 const nomeCom = (j) => (j.numero == null ? j.nome : `${j.numero} ${j.nome}`);
 const LADOS = ['a', 'b'];
 const outro = (lado) => (lado === 'a' ? 'b' : 'a');
+
+/* ---------- marcar gol ---------- */
+// Abre a janela da assistência, ou a do gol contra e sem autor. gravarGols recebe a lista inteira de gols.
+export function marcarGol(p, lado, autor, gravarGols) {
+  const colegas = p.dados[lado].jogadores.filter((j) => j.id !== autor?.id);
+  const erro = h('p', { className: 'erro', role: 'alert' });
+  const salvar = async (gol) => {
+    const botoes = [...d.querySelectorAll('button')];
+    botoes.forEach((bt) => { bt.disabled = true; });
+    try {
+      await gravarGols([...p.dados.gols, { lado, autor: null, assistencia: null, ...gol }]);
+      d.close();
+    } catch (x) { erro.textContent = x.message; botoes.forEach((bt) => { bt.disabled = false; }); }
+  };
+  const opcao = (texto, gol, className = '') => h('button', { type: 'button', className, onclick: () => salvar(gol) }, texto);
+  const d = abrirDialogo(autor
+    ? [h('h2', {}, `Gol de ${autor.nome}`), h('p', {}, 'Quem deu a assistência?'), erro,
+      h('div', { className: 'acoes' }, opcao('Ninguém', { autor: autor.id }, 'principal'), colegas.map((j) => opcao(nomeCom(j), { autor: autor.id, assistencia: j.id }))),
+      h('button', { type: 'button', className: 'discreto', onclick: () => d.close() }, 'Cancelar')]
+    : [h('h2', {}, `Outro gol do ${p.dados[lado].nome}`), erro,
+      h('div', { className: 'acoes' }, opcao('Gol sem autor', {}),
+        p.dados[outro(lado)].jogadores.map((j) => opcao(`Contra, de ${j.nome}`, { autor: j.id, contra: true }))),
+      h('button', { type: 'button', className: 'discreto', onclick: () => d.close() }, 'Cancelar')]);
+}
 
 /* ---------- criar ---------- */
 // Os times já vêm com o elenco do momento; aqui se marca quem entra em campo.
@@ -109,6 +134,8 @@ export async function telaPartida(id) {
   if (!p) throw new Error('Esta partida não existe mais ou você não participa da campanha dela.');
   const c = await banco.lerCampanha(p.campanha_id);
   const mestre = c.mestre_id === banco.quemSou().id;
+  // Dribles e roubos: o jogador nem recebe esses números.
+  const contagem = mestre && await lerContagem(c.id);
   const voltar = `#/campanha/${c.id}/partidas`;
   const caixa = h('div', { className: 'viva' });
   const situacao = h('p', {});
@@ -124,27 +151,7 @@ export async function telaPartida(id) {
   const jogador = (jid) => LADOS.flatMap((l) => p.dados[l].jogadores).find((j) => j.id === jid);
 
   /* gols */
-  function marcarGol(lado, autor) {
-    const colegas = p.dados[lado].jogadores.filter((j) => j.id !== autor?.id);
-    const erro = h('p', { className: 'erro', role: 'alert' });
-    const salvar = async (gol) => {
-      const botoes = [...d.querySelectorAll('button')];
-      botoes.forEach((bt) => { bt.disabled = true; });
-      try {
-        await gravar({ gols: [...p.dados.gols, { lado, autor: null, assistencia: null, ...gol }] });
-        d.close();
-      } catch (x) { erro.textContent = x.message; botoes.forEach((bt) => { bt.disabled = false; }); }
-    };
-    const opcao = (texto, gol, className = '') => h('button', { type: 'button', className, onclick: () => salvar(gol) }, texto);
-    const d = abrirDialogo(autor
-      ? [h('h2', {}, `Gol de ${autor.nome}`), h('p', {}, 'Quem deu a assistência?'), erro,
-        h('div', { className: 'acoes' }, opcao('Ninguém', { autor: autor.id }, 'principal'), colegas.map((j) => opcao(nomeCom(j), { autor: autor.id, assistencia: j.id }))),
-        h('button', { type: 'button', className: 'discreto', onclick: () => d.close() }, 'Cancelar')]
-      : [h('h2', {}, `Outro gol do ${p.dados[lado].nome}`), erro,
-        h('div', { className: 'acoes' }, opcao('Gol sem autor', {}),
-          p.dados[outro(lado)].jogadores.map((j) => opcao(`Contra, de ${j.nome}`, { autor: j.id, contra: true }))),
-        h('button', { type: 'button', className: 'discreto', onclick: () => d.close() }, 'Cancelar')]);
-  }
+  const novoGol = (lado, autor) => marcarGol(p, lado, autor, (gols) => gravar({ gols }));
 
   const textoDoGol = (g) => {
     if (g.contra) return `${jogador(g.autor)?.nome} (contra)`;
@@ -159,10 +166,13 @@ export async function telaPartida(id) {
         const [gols, passes] = [marca(j, 'autor'), marca(j, 'assistencia')];
         return h('li', {}, h('span', {}, h('b', {}, nomeCom(j)),
           (gols > 0 || passes > 0) && h('small', {}, [gols && `${gols} ${gols === 1 ? 'gol' : 'gols'}`, passes && `${passes} ${passes === 1 ? 'assistência' : 'assistências'}`].filter(Boolean).join(', '))),
-        mestre && !p.encerrada_em && h('button', { type: 'button', 'aria-label': `Gol de ${j.nome}`, onclick: () => marcarGol(lado, j) }, 'Gol'));
+        mestre && h('span', { className: 'contar' },
+          !p.encerrada_em && h('button', { type: 'button', 'aria-label': `Gol de ${j.nome}`, onclick: () => novoGol(lado, j) }, 'Gol'),
+          contadores(p, j, contagem, () => {})));
       })),
       !t.jogadores.length && h('p', { className: 'vazio' }, 'Sem jogadores marcados.'),
-      mestre && !p.encerrada_em && h('button', { type: 'button', className: 'discreto solto', 'aria-label': `Outro gol do ${t.nome}`, onclick: () => marcarGol(lado, null) }, 'Gol contra ou sem autor'));
+      mestre && t.jogadores.length > 0 && h('p', { className: 'ajuda' }, 'Interceptar passe e bloquear chute contam como roubo. Só você vê dribles e roubos; a soma está no Escudo do mestre.'),
+      mestre && !p.encerrada_em && h('button', { type: 'button', className: 'discreto solto', 'aria-label': `Outro gol do ${t.nome}`, onclick: () => novoGol(lado, null) }, 'Gol contra ou sem autor'));
   }
 
   /* encerrar */

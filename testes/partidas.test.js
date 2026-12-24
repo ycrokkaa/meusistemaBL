@@ -3,7 +3,7 @@ import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
 import { cliente, contaNova } from './apoio.js';
 
-const TABELAS = ['times', 'partidas', 'provas', 'notas_do_mestre'];
+const TABELAS = ['times', 'partidas', 'provas', 'notas_do_mestre', 'contagens'];
 const ok = ({ data, error }) => { assert.equal(error, null, error?.message); return data; };
 let mestre, ana, fora, camp, outra, x, y, partida;
 
@@ -40,6 +40,23 @@ test('jogador não cria, muda nem apaga', async () => {
   assert.ok((await ana.sb.from('notas_do_mestre').insert({ campanha_id: camp, texto: 'x' })).error);
   assert.deepEqual(ok(await ana.sb.from('partidas').update({ dados: {} }).eq('id', partida.id).select()), []);
   assert.deepEqual(ok(await ana.sb.from('times').delete().eq('id', x.id).select()), []);
+});
+
+test('contagem de dribles e roubos: só o mestre lê e conta, e cliques juntos não se perdem', async () => {
+  const jid = crypto.randomUUID();
+  const contar = (quem, d, r) => quem.rpc('contar', { pid: partida.id, jid, mais_dribles: d, mais_roubos: r });
+  await Promise.all([...Array(6)].map(() => contar(mestre.sb, 1, 0)));
+  ok(await contar(mestre.sb, 0, 1));
+  ok(await contar(mestre.sb, -1, -5));
+  const ler = async (sb) => ok(await sb.from('contagens').select('dribles,roubos'));
+  assert.deepEqual(await ler(mestre.sb), [{ dribles: 5, roubos: 0 }]);
+  for (const quem of [ana.sb, fora.sb, cliente()]) assert.ok((await contar(quem, 1, 0)).error);
+  for (const quem of [ana.sb, fora.sb]) {
+    assert.deepEqual(await ler(quem), []);
+    assert.ok((await quem.from('contagens').insert({ partida_id: partida.id, jogador_id: crypto.randomUUID() })).error);
+    assert.deepEqual(ok(await quem.from('contagens').update({ dribles: 9 }).eq('partida_id', partida.id).select()), []);
+  }
+  assert.deepEqual(await ler(mestre.sb), [{ dribles: 5, roubos: 0 }]);
 });
 
 test('partida não mistura campanhas nem fases, e time que jogou não é apagado', async () => {

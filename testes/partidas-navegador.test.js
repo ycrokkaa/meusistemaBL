@@ -103,7 +103,25 @@ test('duas fases, da criação dos times até as artes', async () => {
   await gol(m, 'Barou');
   await botao(m, 'Tirar o gol 4').click();
   await m.getByRole('heading', { name: 'Time Z 2, Time X 1' }).waitFor();
+  // Dribles e roubos: na partida e no escudo, com desfazer.
+  for (let i = 0; i < 4; i++) await botao(m, 'Drible de Bachira').click();
+  await botao(m, 'Desfazer drible de Bachira').click();
+  await botao(m, 'Roubo de Barou').click();
   await foto(m, 'p1-partida');
+  await ir(m, 'escudo');
+  await m.getByRole('heading', { name: 'Time Z 2 x 1 Time X' }).waitFor();
+  assert.match(await botao(m, 'Drible de Bachira').innerText(), /3/);
+  for (let i = 0; i < 3; i++) await botao(m, 'Roubo de Bachira').click();
+  await gol(m, 'Barou');
+  await m.getByRole('heading', { name: 'Time Z 2 x 2 Time X' }).waitFor();
+  const linha = (nome) => m.getByRole('region', { name: 'Pontos da 1ª fase' }).getByRole('row', { name: new RegExp(nome) });
+  assert.match(await linha('Bachira').innerText(), /na frente\s+5\s+0\s+1\s+3\s+3/);
+  assert.match(await linha('Barou').innerText(), /na frente\s+5\s+2\s+0\s+0\s+1/);
+  await foto(m, 'c1-escudo');
+  await ir(m, 'partidas');
+  await m.getByRole('link', { name: /Time Z/ }).click();
+  await botao(m, 'Tirar o gol 4').click();
+  await m.getByRole('heading', { name: 'Time Z 2, Time X 1' }).waitFor();
   await ir(m, 'partidas');
   await botao(m, 'Baixar imagem').waitFor();
   assert.equal(await baixar(m, 'arte-times', 'Tabela de times'), 'tabela-de-times.png');
@@ -117,6 +135,7 @@ test('duas fases, da criação dos times até as artes', async () => {
   await ir(m, 'tabelas');
   await m.getByText('Faltam 9 jogos').waitFor();
   assert.match(await m.locator('table').first().locator('tbody tr').first().innerText(), /Time Z[\s\S]*3\s+1\s+1\s+0\s+0\s+2\s+1\s+1/);
+  await m.getByText('Só você vê esta lista').waitFor();
   await foto(m, 'p4-primeira');
 
   // 2ª fase: prova, times, partida e jogador roubado.
@@ -163,12 +182,15 @@ test('duas fases, da criação dos times até as artes', async () => {
 
   // A jogadora vê tudo isso, menos o escudo e os botões, e o celular não rola para o lado.
   const j = await entrar(ana, { width: 390, height: 844 });
+  const pedidos = [];
+  j.on('request', (r) => pedidos.push(r.url()));
   await ir(j, 'tabelas');
   await j.getByText('Batalha de rivais').waitFor();
   assert.equal(await j.getByRole('tab', { name: 'Escudo do mestre' }).count(), 0);
   assert.equal(await botao(j, 'Criar time').count(), 0);
   await j.getByRole('radio', { name: '1ª fase' }).check();
   await j.getByText('1ª fase: grupos').waitFor();
+  assert.equal(await j.getByText('Só você vê').count(), 0);
   await foto(j, 'p7-tabela-celular');
   await j.getByRole('tab', { name: 'Tabelas importantes' }).click();
   await j.getByRole('heading', { name: 'Dados e chance de passar' }).waitFor();
@@ -191,6 +213,23 @@ test('duas fases, da criação dos times até as artes', async () => {
   assert.equal(await botao(j, 'Reabrir partida').count(), 0);
   assert.ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await foto(j, 'p8-partida-celular');
+  // Os pontos nem chegam ao navegador da jogadora.
+  assert.equal(await j.getByRole('button', { name: /Drible|Roubo/ }).count(), 0);
+  assert.ok(pedidos.some((u) => u.includes('partidas')) && !pedidos.some((u) => /contagens|contar/.test(u)));
+
+  // Os botões cabem no celular do mestre, com partida aberta.
+  const mc = await entrar(mestre, { width: 390, height: 844 });
+  await ir(mc, 'partidas');
+  await mc.getByRole('link', { name: /Time Z/ }).click();
+  await botao(mc, 'Reabrir partida').click();
+  await botao(mc.getByRole('dialog'), 'Reabrir').click();
+  await botao(mc, 'Gol de Barou').waitFor();
+  await ir(mc, 'escudo');
+  await botao(mc, 'Roubo de Barou').click();
+  assert.ok(await mc.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // Gol, drible e roubo ficam na mesma linha.
+  assert.equal(await mc.evaluate(() => [...document.querySelectorAll('.contar')].filter((x) => x.firstChild.offsetTop !== x.lastChild.offsetTop).length), 0);
+  await foto(mc, 'c2-escudo-celular');
   assert.deepEqual(erros, []);
 });
 
