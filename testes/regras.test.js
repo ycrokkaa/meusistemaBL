@@ -294,3 +294,17 @@ test('posição vem das anotações e, sem elas, do ponto forte da ficha', () =>
   assert.equal(ficha('', { passe: 9 }), 'Meio-campista');
   assert.equal(ficha('', { chute: 9 }), 'Atacante');
 });
+
+test('classes pegas: junta a repetida, aceita a escrita à mão e ignora ficha sem classe', () => {
+  const lista = R.juntarClasses([
+    { slug: '02-b', nome: 'Volante', dono: 'Ana' }, { slug: '', nome: 'Ágil', dono: 'Bia' }, { slug: '02-b', nome: 'Volante', dono: 'NPC' },
+    { nome: 'ágil ' }, { slug: '', nome: '' }, {},
+  ]);
+  assert.deepEqual(lista, [{ slug: '', nome: 'Ágil', donos: ['Bia'] }, { slug: '02-b', nome: 'Volante', donos: ['Ana', 'NPC'] }]);
+});
+
+test('repetidos: camisa e classe iguais às de outra ficha', () => {
+  const outras = [{ numero: 10, dados: { classe: 'Doberman', classeSlug: '20-doberman' } }, { numero: null, dados: {} }];
+  assert.deepEqual(R.repetidos({ numero: 10, dados: { classe: 'doberman ', classeSlug: '' } }, outras), ['a camisa 10', 'a classe doberman']);
+  assert.deepEqual(R.repetidos({ numero: null, dados: { classe: '', classeSlug: '' } }, outras), []);
+});

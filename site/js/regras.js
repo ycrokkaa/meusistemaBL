@@ -382,6 +382,26 @@ function atualizarBonus(f) {
 // A lista fica em classes/classes.json. A ficha guarda o que a classe pôs nela, para tirar só isso ao trocar.
 export const imagemDaClasse = (slug) => (/^[a-z0-9-]+$/.test(slug ?? '') ? `classes/${slug}.webp` : null);
 
+// Junta a mesma classe de várias fichas numa linha só. Entra { slug, nome, dono? }, sai { slug, nome, donos } em ordem alfabética.
+export function juntarClasses(lista) {
+  const juntas = new Map();
+  for (const { slug, nome, dono } of lista) {
+    if (!nome?.trim()) continue;
+    const chave = slug || nome.trim().toLowerCase(); // classe escrita à mão não tem slug
+    if (!juntas.has(chave)) juntas.set(chave, { slug: slug || '', nome: nome.trim(), donos: [] });
+    if (dono) juntas.get(chave).donos.push(dono);
+  }
+  return [...juntas.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+// O que esta ficha tem igual a outra: 'a camisa 10', 'a classe Doberman'. A mesma conta do banco, para avisar o mestre.
+const mesmaClasse = (a, b) => (a.classeSlug && a.classeSlug === b.classeSlug)
+  || Boolean(a.classe?.trim()) && a.classe.trim().toLowerCase() === b.classe?.trim().toLowerCase();
+export const repetidos = ({ numero, dados }, outras) => [
+  numero != null && outras.some((o) => o.numero === numero) && `a camisa ${numero}`,
+  outras.some((o) => mesmaClasse(dados, o.dados)) && `a classe ${dados.classe.trim()}`,
+].filter(Boolean);
+
 export function tirarClasse(f) {
   for (const grupo of ['atributos', 'pericias']) {
     for (const [id, v] of Object.entries(f.pontosDaClasse?.[grupo] ?? {})) f[grupo][id] -= v;

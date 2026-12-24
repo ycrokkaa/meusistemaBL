@@ -1,7 +1,7 @@
 import { h, campo, confirmar, avisar, trocarTexto } from '../dom.js';
 import * as banco from '../banco.js';
 import { mostrar } from '../app.js';
-import { completar, imagemDaClasse, notas, atualizarTextos } from '../regras.js';
+import { completar, imagemDaClasse, notas, atualizarTextos, repetidos } from '../regras.js';
 import { lerClasses } from './classes.js';
 import { painelDoJogo } from './jogo.js';
 import { cartaDoJogador } from './carta.js';
@@ -11,7 +11,7 @@ import { abas } from './abas.js';
 const ESPERA = 700; // ms sem digitar antes de gravar
 
 // Grava sozinho, uma gravação por vez, e para se outra pessoa mexeu na mesma ficha.
-function gravador(ficha, estado) {
+function gravador(ficha, estado, aoSalvar) {
   let versao = ficha.atualizada_em;
   let pendente = {};
   let relogio;
@@ -21,6 +21,26 @@ function gravador(ficha, estado) {
   // Problema para gravar fica preso no pé da tela: a pessoa pode estar longe do topo.
   const dizer = (problema, ...texto) => { estado.classList.toggle('problema', problema); estado.replaceChildren(...texto); };
 
+  // Camisa ou classe que já é de outro jogador fica presa, e o resto da ficha é gravado.
+  // Se foi a campanha que mudou, é ela que fica presa.
+  async function tentar(dados) {
+    const livres = { ...dados };
+    const presos = {};
+    let problema = '';
+    for (;;) {
+      try {
+        const nova = Object.keys(livres).length ? await banco.salvarFicha(ficha.id, versao, livres) : versao;
+        return { nova, livres, presos, problema };
+      } catch (e) {
+        const chave = e.repetida && ['campanha_id', e.repetida].find((k) => k in livres);
+        if (!chave) throw e;
+        presos[chave] = livres[chave];
+        delete livres[chave];
+        problema ||= `${chave === 'campanha_id' ? 'A ficha não entrou na campanha.' : 'Não salvou.'} ${e.message}`;
+      }
+    }
+  }
+
   async function gravar() {
     clearTimeout(relogio);
     if (parado || !Object.keys(pendente).length) return;
@@ -28,10 +48,14 @@ function gravador(ficha, estado) {
     pendente = {};
     dizer(false, 'Salvando…');
     try {
-      const nova = await banco.salvarFicha(ficha.id, versao, dados);
+      const { nova, livres, presos, problema } = await tentar(dados);
       if (nova) {
         versao = nova;
-        if (!Object.keys(pendente).length) dizer(false, 'Salvo');
+        aoSalvar(livres);
+        if (problema) {
+          pendente = { ...presos, ...pendente };
+          dizer(true, problema);
+        } else if (!Object.keys(pendente).length) dizer(false, 'Salvo');
         return;
       }
       parado = true;
@@ -88,7 +112,18 @@ export async function telaFicha(id, aba) {
   const campanhas = minha ? await banco.listarCampanhas() : [];
 
   const estado = h('p', { className: 'estado', role: 'status' }, 'Salvo');
-  const g = gravador(f, estado);
+  // O mestre pode repetir camisa ou classe na ficha de um jogador, mas fica sabendo.
+  let conferida = JSON.stringify([f.numero, f.dados.classe]);
+  const avisarRepetida = async () => {
+    const atual = { numero: numero.value === '' ? null : Number(numero.value), dados };
+    const chave = JSON.stringify([atual.numero, dados.classe]);
+    if (minha || !f.campanha_id || chave === conferida) return;
+    conferida = chave;
+    const outras = (await banco.fichasDaCampanha(f.campanha_id)).filter((x) => x.id !== id && x.dono_id !== eu.id);
+    const iguais = repetidos(atual, outras);
+    if (iguais.length) avisar(`Salvo, mas ${iguais.join(' e ')} já ${iguais.length > 1 ? 'estão' : 'está'} com outro jogador da campanha.`);
+  };
+  const g = gravador(f, estado, () => avisarRepetida().catch((e) => console.error(e)));
   const mudarSeValido = (chave, valor) => (e) => { if (e.target.reportValidity()) g.mudar({ [chave]: valor(e.target.value) }); };
 
   const nome = h('input', { value: f.nome, required: true, maxLength: 60, pattern: '.*\\S.*', oninput: mudarSeValido('nome', (v) => v.trim()) });
@@ -121,7 +156,13 @@ export async function telaFicha(id, aba) {
     mudarDados: () => g.mudar({ dados }),
   });
   const refazer = () => { carta.atualizar(); alto.atualizar(foto); token.atualizar(); };
-  const jogo = painelDoJogo(dados, () => { refazer(); g.mudar({ dados }); }, f.campanha?.mestre_id === eu.id);
+  // As classes dos outros jogadores. Na ficha do próprio mestre (NPC), nenhuma conta.
+  const lerPegas = async () => {
+    const cid = minha ? campanha.value : f.campanha_id;
+    const npc = minha && campanhas.find((c) => c.id === cid)?.mestre_id === eu.id;
+    return { pegas: cid && !npc ? await banco.classesPegas(cid) : [], travar: minha };
+  };
+  const jogo = painelDoJogo(dados, () => { refazer(); g.mudar({ dados }); }, f.campanha?.mestre_id === eu.id, lerPegas);
   const alto = capa({ donoNome: !minha && f.dono.usuario }, () => nome.value.trim(), () => numero.value, dados, jogo.marcas);
   alto.atualizar(foto);
   nome.addEventListener('input', refazer);
