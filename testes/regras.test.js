@@ -302,7 +302,7 @@ test('classes pegas: junta a repetida, aceita a escrita à mão e ignora ficha s
     { slug: '02-b', nome: 'Volante', dono: 'Ana' }, { slug: '', nome: 'Ágil', dono: 'Bia' }, { slug: '02-b', nome: 'Volante', dono: 'NPC' },
     { nome: 'ágil ' }, { slug: '', nome: '' }, {},
   ]);
-  assert.deepEqual(lista, [{ slug: '', nome: 'Ágil', donos: ['Bia'] }, { slug: '02-b', nome: 'Volante', donos: ['Ana', 'NPC'] }]);
+  assert.deepEqual(lista, [{ slug: '02-b', nome: 'Volante', donos: ['Ana', 'NPC'] }, { slug: '', nome: 'Ágil', donos: ['Bia'] }]);
 });
 
 test('repetidos: camisa e classe iguais às de outra ficha', () => {

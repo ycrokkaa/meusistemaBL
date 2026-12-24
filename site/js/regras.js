@@ -401,7 +401,7 @@ export function juntarClasses(lista) {
     if (!juntas.has(chave)) juntas.set(chave, { slug: slug || '', nome: nome.trim(), donos: [] });
     if (dono) juntas.get(chave).donos.push(dono);
   }
-  return [...juntas.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  return [...juntas.values()];
 }
 
 // O que esta ficha tem igual a outra: 'a camisa 10', 'a classe Doberman'. A mesma conta do banco, para avisar o mestre.
