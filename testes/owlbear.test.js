@@ -279,7 +279,7 @@ before(async () => {
   const cod = ok(await contas[0].sb.rpc('codigo_da_campanha', { cid: camp.id }));
   for (const c of contas.slice(1)) ok(await c.sb.rpc('entrar_na_campanha', { cod }));
   ficha = ok(await contas[1].sb.from('fichas').insert({ nome: 'Isagi', campanha_id: camp.id, dados: { folego: { atual: 14, max: 14 } } }).select().single());
-  cena.set('t1', token());
+  cena.set('t1', token({ name: 'token-7.png', text: { ...token().text, type: 'RICH' } }));
   navegador = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks'] });
   [mestre, ana, bia] = [await sentar('obr-mestre', 'GM', 'Ego'), await sentar('obr-ana', 'PLAYER', 'Ana'), await sentar('obr-bia', 'PLAYER', 'Bia')];
   for (const [i, j] of [mestre, ana, bia].entries()) { j.conta = contas[i]; await entrar(j, contas[i]); }
@@ -288,11 +288,12 @@ after(() => navegador?.close());
 
 test('o mestre liga a ficha, o token passa para a dona e só os dois veem os números', async () => {
   await mestre.page.evaluate(() => window.mesa.menu('Ligar ficha', 't1'));
-  await mestre.janela.getByRole('heading', { name: 'Ficha de Isagi' }).waitFor();
+  await mestre.janela.getByRole('heading', { name: 'Ficha de token-7.png' }).waitFor();
   await foto(mestre, 'owlbear-ligar');
   assert.equal(await mestre.janela.getByText(/undefined|Desligar/).count(), 0);
   await mestre.janela.getByRole('button', { name: /Isagi/ }).click();
   await ate('token passar para a Ana', () => cena.get('t1').createdUserId === 'obr-ana');
+  assert.deepEqual([cena.get('t1').name, cena.get('t1').text.plainText, cena.get('t1').text.type], ['Isagi', 'Isagi', 'PLAIN']); // o nome da ficha
   for (const j of [mestre, ana]) await naTela(j, 'LABEL').filter({ hasText: 'Fôlego 14/14' }).waitFor();
   await ana.janela.getByRole('heading', { name: 'Isagi' }).waitFor();
   await foto(ana, 'owlbear-dona');
