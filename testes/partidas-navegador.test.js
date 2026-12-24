@@ -88,6 +88,7 @@ test('duas fases, da criação dos times até as artes', async () => {
   await m.getByLabel('11 Isagi').check();
   await m.getByLabel('Personagens sem ficha').fill('8 Bachira\nKunigami');
   await botao(m, 'Salvar time').click();
+  await m.getByRole('dialog').waitFor({ state: 'detached' });
   await botao(m, 'Editar Time X').click();
   assert.equal(await m.getByLabel('11 Isagi').count(), 0); // já está no Time Z
   await m.getByLabel('Personagens sem ficha').fill('10 Barou');

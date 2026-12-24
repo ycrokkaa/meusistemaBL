@@ -17,7 +17,9 @@ test('ficha vazia começa com atributos em 1; a salva mantém o que tem', () => 
   const f = R.completar({ atributos: { velocidade: 4 }, pericias: { corrida: 5 } });
   assert.equal(R.deslocamento(f), 19);
   const g = R.completar({ atributos: { agilidade: 3, conhecimento: 4 }, pericias: { reflexo: 2, visao: 5 } });
-  assert.deepEqual([R.defesaCorpo(g), R.atencao(g)], [17, 21]);
+  assert.deepEqual([R.defesaCorpo(g), R.atencao(g)], [15, 19]);
+  assert.equal(R.valorFixo(g, 'defesa').conta, '12 + 1 (metade de Agilidade) + 2 (Reflexo)');
+  assert.equal(R.valorFixo(f, 'deslocamento').conta, '10 + 4 (Velocidade) + 5 (Corrida)');
   assert.equal(f.atributos.tecnica, 1);
 });
 test('média dos dados conta o crítico', () => {

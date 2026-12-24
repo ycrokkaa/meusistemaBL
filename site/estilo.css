@@ -85,6 +85,8 @@ main:focus { outline: none; }
 .marcas { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
 .marcas > div { display: grid; }
 .marcas dt { font-size: .875rem; }
+.contas { display: grid; gap: .5rem; margin-block: .5rem; }
+.contas dt { font-weight: 700; }
 .marcas dd { font-size: 2rem; line-height: 1; font-weight: 800; font-stretch: 65%; transform-origin: 0 50%; }
 
 /* barra que gruda no topo: abas e, na ficha, o fôlego */

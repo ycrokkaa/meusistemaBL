@@ -48,11 +48,8 @@ export function painelDoJogo(f, salvar, souMestre, lerPegas) {
     conta(h('p', { className: 'exausto', role: 'status' }), (el) => {
       el.textContent = f.folego.max > 0 && f.folego.atual === 0 ? 'Exausto: 2 rodadas sem agir nem reagir. Volta com -5 em tudo e 1 dado a menos.' : '';
     }));
-  const marcas = [
-    ['Deslocamento', () => `${R.deslocamento(f)} m`],
-    ['Defesa no corpo', () => R.defesaCorpo(f)],
-    ['DT de atenção', () => R.atencao(f)],
-  ].map(([nome, ler]) => h('div', {}, h('dt', {}, nome), conta(h('dd', {}), (el) => trocarTexto(el, ler()))));
+  const marcas = R.valoresFixos.map((v) => h('div', {}, h('dt', {}, v.nome),
+    conta(h('dd', {}), (el) => trocarTexto(el, `${R.valorFixo(f, v.id).total}${v.unidade ?? ''}`))));
 
   /* atributos e perícias */
   const linha = (a, id) => {
@@ -81,7 +78,12 @@ export function painelDoJogo(f, salvar, souMestre, lerPegas) {
   const atributos = h('section', { className: 'folha' },
     h('h2', {}, 'Atributos e perícias'),
     h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10. Se qualquer dado cair 1, tira 3. O bônus da passiva entra sozinho na conta: não some no campo.'),
-    h('p', { className: 'ajuda' }, 'Sem rolar dado: deslocamento é 10 + Velocidade + Corrida, defesa no corpo a corpo é 12 + Agilidade + Reflexo, e DT de atenção é 12 + Conhecimento + Visão de Jogo.'),
+    h('h3', {}, 'Contas sem rolar dado'),
+    h('dl', { className: 'contas' }, R.valoresFixos.map((v) => h('div', {}, h('dt', {}, v.nome), conta(h('dd', {}), (el) => {
+      const { total, conta: soma } = R.valorFixo(f, v.id);
+      el.replaceChildren(`${soma} = `, h('b', {}, `${total}${v.unidade ?? ''}`));
+    })))),
+    h('p', { className: 'ajuda' }, 'A metade do atributo é arredondada para baixo.'),
     livres,
     h('div', { className: 'atributos' }, R.ATRIBUTOS.map((a) => h('div', { className: 'atributo' },
       h('div', { className: 'titulo' }, h('h3', {}, a.nome),
