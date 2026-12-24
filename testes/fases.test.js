@@ -64,3 +64,24 @@ test('dado do escudo: maior face, 20 soma 10 e 1 tira 10', () => {
   assert.equal(rolar(2, 5, fixo(20, 1)).total, 35);
   assert.equal(rolar(2, 5, fixo(1, 1)).total, -4);
 });
+
+test('sorteio divide as pessoas e as posições por igual, sem perder ninguém', () => {
+  const pessoas = ['Defensor', 'Meio-campista', 'Atacante'].flatMap((posicao, i) => Array.from({ length: [3, 2, 11][i] }, (_, n) => ({ id: `${posicao}${n}`, posicao })));
+  for (let vez = 0; vez < 200; vez++) {
+    const destino = F.sortear(pessoas, [[], [], [], []]);
+    assert.equal(destino.size, 16);
+    const contar = (filtro) => [0, 1, 2, 3].map((t) => pessoas.filter((p) => destino.get(p.id) === t && filtro(p)).length);
+    assert.deepEqual(contar(() => true), [4, 4, 4, 4]);
+    for (const posicao of F.POSICOES) {
+      const n = contar((p) => p.posicao === posicao);
+      assert.ok(Math.max(...n) - Math.min(...n) <= 1, `${posicao}: ${n}`);
+    }
+  }
+});
+
+test('sorteio completa primeiro o time menor e varia de uma vez para outra', () => {
+  const tres = [1, 2, 3].map((n) => ({ id: `${n}`, posicao: 'Atacante' }));
+  assert.deepEqual([...F.sortear(tres, [[{}, {}, {}], []]).values()], [1, 1, 1]);
+  const vistos = new Set(Array.from({ length: 60 }, () => JSON.stringify([...F.sortear(tres, [[], [], []])].sort())));
+  assert.equal(vistos.size, 6);
+});

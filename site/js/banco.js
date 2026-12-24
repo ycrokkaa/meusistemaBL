@@ -91,6 +91,7 @@ export const fichasPorId = async (ids) => conferir(await sb.from('fichas').selec
 export const criarFicha = async (dados) => conferir(await sb.from('fichas').insert(dados).select('id').single()).id;
 // Um pedido só: ou entram todas, ou nenhuma.
 export const criarFichas = async (lista) => conferir(await sb.from('fichas').insert(lista));
+export const mudarDeCampanha = async (ids, campanha_id) => conferir(await sb.from('fichas').update({ campanha_id }).in('id', ids));
 export const apagarFicha = async (id) => conferir(await sb.from('fichas').delete().eq('id', id));
 
 // Só grava se ninguém mexeu na ficha desde a versão que está na tela. Devolve a versão nova, ou nulo se alguém mexeu.

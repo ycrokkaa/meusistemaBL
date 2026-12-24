@@ -273,3 +273,13 @@ test('chance de passar conta o crítico e o 1 natural', () => {
   assert.ok(Math.abs(R.chance(1, 2) - 0.95) < 1e-9);
   assert.ok(Math.abs(R.chance(2, 15) - (1 - 0.7 ** 2)) < 1e-9);
 });
+
+test('posição vem das anotações e, sem elas, do ponto forte da ficha', () => {
+  const ficha = (anotacoes, pericias = {}) => R.posicao({ anotacoes, dados: { pericias } });
+  assert.equal(ficha('Defensor: zagueiro de força.', { chute: 9 }), 'Defensor');
+  assert.equal(ficha('  meio-campista'), 'Meio-campista');
+  assert.equal(ficha('Atacante: homem de área'), 'Atacante');
+  assert.equal(ficha('', { roubo: 9, defesa: 9 }), 'Defensor');
+  assert.equal(ficha('', { passe: 9 }), 'Meio-campista');
+  assert.equal(ficha('', { chute: 9 }), 'Atacante');
+});

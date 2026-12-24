@@ -128,3 +128,28 @@ export const nomeDaEtapa = (tamanho) => (tamanho >= TAMANHO_FINAL ? 'Classificad
 export const temPartidaDepois = (partida, partidas) => partida.fase === 2 && partidas.some((p) => p.id !== partida.id
   && Date.parse(p.criada_em) > Date.parse(partida.encerrada_em ?? partida.criada_em)
   && [p.time_a, p.time_b].some((id) => id === partida.time_a || id === partida.time_b));
+
+/* ---------- sorteio dos NPCs ---------- */
+export const POSICOES = ['Defensor', 'Meio-campista', 'Atacante'];
+
+// Espalha as pessoas pelos times. Cada uma vai para o time com menos gente e, no empate, para o que
+// tem menos da posição dela. Assim ninguém fica com todos os defensores nem com jogadores a mais.
+// pessoas: [{ id, posicao }]; times: um [{ posicao }] por time, com quem já está nele. Devolve id -> número do time.
+export function sortear(pessoas, times, acaso = Math.random) {
+  const embaralhar = (lista) => {
+    const l = [...lista];
+    for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(acaso() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    return l;
+  };
+  const elencos = times.map((t) => [...t]);
+  const destino = new Map();
+  for (const posicao of POSICOES) {
+    for (const pessoa of embaralhar(pessoas.filter((p) => p.posicao === posicao))) {
+      const daPosicao = (t) => elencos[t].filter((x) => x.posicao === posicao).length;
+      const [vai] = embaralhar(elencos.keys()).sort((a, b) => elencos[a].length - elencos[b].length || daPosicao(a) - daPosicao(b));
+      elencos[vai].push(pessoa);
+      destino.set(pessoa.id, vai);
+    }
+  }
+  return destino;
+}

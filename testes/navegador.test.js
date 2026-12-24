@@ -357,6 +357,7 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.getByText('Sem campanha').waitFor();
 
   // O mestre importa NPCs: arquivo com erro não cria nada, e o certo cria todos.
+  await aba(m, 'NPCs');
   await botao(m, 'Importar JSON').click();
   const janela = m.getByRole('dialog');
   await janela.getByLabel('Ou cole o texto aqui').fill('{"fichas":[{"nome":"Bom"},{"nome":"Ruim","classe":"Nada"}]}');

@@ -192,3 +192,96 @@ test('duas fases, da criação dos times até as artes', async () => {
   await foto(j, 'p8-partida-celular');
   assert.deepEqual(erros, []);
 });
+
+test('NPCs: aba do mestre e sorteio nos times das duas fases', async () => {
+  const [mestre, ana] = await Promise.all(['mestre', 'ana'].map(contaNova));
+  const { data: c } = await mestre.sb.from('campanhas').insert({ nome: 'Projeto Blue Lock' }).select('id').single();
+  await ana.sb.rpc('entrar_na_campanha', { cod: (await mestre.sb.rpc('codigo_da_campanha', { cid: c.id })).data });
+  await ana.sb.from('fichas').insert({ nome: 'Isagi', numero: 11, campanha_id: c.id });
+  const npc = (nome, posicao, campanha_id = c.id) => ({ nome, anotacoes: `${posicao}: teste.`, campanha_id });
+  const { error } = await mestre.sb.from('fichas').insert([
+    ...['D1', 'D2', 'D3', 'D4'].map((n) => npc(n, 'Defensor')), npc('M1', 'Meio-campista'), npc('M2', 'Meio-campista'),
+    ...['A1', 'A2', 'A3', 'A4', 'A5'].map((n) => npc(n, 'Atacante')), npc('A6', 'Atacante', null),
+  ]);
+  assert.equal(error, null);
+  const m = await entrar(mestre, { width: 1200, height: 800 });
+  const times = async (fase) => (await mestre.sb.from('times').select().eq('campanha_id', c.id).eq('fase', fase).order('nome')).data;
+
+  // Os que já estavam na campanha aparecem sozinhos; o que estava só na conta é trazido.
+  await m.goto(`${base}#/campanha/${c.id}/elenco`);
+  await m.getByRole('link', { name: /Isagi/ }).waitFor();
+  assert.equal(await m.locator('#painel-elenco').getByRole('link', { name: /D1/ }).count(), 0);
+  await m.getByRole('tab', { name: 'NPCs' }).click();
+  await m.getByRole('link', { name: /D1.*Defensor/ }).waitFor();
+  assert.equal(await m.locator('#painel-npcs').getByRole('link', { name: /Isagi/ }).count(), 0);
+  await botao(m, 'Trazer minhas fichas').click();
+  await m.getByLabel('A6').check();
+  await botao(m, 'Colocar na campanha').click();
+  await m.getByRole('link', { name: /A6.*Atacante/ }).waitFor();
+  await foto(m, 'n1-npcs');
+
+  // 1ª fase: o grupo nasce com 4 times e 3 NPCs em cada um, com um defensor por time.
+  await m.getByRole('tab', { name: 'Classificação' }).click();
+  await botao(m, 'Criar grupo').click();
+  await m.getByRole('textbox', { name: 'Times' }).fill('Time V\nTime W\nTime X\nTime Z');
+  await botao(m.getByRole('dialog'), 'Criar grupo').click();
+  await m.getByRole('heading', { name: 'Sortear NPCs no Grupo 1' }).waitFor();
+  await foto(m, 'n2-sortear');
+  await botao(m, 'Sortear').click();
+  await m.getByRole('heading', { name: 'Conferir os times' }).waitFor();
+  await foto(m, 'n3-conferir');
+  assert.ok((await times(1)).every((t) => !t.jogadores.length)); // só grava ao salvar
+  await botao(m, 'Sortear de novo').click();
+  await botao(m, 'Salvar times').click();
+  await m.getByRole('dialog').waitFor({ state: 'detached' });
+  let salvos = await times(1);
+  assert.deepEqual(salvos.map((t) => t.jogadores.length), [3, 3, 3, 3]);
+  assert.ok(salvos.every((t) => t.jogadores.filter((j) => j.nome.startsWith('D')).length === 1));
+  assert.deepEqual(Object.keys(salvos[0].jogadores[0]).sort(), ['ficha', 'id', 'nome', 'numero']);
+
+  // Sortear de novo só um deles, e trocar à mão: ele sai do time antigo e entra no escolhido.
+  await botao(m, 'Sortear NPCs no Grupo 1').click();
+  await m.getByRole('dialog').getByLabel(/^D1/).check();
+  await botao(m, 'Sortear').click();
+  await m.getByLabel('Time de D1').selectOption({ label: 'Time Z' });
+  await botao(m, 'Salvar times').click();
+  await m.getByRole('dialog').waitFor({ state: 'detached' });
+  salvos = await times(1);
+  assert.equal(salvos.flatMap((t) => t.jogadores).length, 12);
+  assert.ok(salvos.find((t) => t.nome === 'Time Z').jogadores.some((j) => j.nome === 'D1'));
+
+  // 2ª fase: cria os times já sorteados, de 3 em 3.
+  await m.getByRole('radio', { name: '2ª fase' }).check();
+  await botao(m, 'Sortear times de NPCs').click();
+  assert.equal(await m.getByLabel('Quantos times').inputValue(), '4');
+  await m.getByLabel('Quantos times').fill('7');
+  await botao(m, 'Sortear').click();
+  await m.getByText('escolha de 14 a 35 NPCs').waitFor();
+  await m.getByLabel('Quantos times').fill('4');
+  await botao(m, 'Sortear').click();
+  await botao(m, 'Salvar times').click();
+  await m.getByRole('dialog').waitFor({ state: 'detached' });
+  assert.deepEqual((await times(2)).map((t) => [t.nome, t.jogadores.length]), [['Time A', 3], ['Time B', 3], ['Time C', 3], ['Time D', 3]]);
+  await botao(m, 'Sortear times de NPCs').click();
+  await m.getByText('Faltam NPCs livres.').waitFor();
+  await foto(m, 'n4-segunda');
+
+  // A jogadora não vê a aba nem os botões.
+  const j = await entrar(ana, { width: 390, height: 844 });
+  await j.goto(`${base}#/campanha/${c.id}/tabelas`);
+  await j.getByText('Batalha de rivais').waitFor();
+  assert.equal(await j.getByRole('tab', { name: 'NPCs' }).count(), 0);
+  assert.equal(await j.getByRole('button', { name: /Sortear/ }).count(), 0);
+
+  // No celular do mestre, a janela de conferir cabe na tela.
+  const mc = await entrar(mestre, { width: 390, height: 844 });
+  await mc.goto(`${base}#/campanha/${c.id}/tabelas`);
+  await mc.getByRole('radio', { name: '1ª fase' }).check();
+  await botao(mc, 'Sortear NPCs no Grupo 1').click();
+  await botao(mc, 'Marcar ou desmarcar todos').click();
+  await botao(mc, 'Sortear').click();
+  await mc.getByRole('heading', { name: 'Conferir os times' }).waitFor();
+  assert.ok(await mc.evaluate(() => { const d = document.querySelector('dialog[open]'); return d.scrollWidth <= d.clientWidth; }));
+  await foto(mc, 'n5-conferir-celular');
+  assert.deepEqual(erros, []);
+});
