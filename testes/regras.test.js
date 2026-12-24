@@ -365,6 +365,24 @@ test('ficha salva com a distância antiga de uma habilidade geral recebe a nova,
   ]);
 });
 
+test('classe que corre com outro atributo: vale na ficha nova, na salva e com a bola, e sai com a classe', () => {
+  const comum = { slug: 'x', nome: 'X', atributos: {}, pericias: {}, passiva: 'p', habilidades: [] };
+  const agil = { ...comum, deslocamento: { atributo: 'agilidade' } };
+  const f = R.completar({ atributos: { velocidade: 2, agilidade: 6 }, pericias: { corrida: 3 } });
+  R.usarClasse(f, comum);
+  assert.equal(R.deslocamento(f), 15);
+  R.atualizarTextos(f, [agil]);
+  assert.equal(R.valorFixo(f, 'deslocamento').conta, '10 + 6 (Agilidade) + 3 (Corrida)');
+  assert.deepEqual(R.deslocamentoComBola(f), { normal: 14, reta: 17 });
+  assert.equal(R.defesaCorpo(f), 15);
+  R.atualizarTextos(f, [comum]);
+  assert.equal(R.deslocamento(f), 15);
+  R.usarClasse(f, agil);
+  assert.equal(R.deslocamento(f), 19);
+  R.tirarClasse(f);
+  assert.equal(R.deslocamento(f), 15);
+});
+
 test('chance de passar conta o crítico e o 1 natural', () => {
   assert.ok(Math.abs(R.chance(1, 20) - 0.05) < 1e-9);
   assert.ok(Math.abs(R.chance(1, 30) - 0.05) < 1e-9);

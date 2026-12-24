@@ -169,9 +169,11 @@ export const valoresFixos = [
 ];
 export function valorFixo(f, id) {
   const v = valoresFixos.find((x) => x.id === id);
-  const doAtributo = v.meio ? metade(f.atributos[v.atributo]) : f.atributos[v.atributo];
+  // Uma classe pode correr com outro atributo: "deslocamento": { atributo: 'agilidade' }.
+  const doValor = (id === 'deslocamento' && f.pontosDaClasse?.deslocamento?.atributo) || v.atributo;
+  const doAtributo = v.meio ? metade(f.atributos[doValor]) : f.atributos[doValor];
   const daPericia = pericia(f, v.pericia);
-  const atributo = ATRIBUTOS.find((a) => a.id === v.atributo).nome;
+  const atributo = ATRIBUTOS.find((a) => a.id === doValor).nome;
   return {
     total: v.base + doAtributo + daPericia,
     conta: `${v.base} + ${doAtributo} (${v.meio ? `metade de ${atributo}` : atributo}) ${daPericia < 0 ? '−' : '+'} ${Math.abs(daPericia)} (${PERICIAS[v.pericia]})`,
@@ -516,7 +518,7 @@ export function tirarClasse(f) {
 }
 
 // Regras que só algumas classes têm. A ficha copia as que a classe tiver.
-const REGRAS_PROPRIAS = ['comBola', 'trocaDePericia'];
+const REGRAS_PROPRIAS = ['comBola', 'deslocamento', 'trocaDePericia'];
 const regrasProprias = (c) => Object.fromEntries(REGRAS_PROPRIAS.filter((k) => c[k]).map((k) => [k, { ...c[k] }]));
 
 // preencher = false: a pessoa já tinha digitado os pontos e a passiva na ficha.
