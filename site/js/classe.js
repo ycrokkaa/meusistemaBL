@@ -40,6 +40,7 @@ export function oQueMudou(antes, depois) {
   if ((antes.livres ?? 0) !== (depois.livres ?? 0)) frases.push(`perícias livres de ${antes.livres ?? 0} para ${depois.livres ?? 0}`);
   if (antes.passiva !== depois.passiva) frases.push('texto da passiva');
   if (!iguais(antes.bonusDaPassiva ?? null, depois.bonusDaPassiva ?? null)) frases.push('bônus da passiva');
+  if (!iguais(antes.trocaDePericia ?? null, depois.trocaDePericia ?? null)) frases.push('troca de perícias da passiva');
   if (!iguais(antes.comBola ?? null, depois.comBola ?? null)) frases.push('deslocamento com a bola');
   for (const h of depois.habilidades) {
     const a = antes.habilidades.find((x) => x.id === h.id);

@@ -160,6 +160,10 @@ export async function telaClasse(slug) {
         campo('Mínimo na perícia', inteiro(() => comMinimo.minimo, (v) => { bonus.comMinimo = { ...bonus.comMinimo, minimo: v }; })),
         campo('Bônus', inteiro(() => comMinimo.bonus, (v) => { bonus.comMinimo = { ...bonus.comMinimo, bonus: v }; }))),
       h('p', { className: 'ajuda' }, `Vale para: ${nomes(comMinimo.de)}.`)),
+    d.trocaDePericia && h('fieldset', {}, h('legend', {}, `Perícias trocadas por ${R.PERICIAS[d.trocaDePericia.por]}`),
+      h('div', { className: 'seis' },
+        campo('Quantas o jogador escolhe', inteiro(() => d.trocaDePericia.quantas, (v) => { d.trocaDePericia.quantas = v; }, { min: 1, required: true }))),
+      h('p', { className: 'ajuda' }, `Nas perícias escolhidas, a ficha mostra também o teste de ${R.PERICIAS[d.trocaDePericia.por]}.`)),
     h('fieldset', {}, h('legend', {}, 'Deslocamento com a bola'),
       h('div', { className: 'seis' }, [['normal', 'Metros a mais ou a menos'], ['reta', 'Em linha reta']].map(([chave, nome]) =>
         campo(nome, inteiro(() => d.comBola[chave], (v) => { d.comBola[chave] = v; }, { min: -20, required: true })))),

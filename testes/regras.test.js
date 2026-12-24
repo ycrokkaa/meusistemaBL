@@ -150,6 +150,29 @@ test('bônus da passiva soma sozinho e sai com a classe', () => {
   R.tirarClasse(f);
   assert.equal(R.temPericia(f, 'mira'), false);
 });
+test('troca de perícia: só nas escolhidas, até o limite, e sai com a classe', () => {
+  const classe = (mais) => ({ nome: 'X', slug: 'x', atributos: {}, pericias: {}, passiva: 'p', habilidades: [], ...mais });
+  const troca = { trocaDePericia: { quantas: 2, por: 'enganacao' } };
+  const trocas = (f) => ['chute', 'passe', 'drible'].map((id) => R.trocaDaPericia(f, id));
+  // Ficha que já tinha a classe antes da regra: ganha a escolha, por fazer, e mais nada muda.
+  const f = R.completar();
+  R.usarClasse(f, classe());
+  const antes = structuredClone(f);
+  R.atualizarTextos(f, [classe(troca)]);
+  assert.deepEqual(f, { ...antes, pontosDaClasse: { ...antes.pontosDaClasse, ...troca } });
+  assert.deepEqual(trocas(f), [null, null, null]);
+  assert.ok(!R.opcoesDaTroca(f).some((id) => ['enganacao', 'mira', 'estrela', 'predar'].includes(id)));
+  f.pontosDaClasse.trocadas = ['chute', 'passe', 'drible'];
+  assert.deepEqual(trocas(f), ['enganacao', 'enganacao', null]);
+  R.atualizarTextos(f, [classe(troca)]); // abrir de novo não perde a escolha
+  assert.deepEqual(trocas(f), ['enganacao', 'enganacao', null]);
+  R.atualizarTextos(f, [classe()]); // a classe perdeu a regra
+  assert.deepEqual(trocas(f), [null, null, null]);
+  R.usarClasse(f, classe(troca));
+  assert.deepEqual(trocas(f), [null, null, null]);
+  R.tirarClasse(f);
+  assert.deepEqual(trocas(f), [null, null, null]);
+});
 test('passiva que o jogador já tinha somado à mão não conta duas vezes', () => {
   const classes = [{ slug: 'x', nome: 'X', atributos: {}, pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2, chute: 2 }, passiva: 'p', habilidades: [], bonusDaPassiva: { pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2 } } }];
   const f = R.completar({ classeSlug: 'x', pericias: { corrida: 6, reflexo: 5, visao: 2, passe: 7, chute: 5 }, pontosDaClasse: { atributos: {}, pericias: { corrida: 2, reflexo: 2, visao: 2, passe: 2, chute: 2 }, passiva: 'p' } });
