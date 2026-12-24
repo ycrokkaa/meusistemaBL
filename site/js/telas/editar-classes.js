@@ -83,6 +83,7 @@ export async function telaClasse(slug) {
   const bonus = d.bonusDaPassiva;
   bonus.pericias ??= {};
   d.comBola ??= { ...R.COM_BOLA };
+  d.deslocamento ??= { atributo: 'velocidade' };
 
   const estado = h('p', { role: 'status' });
   const erro = h('p', { className: 'erro', role: 'alert' });
@@ -174,6 +175,9 @@ export async function telaClasse(slug) {
       h('div', { className: 'seis' },
         campo('Quantas o jogador escolhe', inteiro(() => d.trocaDePericia.quantas, (v) => { d.trocaDePericia.quantas = v; }, { min: 1, required: true }))),
       h('p', { className: 'ajuda' }, `Nas perícias escolhidas, a ficha mostra também o teste de ${R.PERICIAS[d.trocaDePericia.por]}.`)),
+    campo('Atributo do deslocamento', h('select', { onchange: (e) => { d.deslocamento.atributo = e.target.value; mudou(); } },
+      R.ATRIBUTOS.map((a) => h('option', { value: a.id, selected: a.id === d.deslocamento.atributo }, a.nome))),
+      'O deslocamento é 10 + este atributo + Corrida. A regra geral é Velocidade.'),
     h('fieldset', {}, h('legend', {}, 'Deslocamento com a bola'),
       h('div', { className: 'seis' }, [['normal', 'Metros a mais ou a menos'], ['reta', 'Em linha reta']].map(([chave, nome]) =>
         campo(nome, inteiro(() => d.comBola[chave], (v) => { d.comBola[chave] = v; }, { min: -20, required: true })))),

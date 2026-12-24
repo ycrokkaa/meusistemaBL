@@ -4,7 +4,7 @@ import { ATRIBUTOS, COM_BOLA, PERICIAS } from './regras.js';
 const semZeros = (pontos = {}) => Object.fromEntries(Object.entries(pontos).filter(([id, v]) => id && v));
 
 // Tira espaços e campos vazios. O banco confere o resto.
-export function arrumarClasse({ livres, bonusDaPassiva, comBola, ...d }) {
+export function arrumarClasse({ livres, bonusDaPassiva, comBola, deslocamento, ...d }) {
   const { pericias, escolher, comMinimo } = bonusDaPassiva ?? {};
   const bonus = {};
   if (Object.keys(semZeros(pericias)).length) bonus.pericias = semZeros(pericias);
@@ -19,6 +19,7 @@ export function arrumarClasse({ livres, bonusDaPassiva, comBola, ...d }) {
     ...(livres && { livres }),
     ...(Object.keys(bonus).length && { bonusDaPassiva: bonus }),
     ...(comBola && !iguais(comBola, COM_BOLA) && { comBola }),
+    ...(deslocamento && deslocamento.atributo !== 'velocidade' && { deslocamento }),
     habilidades: d.habilidades.map((h) => ({ ...h, nome: h.nome.trim(), efeito: h.efeito.trim() })),
   };
 }
@@ -42,6 +43,7 @@ export function oQueMudou(antes, depois) {
   if (!iguais(antes.bonusDaPassiva ?? null, depois.bonusDaPassiva ?? null)) frases.push('bônus da passiva');
   if (!iguais(antes.trocaDePericia ?? null, depois.trocaDePericia ?? null)) frases.push('troca de perícias da passiva');
   if (!iguais(antes.comBola ?? null, depois.comBola ?? null)) frases.push('deslocamento com a bola');
+  if (!iguais(antes.deslocamento ?? null, depois.deslocamento ?? null)) frases.push('atributo do deslocamento');
   for (const h of depois.habilidades) {
     const a = antes.habilidades.find((x) => x.id === h.id);
     if (!a) { frases.push(`habilidade nova: ${h.nome}`); continue; }

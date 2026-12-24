@@ -301,6 +301,9 @@ test('classes: só o editor muda, o banco confere e guarda como era', async () =
     for (const comBola of [{}, 0, null, [], { normal: 0 }, { normal: 0, reta: 99 }, { normal: 0.5, reta: 0 }, { normal: '0', reta: 0 }, { normal: 0, reta: 0, diagonal: 0 }]) {
       assert.match((await gravar(dona, { ...dados, comBola })).error?.message ?? '', /com_bola_valido/, JSON.stringify(comBola));
     }
+    for (const deslocamento of [{}, null, 'agilidade', { atributo: 'forca' }, { atributo: 1 }, { atributo: 'agilidade', base: 12 }]) {
+      assert.match((await gravar(dona, { ...dados, deslocamento })).error?.message ?? '', /deslocamento_valido/, JSON.stringify(deslocamento));
+    }
     assert.match((await gravar(dona, { ...dados, nome: 'doberman' })).error.message, /classes_nome_idx/);
     assert.deepEqual(ok(await dona.sb.from('classes_historico').select('id').eq('slug', slug)), []);
 
@@ -349,6 +352,7 @@ test('tela de editar classes: salva, chega na ficha aberta do jogador, e desfaz'
     assert.deepEqual(await comBola.evaluateAll((x) => x.map((e) => e.value)), ['-5', '-2']);
     await comBola.first().fill('-1');
     await comBola.last().fill('0');
+    await m.getByLabel('Atributo do deslocamento').selectOption('Agilidade');
     // Sair sem salvar não perde nada.
     await m.getByRole('link', { name: 'Voltar para todas as classes' }).click();
     await m.getByRole('link', { name: dados.nome, exact: true }).click();
@@ -364,6 +368,8 @@ test('tela de editar classes: salva, chega na ficha aberta do jogador, e desfaz'
     await m.getByText(`nome de ${dados.nome} para Colosso`).waitFor();
     await m.locator('.mudancas').getByText('deslocamento com a bola').waitFor();
     assert.deepEqual((await lerClasse(mestre.sb, slug)).dados.comBola, { normal: -1, reta: 0 });
+    assert.deepEqual((await lerClasse(mestre.sb, slug)).dados.deslocamento, { atributo: 'agilidade' });
+    await m.locator('.mudancas').getByText('atributo do deslocamento').waitFor();
 
     await a.locator('.classe-atual', { hasText: 'Colosso' }).waitFor();
     await a.getByRole('heading', { name: 'Punho de pedra' }).waitFor();
