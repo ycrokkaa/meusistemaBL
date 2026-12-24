@@ -84,7 +84,7 @@ export function painelDoJogo(f, salvar, souMestre, lerPegas) {
       el.replaceChildren(`${soma} = `, h('b', {}, `${total}${v.unidade ?? ''}`));
       if (v.id !== 'deslocamento') return;
       const { normal, reta } = R.deslocamentoComBola(f);
-      el.append(h('br'), 'Com a bola: ', h('b', {}, `${normal} m`), ', ou ', h('b', {}, `${reta} m`), ' em linha reta');
+      el.append(h('br'), 'Com a bola: ', h('b', {}, `${normal} m`), ...(normal === reta ? [' para qualquer lado'] : [', ou ', h('b', {}, `${reta} m`), ' em linha reta']));
     })))),
     h('p', { className: 'ajuda' }, 'A metade do atributo é arredondada para baixo.'),
     livres,

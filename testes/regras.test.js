@@ -18,6 +18,20 @@ test('ficha vazia começa com atributos em 1; a salva mantém o que tem', () => 
   const f = R.completar({ atributos: { velocidade: 4 }, pericias: { corrida: 5 } });
   assert.equal(R.deslocamento(f), 19);
   assert.deepEqual(R.deslocamentoComBola(f), { normal: 14, reta: 17 });
+  // A classe pode mudar a regra. Vale ao escolher a classe e na ficha já salva, e sai com ela.
+  const pantera = { slug: 'p', nome: 'P', atributos: {}, pericias: {}, passiva: 'p', habilidades: [], comBola: { normal: 0, reta: 0 } };
+  const comum = { ...pantera, comBola: undefined };
+  const g2 = R.completar({ atributos: { velocidade: 4 }, pericias: { corrida: 5 } });
+  R.usarClasse(g2, comum);
+  assert.deepEqual(R.deslocamentoComBola(g2), { normal: 14, reta: 17 });
+  R.atualizarTextos(g2, [pantera]);
+  assert.deepEqual(R.deslocamentoComBola(g2), { normal: 19, reta: 19 });
+  R.atualizarTextos(g2, [comum]);
+  assert.deepEqual(R.deslocamentoComBola(g2), { normal: 14, reta: 17 });
+  R.usarClasse(g2, pantera);
+  assert.deepEqual(R.deslocamentoComBola(g2), { normal: 19, reta: 19 });
+  R.tirarClasse(g2);
+  assert.deepEqual(R.deslocamentoComBola(g2), { normal: 14, reta: 17 });
   const g = R.completar({ atributos: { agilidade: 3, conhecimento: 4 }, pericias: { reflexo: 2, visao: 5 } });
   assert.deepEqual([R.defesaCorpo(g), R.atencao(g)], [15, 19]);
   assert.equal(R.valorFixo(g, 'defesa').conta, '12 + 1 (metade de Agilidade) + 2 (Reflexo)');

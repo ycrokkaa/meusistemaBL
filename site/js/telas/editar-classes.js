@@ -82,6 +82,7 @@ export async function telaClasse(slug) {
   d.bonusDaPassiva ??= {};
   const bonus = d.bonusDaPassiva;
   bonus.pericias ??= {};
+  d.comBola ??= { ...R.COM_BOLA };
 
   const estado = h('p', { role: 'status' });
   const erro = h('p', { className: 'erro', role: 'alert' });
@@ -158,7 +159,11 @@ export async function telaClasse(slug) {
       h('div', { className: 'seis' },
         campo('Mínimo na perícia', inteiro(() => comMinimo.minimo, (v) => { bonus.comMinimo = { ...bonus.comMinimo, minimo: v }; })),
         campo('Bônus', inteiro(() => comMinimo.bonus, (v) => { bonus.comMinimo = { ...bonus.comMinimo, bonus: v }; }))),
-      h('p', { className: 'ajuda' }, `Vale para: ${nomes(comMinimo.de)}.`))),
+      h('p', { className: 'ajuda' }, `Vale para: ${nomes(comMinimo.de)}.`)),
+    h('fieldset', {}, h('legend', {}, 'Deslocamento com a bola'),
+      h('div', { className: 'seis' }, [['normal', 'Metros a mais ou a menos'], ['reta', 'Em linha reta']].map(([chave, nome]) =>
+        campo(nome, inteiro(() => d.comBola[chave], (v) => { d.comBola[chave] = v; }, { min: -20, required: true })))),
+      h('p', { className: 'ajuda' }, `A regra geral é ${R.COM_BOLA.normal}, ou ${R.COM_BOLA.reta} em linha reta. Com 0 nos dois, a classe anda o deslocamento inteiro com a bola.`))),
   h('section', { className: 'folha' },
     h('h2', {}, 'Habilidades'),
     h('p', { className: 'ajuda' }, 'Mudar nome, custo ou efeito vale também para quem já escolheu, menos onde o jogador reescreveu o texto. Se você tirar uma, quem já tem continua com ela.'),
