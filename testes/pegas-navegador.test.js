@@ -62,14 +62,23 @@ test('classes já pegas, para o mestre e para o jogador', async () => {
 
   const titulos = (painel) => painel.getByRole('heading', { level: 3 }).allInnerTexts();
   const doMestre = await abrir(mestre, c.id, { width: 1280, height: 900 });
-  assert.deepEqual(await titulos(doMestre), ['Doberman', 'The Dancer', 'A Perseguidora']);
+  const vistos = await titulos(doMestre);
+  assert.deepEqual([vistos.slice(0, 2).sort(), vistos[2]], [['Doberman', 'The Dancer'], 'A Perseguidora']);
   const doberman = doMestre.locator('li', { hasText: 'Doberman' });
   await doberman.getByText(`${ana.usuario}: Isagi`).waitFor();
   await doberman.getByText('NPC: Goro').waitFor();
   await doMestre.getByText(`2 de ${classes.length} pegas`).waitFor();
 
   const daAna = await abrir(ana, c.id, { width: 390, height: 844 });
-  assert.deepEqual(await titulos(daAna), ['Doberman', 'The Dancer']);
+  assert.deepEqual((await titulos(daAna)).sort(), ['Doberman', 'The Dancer']);
+  // Recarregando, a ordem muda: ela não diz de quem é cada classe.
+  const ordens = new Set();
+  for (let i = 0; i < 25 && ordens.size < 2; i++) {
+    await daAna.page().reload();
+    await daAna.getByText('Sua: Isagi').waitFor();
+    ordens.add((await titulos(daAna)).join());
+  }
+  assert.equal(ordens.size, 2);
   await daAna.getByText('Sua: Isagi').waitFor();
   assert.equal(await daAna.getByText(/NPC|Goro|Sota|Perseguidora|Bachira/).count(), 0);
   assert.ok(await daAna.page().evaluate(() => document.documentElement.scrollWidth <= innerWidth));

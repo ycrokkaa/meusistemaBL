@@ -4,6 +4,14 @@ import * as banco from '../banco.js';
 import { imagemDaClasse, juntarClasses } from '../regras.js';
 import { lerClasses } from './classes.js';
 
+// Ordem sorteada: pela ordem dava para deduzir de quem é cada classe. Fica a mesma até recarregar a página, para nada pular de lugar.
+const sorte = new Map();
+const lugar = (x) => {
+  const chave = x.slug || x.nome.toLowerCase();
+  if (!sorte.has(chave)) sorte.set(chave, Math.random());
+  return sorte.get(chave);
+};
+
 const grade = (lista, className = '') => h('ul', { className: `pegas ${className}` }, lista.map((x) => {
   const src = imagemDaClasse(x.slug);
   return h('li', {}, src && h('img', { src, alt: '', loading: 'lazy' }),
@@ -19,7 +27,7 @@ export async function abaClasses(c, mestre) {
     if (!mestre) return { texto: `Sua: ${f.nome}` };
     return f.dono_id === eu ? { npc: true, texto: `NPC: ${f.nome}` } : { texto: `${f.dono.usuario}: ${f.nome}` };
   };
-  const lista = juntarClasses([...fichas.map((f) => ({ slug: f.dados.classeSlug, nome: f.dados.classe, dono: donoDe(f) })), ...pegas]);
+  const lista = juntarClasses([...fichas.map((f) => ({ slug: f.dados.classeSlug, nome: f.dados.classe, dono: donoDe(f) })), ...pegas]).sort((a, b) => lugar(a) - lugar(b));
   const soDeNpc = (x) => x.donos.length > 0 && x.donos.every((d) => d.npc);
   const deJogador = lista.filter((x) => !soDeNpc(x));
   const deNpc = lista.filter(soDeNpc);
