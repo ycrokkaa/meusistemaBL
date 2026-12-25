@@ -92,7 +92,7 @@ O site lê o bônus fixo no texto da habilidade ("+4 em chute ou pontaria") e so
 
 ## Fotos, carta e token
 
-A ficha tem a foto do personagem, e a carta e o token podem usar essa ou uma própria (`site/js/telas/fotos.js`). O token (`site/js/telas/token.js`) sai em PNG de 512 px com fundo transparente. Para uma borda nova, acrescente um item em `BORDAS`: `fora` é o contorno, `dentro` é onde a foto aparece, e a cor escolhida tinge o resto.
+A ficha tem a foto do personagem, e a carta e o token podem usar essa ou uma própria (`site/js/telas/fotos.js`). O token (`site/js/telas/token.js`) sai em PNG de 512 px com fundo transparente. Para uma borda nova, acrescente um item em `BORDAS`: `fora` é o contorno, `dentro` é onde a foto aparece, e a cor escolhida tinge o resto. Quem já tem um token feito em outro site envia a imagem em **Já tenho o token pronto**: ela fica em `token_pronto`, com a transparência, e entra sem borda nem recorte.
 
 ## Owlbear Rodeo
 
