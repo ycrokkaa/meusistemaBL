@@ -54,7 +54,13 @@ export const rolagem = (atributo, pericia) =>
 
 // ============ NÍVEL E XP ============
 // XP não é o ponto da fase (PONTOS_DO_JOGADOR, em fases.js): são contas separadas.
-export const XP_POR = { gol: 3, assistencia: 2, roubo: 1, driblesPorXp: 2 };
+// Quem dá o XP é o mestre, na ficha ou pela aba XP do Owlbear. Nada entra sozinho com as partidas.
+export const GANHOS_DE_XP = [
+  { nome: 'Gol', curto: 'Gol', xp: 3 },
+  { nome: 'Assistência', curto: 'Assist.', xp: 2 },
+  { nome: 'Roubo de bola, interceptar passe ou bloquear chute', curto: 'Roubo', xp: 1 },
+  { nome: 'A cada 2 dribles', curto: '2 dribles', xp: 1 },
+];
 // XP para subir do nível 1 para o 2, do 2 para o 3... A contagem recomeça a cada nível.
 export const XP_PARA_SUBIR = [15, 20];
 // Depois do último valor da lista, cada nível custa isto a mais que o anterior.
@@ -62,13 +68,10 @@ export const XP_A_MAIS_POR_NIVEL = 5;
 export const xpParaSubir = (nivel) => XP_PARA_SUBIR[nivel - 1]
   ?? XP_PARA_SUBIR.at(-1) + (nivel - XP_PARA_SUBIR.length) * XP_A_MAIS_POR_NIVEL;
 
-// feitos é o que o banco contou nas partidas encerradas; xpDoMestre é o que ele deu ou tirou à mão.
-export const xpTotal = ({ gols = 0, assistencias = 0, roubos = 0, dribles = 0 }, xpDoMestre = 0) => Math.max(0,
-  gols * XP_POR.gol + assistencias * XP_POR.assistencia + roubos * XP_POR.roubo + Math.floor(dribles / XP_POR.driblesPorXp) + xpDoMestre);
 // Em que nível este XP deixa o personagem, quanto ele já tem dentro do nível e quanto o próximo pede.
 export function nivelDoXp(xp) {
   let nivel = 1;
-  let tem = xp;
+  let tem = Math.max(0, xp);
   while (tem >= xpParaSubir(nivel)) tem -= xpParaSubir(nivel++);
   return { nivel, tem, precisa: xpParaSubir(nivel) };
 }
@@ -510,7 +513,7 @@ const POSICAO_ESCRITA = [
 export function posicao(ficha) {
   const escrita = POSICAO_ESCRITA.find(([re]) => re.test((ficha.anotacoes ?? '').trim()));
   if (escrita) return escrita[1];
-  const nota = Object.fromEntries(notas(completar(ficha.dados, ficha.feitos)).areas.map((a) => [a.sigla, a.nota]));
+  const nota = Object.fromEntries(notas(completar(ficha.dados)).areas.map((a) => [a.sigla, a.nota]));
   if (nota.DEF > nota.PAS && nota.DEF > nota.CHU) return 'Defensor';
   return nota.PAS > nota.CHU ? 'Meio-campista' : 'Atacante';
 }
@@ -672,8 +675,8 @@ export function atualizarTextos(f, classes) {
 }
 
 // Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
-// feitos é a coluna do banco com o que conta para o XP. O nível é calculado na hora e, por não ser enumerável, nunca é gravado.
-export function completar(salva = {}, feitos = {}) {
+// O nível é calculado na hora e, por não ser enumerável, nunca é gravado. xpDoMestre é todo o XP da ficha.
+export function completar(salva = {}) {
   const d = semOUmInicial(salva);
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
   const f = {
@@ -691,7 +694,7 @@ export function completar(salva = {}, feitos = {}) {
       return tipo ? { ...h, tipo } : { ...h };
     }),
   };
-  Object.defineProperty(f, 'nivel', { get: () => nivelDoXp(xpTotal(feitos ?? {}, f.xpDoMestre)).nivel });
+  Object.defineProperty(f, 'nivel', { get: () => nivelDoXp(f.xpDoMestre).nivel });
   acompanharFolego(f);
   return f;
 }
