@@ -17,7 +17,7 @@ const token = (mais = {}) => ({
 /* ---------- decisões ---------- */
 test('números da ficha saem das mesmas contas do site', () => {
   const ficha = { dados: { atributosDeZero: true, atributos: { velocidade: 4, agilidade: 3, conhecimento: 2 }, pericias: { corrida: 2, reflexo: 1, visao: 2 }, folego: { atual: 9, max: 14 } } };
-  assert.deepEqual(r.numeros(ficha), { folego: '9/14', defesa: 14, atencao: 15, deslocamento: 16 });
+  assert.deepEqual(r.numeros(ficha), { folego: '9/14', defesa: 12, atencao: 15, deslocamento: 16 });
 });
 
 test('a cola tem os dados do atributo, o bônus da perícia e só as perícias de classe de quem tem', () => {
@@ -33,7 +33,7 @@ test('a cola tem os dados do atributo, o bônus da perícia e só as perícias d
 test('a passiva da classe entra na cola e nos números, mesmo em ficha que ainda não foi aberta no site', () => {
   const classes = [{ slug: 'x', nome: 'X', atributos: {}, pericias: { reflexo: 2 }, passiva: '', habilidades: [], bonusDaPassiva: { pericias: { reflexo: 2 } } }];
   const ficha = { dados: { classeSlug: 'x', pericias: { reflexo: 5 }, pontosDaClasse: { atributos: {}, pericias: { reflexo: 2 }, passiva: '' } } };
-  assert.equal(r.numeros(ficha, classes).defesa, 12 + 0 + 4);
+  assert.equal(r.numeros(ficha, classes).defesa, 10 + 0 + 4);
   assert.equal(r.cola(ficha, classes)[3].pericias.find((p) => p.nome === 'Reflexo').bonus, '+4');
 });
 
