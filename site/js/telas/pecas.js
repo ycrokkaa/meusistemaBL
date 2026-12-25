@@ -11,7 +11,7 @@ export function heroi({ titulo, className = '' }, ...conteudo) {
 
 function cartaoFicha(f, detalhe) {
   const src = imagemDaClasse(f.dados.classeSlug);
-  const { folego: { atual, max }, nivel } = completar(f.dados);
+  const { folego: { atual, max }, nivel } = completar(f.dados, f.feitos);
   const arte = h('span', { className: 'arte' }, src ? h('img', { src, alt: '', loading: 'lazy' }) : camisa(f.numero));
   const li = h('li', {}, h('a', { href: `#/ficha/${f.id}`, className: 'jogador' },
     arte,

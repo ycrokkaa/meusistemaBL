@@ -2,7 +2,7 @@
 export const PONTOS = { vitoria: 3, empate: 1, derrota: 0 };
 export const CLASSIFICADOS_POR_GRUPO = 2; // dos outros times, só quem tem mais pontos segue
 // Pontos de cada jogador, que só o mestre vê. Em driblesPorPonto, quantos dribles fazem 1 ponto.
-export const PONTOS_DO_JOGADOR = { gol: 2, assistencia: 1, roubo: 1, driblesPorPonto: 3 };
+export const PONTOS_DO_JOGADOR = { gol: 2, assistencia: 1, roubo: 1, driblesPorPonto: 2 };
 // A pessoa pediu para deixar os pontos BL de fora por enquanto. Com true, voltam à artilharia e à arte.
 export const MOSTRAR_BL = false;
 export const PONTOS_BL = { gol: 300, assistencia: 150 };
