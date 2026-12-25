@@ -45,6 +45,58 @@ export function refazerLivres(f) {
   for (const [id, v] of Object.entries(f.pontosLivres)) f.atributos[id] = Math.max(0, f.atributos[id] - v);
   f.pontosLivres = {};
 }
+
+// ============ TREINO ============
+// Cada partida encerrada da 1ª fase que o personagem jogou (feitos.fase1, contado pelo banco) dá um treino: um atributo, uma perícia ou fôlego.
+// A escolha é { tipo, id, resto }. A ficha guarda em treinos { tipo, soma: { id: pontos } }, e os pontos já entram no número.
+export const TREINO = { atributo: 2, pericia: 2, folego: 4 };
+// O treino leva a perícia até aqui, contando a classe e sem a passiva. O que passar vai para outra perícia, a do "resto".
+export const PERICIA_COM_TREINO = 5;
+export const treinosQueFaltam = (f, feitos) => Math.max(0, (feitos?.fase1 ?? 0) - f.treinos.length);
+const nomeDoAlvo = (tipo, id) => (tipo === 'folego' ? 'Fôlego máximo' : tipo === 'atributo' ? ATRIBUTOS.find((a) => a.id === id).nome : PERICIAS[id]);
+const cabeNaPericia = (f, id) => (temPericia(f, id) ? Math.max(0, Math.min(TREINO.pericia, PERICIA_COM_TREINO - f.pericias[id])) : 0);
+export const sobraDoTreino = (f, { tipo, id }) => (tipo === 'pericia' ? TREINO.pericia - cabeNaPericia(f, id) : 0);
+export const opcoesDoResto = (f, treino) => Object.keys(PERICIAS).filter((id) => id !== treino.id && cabeNaPericia(f, id) >= sobraDoTreino(f, treino));
+// O que este treino soma, ou nulo se ele não pode ser feito. Falta de "resto" também dá nulo.
+export function somaDoTreino(f, treino) {
+  const { tipo, id = 'max', resto } = treino;
+  if (tipo === 'folego') return f.folego.max > 0 ? { [id]: TREINO.folego } : null; // antes de rolar o inicial não há máximo para aumentar
+  if (tipo === 'atributo') return { [id]: TREINO.atributo };
+  const cabe = cabeNaPericia(f, id);
+  if (!cabe) return null;
+  if (cabe === TREINO.pericia) return { [id]: cabe };
+  return opcoesDoResto(f, treino).includes(resto) ? { [id]: cabe, [resto]: TREINO.pericia - cabe } : null;
+}
+export const lerSoma = (tipo, soma) => Object.entries(soma).map(([id, v]) => `${nomeDoAlvo(tipo, id)} +${v}`).join(' e ');
+export function treinar(f, feitos, treino) {
+  const soma = treinosQueFaltam(f, feitos) && somaDoTreino(f, treino);
+  if (!soma) return;
+  const { tipo } = treino;
+  if (tipo === 'folego') f.folego = { ...f.folego, max: f.folego.max + soma.max, atual: f.folego.atual + soma.max };
+  else for (const [id, v] of Object.entries(soma)) f[tipo === 'atributo' ? 'atributos' : 'pericias'][id] += v;
+  f.treinos = [...f.treinos, { tipo, soma }];
+}
+export function desfazerTreino(f) {
+  const ultimo = f.treinos.at(-1);
+  if (!ultimo) return;
+  const { tipo, soma } = ultimo;
+  if (tipo === 'folego') {
+    const max = Math.max(0, f.folego.max - soma.max);
+    f.folego = { ...f.folego, max, atual: Math.min(max, f.folego.atual) };
+  } else if (tipo === 'atributo') for (const [id, v] of Object.entries(soma)) f.atributos[id] = Math.max(0, f.atributos[id] - v);
+  else for (const [id, v] of Object.entries(soma)) f.pericias[id] -= v;
+  f.treinos = f.treinos.slice(0, -1);
+}
+// O que os treinos já somaram, por alvo: [['Chute', 4], ['Fôlego máximo', 4]].
+export function somaDosTreinos(f) {
+  const total = new Map();
+  for (const { tipo, soma } of f.treinos) for (const [id, v] of Object.entries(soma)) {
+    const nome = nomeDoAlvo(tipo, id);
+    total.set(nome, (total.get(nome) ?? 0) + v);
+  }
+  return [...total];
+}
+
 const PONTOS_POR_DADO = 3;
 // Um dado, e mais um a cada 3 pontos: 3, 6, 9...
 export const dados = (atributo) => 1 + Math.floor(atributo / PONTOS_POR_DADO);
@@ -200,7 +252,7 @@ export const ATRIBUTOS_DO_FOLEGO = ['potencia', 'agilidade', 'tecnica'];
 export const contaDoFolego = `1d${FOLEGO_LADOS} + ${FOLEGO_BASE} + metade da Potência, da Agilidade ou da Técnica (o jogador escolhe), arredondada para baixo`;
 export const folegoDoAtributo = (f, id) => metade(f.atributos[id]);
 export function rolarFolego(f, atributo, dado = d(FOLEGO_LADOS)) {
-  const max = FOLEGO_BASE + dado;
+  const max = FOLEGO_BASE + dado + TREINO.folego * f.treinos.filter((t) => t.tipo === 'folego').length; // rolar de novo não apaga o treino
   f.folego = { atual: max, max, dado, atributo, soma: 0 };
   acompanharFolego(f);
 }
@@ -691,6 +743,7 @@ export function completar(salva = {}, feitos = {}) {
     pontosLivres: { ...(d.pontosLivres ?? acharLivres(d)) },
     periciasDeClasse: [...(d.periciasDeClasse ?? [])],
     folego: lerFolego(d.folego),
+    treinos: [...(d.treinos ?? [])],
     // Ficha salva antes de existir a escolha: descobre o tipo de cada habilidade.
     habilidades: (d.habilidades ?? []).map(atualizarGeral).map((h) => {
       const tipo = h.tipo ?? (h.daClasse ? 'classe' : HABILIDADES_GERAIS.some((g) => g.nome === h.nome) ? 'geral' : null);

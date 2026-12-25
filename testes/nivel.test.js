@@ -11,8 +11,8 @@ const feitos = async (quem = ana) => ok(await quem.sb.from('fichas').select('fei
 const mudar = async (dados, id = partida) => ok(await mestre.sb.from('partidas').update(dados).eq('id', id).select('id').single());
 const contar = async (d, r) => ok(await mestre.sb.rpc('contar', { pid: partida, jid: isagi, mais_dribles: d, mais_roubos: r }));
 const agora = () => new Date().toISOString();
-const TUDO = { partidas: 1, gols: 2, assistencias: 1, dribles: 3, roubos: 1 };
-const ZERO = { partidas: 0, gols: 0, assistencias: 0, dribles: 0, roubos: 0 };
+const TUDO = { partidas: 1, fase1: 1, gols: 2, assistencias: 1, dribles: 3, roubos: 1 };
+const ZERO = { partidas: 0, fase1: 0, gols: 0, assistencias: 0, dribles: 0, roubos: 0 };
 
 before(async () => {
   [mestre, ana] = await Promise.all(['mestre', 'ana'].map(contaNova));
@@ -42,6 +42,15 @@ test('soma as partidas, e apagar uma tira só o que veio dela', async () => {
   await mudar({ encerrada_em: agora() }, outra);
   assert.deepEqual(await feitos(), { ...TUDO, gols: 3 });
   ok(await mestre.sb.from('partidas').delete().eq('id', outra));
+  assert.deepEqual(await feitos(), TUDO);
+});
+
+test('só a 1ª fase conta para o treino', async () => {
+  const times = ok(await mestre.sb.from('times').insert(['P', 'Q'].map((nome) => ({ campanha_id: camp, fase: 2, nome }))).select('id'));
+  const segunda = ok(await mestre.sb.from('partidas').insert({ campanha_id: camp, fase: 2, time_a: times[0].id, time_b: times[1].id, dados: { a: { jogadores: [] }, b: { jogadores: [{ id: isagi, nome: 'Isagi' }] } } }).select('id').single()).id;
+  await mudar({ encerrada_em: agora() }, segunda);
+  assert.deepEqual(await feitos(), { ...TUDO, partidas: 2 });
+  ok(await mestre.sb.from('partidas').delete().eq('id', segunda));
   assert.deepEqual(await feitos(), TUDO);
 });
 

@@ -540,3 +540,42 @@ test('sorteio: soma em todas as perícias do atributo, dura no mínimo 2 turnos 
   R.sortear(f, copia, 5, dados(1, 4));
   assert.equal(f.sorteio.bonus, 3);
 });
+
+test('treino: um por partida da 1ª fase, soma na ficha e desfaz', () => {
+  const f = R.completar({});
+  const feitos = { fase1: 3 };
+  const chute = { tipo: 'pericia', id: 'chute' };
+  R.treinar(f, {}, chute); // sem partida, sem treino
+  R.treinar(f, feitos, { tipo: 'folego' }); // sem fôlego rolado, não há o que aumentar
+  R.treinar(f, feitos, { tipo: 'pericia', id: 'mira' }); // só de quem tem a perícia
+  assert.equal(R.treinosQueFaltam(f, feitos), 3);
+  R.rolarFolego(f, 'potencia', 4);
+  R.treinar(f, feitos, { tipo: 'folego' });
+  R.treinar(f, feitos, chute);
+  R.treinar(f, feitos, { tipo: 'atributo', id: 'potencia' });
+  R.treinar(f, feitos, chute); // acabaram
+  R.acompanharFolego(f);
+  assert.deepEqual([f.folego.max, f.folego.atual, f.pericias.chute, f.atributos.potencia], [19, 19, 2, 2]); // 14 + 4, e +1 da metade da Potência
+  assert.deepEqual(R.somaDosTreinos(f), [['Fôlego máximo', 4], ['Chute', 2], ['Potência', 2]]);
+  R.rolarFolego(f, 'potencia', 1); // rolar de novo guarda o treino
+  assert.equal(f.folego.max, 16);
+  assert.equal(R.treinosQueFaltam(R.completar(JSON.parse(JSON.stringify(f))), { fase1: 1 }), 0); // partida reaberta não deixa treino negativo
+  for (let i = 0; i < 4; i++) R.desfazerTreino(f);
+  R.acompanharFolego(f);
+  assert.deepEqual([f.folego.max, f.pericias.chute, f.atributos.potencia, f.treinos], [11, 0, 0, []]);
+});
+
+test('treino: a perícia vai até +5, e o que sobra vai para outra', () => {
+  const f = R.completar({ pericias: { chute: 4, passe: 5, drible: 4, corpo: 7 } });
+  const feitos = { fase1: 9 };
+  const chute = { tipo: 'pericia', id: 'chute' };
+  for (const t of [chute, { ...chute, resto: 'passe' }, { ...chute, resto: 'chute' }, { ...chute, resto: 'mira' }, { tipo: 'pericia', id: 'passe', resto: 'corrida' }, { tipo: 'pericia', id: 'corpo', resto: 'corrida' }]) R.treinar(f, feitos, t);
+  assert.equal(f.treinos.length, 0); // sem onde pôr a sobra, ou já no limite
+  R.treinar(f, feitos, { ...chute, resto: 'drible' });
+  assert.deepEqual([f.pericias.chute, f.pericias.drible, f.pericias.corpo], [5, 5, 7]);
+  assert.deepEqual(R.somaDosTreinos(f), [['Chute', 1], ['Drible', 1]]);
+  R.desfazerTreino(f);
+  assert.deepEqual([f.pericias.chute, f.pericias.drible, f.treinos], [4, 4, []]);
+  R.treinar(f, feitos, { tipo: 'pericia', id: 'corrida', resto: 'chute' }); // cabe tudo: o resto não conta
+  assert.deepEqual([f.pericias.corrida, f.pericias.chute], [2, 4]);
+});

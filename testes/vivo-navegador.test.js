@@ -155,6 +155,47 @@ test('nível: encerrar a partida dá XP, o mestre soma por fora, a ficha aberta 
   await m.getByText(/nível 2/).waitFor();
 });
 
+test('treino: partida encerrada da 1ª fase libera uma escolha, o valor entra na ficha e só o mestre desfaz', async () => {
+  const { mestre, ana, c, criar } = await mesa();
+  const id = await criar(ana, { nome: 'Isagi', numero: 11 });
+  const times = ok(await mestre.sb.from('times').insert(['Z', 'X'].map((n) => ({ campanha_id: c.id, fase: 1, grupo: 'G', nome: `Time ${n}` }))).select('id'));
+  const p = ok(await mestre.sb.from('partidas').insert({ campanha_id: c.id, fase: 1, time_a: times[0].id, time_b: times[1].id,
+    dados: { a: { nome: 'Z', jogadores: [{ id, nome: 'Isagi' }] }, b: { nome: 'X', jogadores: [] }, gols: [] } }).select('id').single()).id;
+  const [a, m] = await Promise.all([entrar(ana, `ficha/${id}/atributos`), entrar(mestre, `ficha/${id}/atributos`)]);
+  await a.getByText('Nenhum treino para escolher agora.').waitFor();
+  assert.equal(await a.getByLabel('O que treinar').isVisible(), false);
+  ok(await mestre.sb.from('partidas').update({ encerrada_em: new Date().toISOString() }).eq('id', p));
+  await a.getByLabel('O que treinar').waitFor();
+  assert.equal(await a.getByRole('option', { name: 'Fôlego máximo +4' }).evaluate((e) => e.disabled), true); // fôlego ainda não rolado
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/treino-antes.png`, fullPage: true });
+  await a.getByRole('tab', { name: 'Jogador' }).click();
+  await a.getByText('1 treino para escolher na aba Atributos.').waitFor();
+  await a.getByRole('tab', { name: 'Atributos' }).click();
+  await a.getByLabel('O que treinar').selectOption({ label: 'Potência +2' });
+  await a.getByRole('button', { name: 'Treinar', exact: true }).click();
+  await a.getByRole('dialog').getByRole('button', { name: 'Treinar' }).click();
+  await a.getByText('Já somados: Potência +2. Nenhum treino para escolher agora.').waitFor();
+  assert.equal(await a.getByLabel('Potência', { exact: true }).inputValue(), '2');
+  assert.equal(await a.getByLabel('O que treinar').isVisible(), false);
+  assert.equal(await a.getByRole('button', { name: /Desfazer o último/ }).count(), 0);
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/treino-depois.png`, fullPage: true });
+  await m.getByRole('button', { name: 'Desfazer o último: Potência +2' }).click();
+  await a.getByLabel('O que treinar').waitFor();
+  assert.equal(await a.getByLabel('Potência', { exact: true }).inputValue(), '0');
+  // Perícia em 4: só cabe 1, e o outro ponto vai para onde ela escolher.
+  await a.getByLabel('Chute, em Potência').fill('4');
+  await a.getByLabel('Passe, em Técnica').fill('5');
+  await a.getByLabel('O que treinar').selectOption({ label: 'Chute +1, e +1 em outra' });
+  assert.equal(await a.getByRole('button', { name: 'Treinar', exact: true }).isDisabled(), true);
+  assert.equal(await a.getByLabel('Onde pôr o que sobra').locator('option[value=passe]').evaluate((e) => e.disabled), true);
+  await a.getByLabel('Onde pôr o que sobra').selectOption({ label: 'Corrida' });
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/treino-sobra.png`, fullPage: true });
+  await a.getByRole('button', { name: 'Treinar', exact: true }).click();
+  await a.getByRole('dialog').getByRole('button', { name: 'Treinar' }).click();
+  await a.getByText('Já somados: Chute +1, Corrida +1. Nenhum treino para escolher agora.').waitFor();
+  assert.deepEqual([await a.getByLabel('Chute, em Potência').inputValue(), await a.getByLabel('Corrida, em Velocidade').inputValue()], ['5', '1']);
+});
+
 test('Atacante Controlador: escolhe 2 perícias e só nelas a ficha mostra o teste de Enganação', async () => {
   const { mestre, ana, criar } = await mesa();
   const dados = ok(await ana.sb.from('classes').select('dados').eq('slug', '10-atacante-controlador').single()).dados;
