@@ -231,68 +231,148 @@ export const RECUPERAR_FOLEGO = [
 
 // [nome, custo de fôlego, efeito]
 export const HABILIDADES_GERAIS = [
-  ['Chute direto simples', 4, '+2 em chute ou pontaria, fora da vez.'],
-  ['Cavadinha', 4, '+2 em enganação. Se passar, +3 em pontaria.'],
-  ['Domínio simples', 4, '+1 dado em domínio.'],
-  ['Toque leve', 4, 'Passe imediato a um aliado a 10 até 20 m, fora da vez.'],
-  ['Passe longo', 5, '+3 em passe, de 21 a 35 m, fora da vez.'],
-  ['Triangulação', 6, '3 jogadores: +4 em passe entre si.'],
-  ['Defesa contra sorte', 6, 'Escolhe 2 números na sorte.'],
-  ['Bola giratória', 7, '+3 em enganação, +3 em passe e segunda chance.'],
-  ['Chute de calcanhar', 7, '+4 em pontaria. Requer Chute direto.'],
-  ['Poder de salto', 7, '+4 em acrobacia.'],
-  ['Desarme rápido', 7, '+4 em roubo de bola.'],
-  ['Físico de diamante', 7, '+4 em corpo a corpo.'],
-  ['Controle avançado', 7, '+4 em domínio. Se passar, +4 na próxima.'],
-  ['Shield Zone', 8, '+6 de defesa física na área defensiva e +1 dado.'],
-  ['Chute de precisão', 8, '+4 em chute ou pontaria.'],
-  ['Drible evasivo', 8, '+4 em drible e deslocamento curto.'],
-  ['Passos sombrios', 9, '+4 em furtividade, -4 para acharem você e +3 em pontaria na saída.'],
-  ['Mid air elástico', 9, '+5 em drible.'],
-  ['Tesoura', 9, '+5 em carrinho.'],
-  ['Rabona', 9, '+4 em enganação e +4 em pontaria ou drible.'],
-  ['Golden Zone', 9, '+5 em chute, pontaria ou cabeceio e +1 dado na área de gol.'],
-  ['Drible imóvel', 10, '+4 em drible e enganação.'],
-  ['Emular arma', 10, 'Copia armas, 2 usos por jogo.'],
-  ['Enfiada', 10, '+4 em visão de jogo e +5 em passe.'],
-  ['Passes chaves', 10, '+4 em passe. O companheiro ganha +2 dados.'],
-  ['Interceptação de mestre', 10, '+5 em reflexo, domínio e roubo de bola.'],
-  ['Chute estrondoso', 12, '+4 em chute ou pontaria mesmo marcado. Rivais: -4 em reflexo. Goleiro: -4 em reflexo e -2 em defesa.'],
-  ['Velocidade aumentada', 12, '+5 em corrida e +5 em drible.'],
-  ['Jogo aéreo', 12, '+4 em acrobacia e +6 em cabeceio.'],
-  ['Técnica espacial de drible', 12, '+5 em enganação ou drible.'],
+  ['Chute direto simples', 4, '+2 em chute ou pontaria, fora da vez, na hora em que você recebe um passe. +1 para cada passe seguido do time neste turno, até +2 a mais.'],
+  ['Cavadinha', 4, '+2 em enganação contra DT 20. Se passar, +3 em pontaria, e o goleiro é sorteado 2 vezes: vale o menor número.'],
+  ['Domínio simples', 4, '+1 dado em domínio. Se passar, você anda 3 m com a bola sem gastar ação.'],
+  ['Toque leve', 4, 'Passe imediato a um aliado a 10 até 20 m, fora da vez, sem rolar: chega limpo, mas não dá bônus.'],
+  ['Passe longo', 5, '+3 em passe, de 21 a 35 m, fora da vez. Os rivais a até 10 m de você não andam a metade nesse passe.'],
+  ['Triangulação', 6, '3 jogadores: +4 em passe entre si. Se a bola passar pelos 3 no mesmo turno, o último tem +3 na próxima ação.'],
+  ['Defesa contra sorte', 6, 'Quando um rival chuta, escolha 2 números de 1 a 5. Se o goleiro sorteado for um deles, ele rola 1 dado a mais.'],
+  ['Bola giratória', 7, '+3 em enganação e +3 em passe. Quem interceptar rola de novo e fica com o pior resultado.'],
+  ['Chute de calcanhar', 7, '+2 em pontaria, e você não perde os 5 por estar marcado.'],
+  ['Poder de salto', 7, '+4 em acrobacia. Você pode usar acrobacia para pular um carrinho ou um corpo a corpo.'],
+  ['Desarme rápido', 7, '+4 em roubo de bola. Se roubar, pode passar na hora até 10 m, sem gastar ação.'],
+  ['Físico de diamante', 7, '+4 em corpo a corpo. Você não cai nem é empurrado até o fim do turno.'],
+  ['Controle avançado', 7, '+4 em domínio. Se passar, guarda +4 para usar em qualquer teste até o fim do próximo turno.'],
+  ['Shield Zone', 8, '+6 em defesa e +1 dado para bloquear chute na sua grande área. Mesmo se falhar, o goleiro ganha +2.'],
+  ['Chute de precisão', 8, 'Escolha antes de rolar: +4 em chute ou pontaria, ou +6 no ângulo, mas se algum dado cair 1 a bola vai para fora.'],
+  ['Drible evasivo', 8, '+4 em drible. Se passar, você anda 5 m para o lado ou para trás, e quem foi driblado não pode te acompanhar.'],
+  ['Passos sombrios', 9, '+4 em furtividade, -4 para acharem você e +3 em qualquer teste na saída. Ao ficar furtivo, você se solta de quem te marca.'],
+  ['Mid air elástico', 9, '+4 em drible ou acrobacia com a bola no ar: você dribla direto do passe alto, sem dominar.'],
+  ['Tesoura', 9, '+5 em carrinho. Se falhar, você não fica caído.'],
+  ['Rabona', 9, '+3 em enganação. Se passar, você escolhe depois se era chute, drible ou passe, com +4.'],
+  ['Golden Zone', 10, '+4 em chute, pontaria ou cabeceio e +1 dado na sua área de gol, que cresce 3 m nesse chute.'],
+  ['Drible imóvel', 10, 'Parado com a bola, +4 em enganação. Se passar, o rival perde a reação. Se falhar, você ainda dribla com +4 em drible.'],
+  ['Emular arma', 10, 'Copia a última habilidade que alguém usou neste turno ou no anterior, com os bônus 2 menores. 2 usos por jogo.'],
+  ['Enfiada', 10, '+4 em visão de jogo e +5 em passe. Se passar na visão de jogo, os rivais entre você e quem recebe contam como superados.'],
+  ['Passes chaves', 10, '+4 em passe. O companheiro ganha +2 dados se finalizar. Se for gol, você recupera 4 de fôlego.'],
+  ['Interceptação de mestre', 10, '+5 em reflexo ou roubo de bola para interceptar. Se conseguir, domina sem teste e começa com 2 ações novas.'],
+  ['Chute estrondoso', 12, '+4 em chute ou pontaria mesmo marcado. Rivais: -4 em reflexo. Se o goleiro defender, a bola rebate e sobra a até 10 m, na sorte.'],
+  ['Velocidade aumentada', 12, '+5 em corrida e +5 em drible. Você pode driblar no meio da corrida, sem gastar outra ação.'],
+  ['Jogo aéreo', 12, '+4 em acrobacia e +6 em cabeceio. Você cabeceia até passe ruim, sem domínio.'],
+  ['Técnica espacial de drible', 12, '1 teste só, com +5 em drible, contra até 3 rivais no caminho. Você passa por quem perder.'],
 ].map(([nome, custo, efeito]) => ({ nome, custo, efeito }));
 
-// Textos de antes dos balanceamentos de 23 e 24/12/2026: a ficha que ainda guarda um destes passa para o atual.
+// Textos de antes das mudanças de 23, 24 e 25/12/2026: a ficha que ainda guarda um destes passa para o atual.
 const GERAIS_ANTIGAS = {
-  'Toque leve': 'Passe imediato ao aliado próximo, fora da vez.',
-  'Passe longo': '+3 em passe, de 60 a 120 m, fora da vez.',
-  'Triangulação': '3 jogadores: +5 em passe entre si.',
-  'Chute de calcanhar': '+5 em pontaria. Requer Chute direto.',
-  'Poder de salto': '+6 em acrobacia.',
-  'Desarme rápido': '+6 em roubo de bola.',
-  'Físico de diamante': '+5 em corpo a corpo.',
-  'Controle avançado': '+5 em domínio. Se passar, +5 na próxima.',
-  'Shield Zone': '+10 de defesa física na área defensiva e +1 dado.',
-  'Chute de precisão': '+6 em chute ou pontaria.',
-  'Drible evasivo': '+6 em drible e deslocamento curto.',
-  'Passos sombrios': '+5 em furtividade, -5 para acharem você e +3 em pontaria na saída.',
-  'Mid air elástico': '+7 em drible.',
-  'Tesoura': '+7 em carrinho.',
-  'Rabona': '+5 em enganação e +5 em pontaria ou drible.',
-  'Golden Zone': '+7 em chute, pontaria ou cabeceio e +1 dado na área de gol.',
-  'Drible imóvel': '+6 em drible e enganação.',
-  'Enfiada': '+5 em visão de jogo e +7 em passe.',
-  'Passes chaves': '+6 em passe. O companheiro ganha +2 dados.',
-  'Interceptação de mestre': '+7 em reflexo, domínio e roubo de bola.',
-  'Chute estrondoso': '+6 em chute ou pontaria mesmo marcado. Rivais: -5 em reflexo. Goleiro: -5 em reflexo e -2 em defesa.',
-  'Velocidade aumentada': '+7 em corrida e +8 em drible.',
-  'Jogo aéreo': '+6 em acrobacia e +11 em cabeceio.',
-  'Técnica espacial de drible': '+8 em enganação ou drible.',
+  'Chute direto simples': ['+2 em chute ou pontaria, fora da vez.'],
+  'Cavadinha': ['+2 em enganação. Se passar, +3 em pontaria.'],
+  'Domínio simples': ['+1 dado em domínio.'],
+  'Toque leve': [
+    'Passe imediato ao aliado próximo, fora da vez.',
+    'Passe imediato a um aliado a 10 até 20 m, fora da vez.',
+  ],
+  'Passe longo': [
+    '+3 em passe, de 60 a 120 m, fora da vez.',
+    '+3 em passe, de 21 a 35 m, fora da vez.',
+  ],
+  'Triangulação': [
+    '3 jogadores: +5 em passe entre si.',
+    '3 jogadores: +4 em passe entre si.',
+  ],
+  'Defesa contra sorte': ['Escolhe 2 números na sorte.'],
+  'Bola giratória': ['+3 em enganação, +3 em passe e segunda chance.'],
+  'Chute de calcanhar': [
+    '+5 em pontaria. Requer Chute direto.',
+    '+4 em pontaria. Requer Chute direto.',
+  ],
+  'Poder de salto': [
+    '+6 em acrobacia.',
+    '+4 em acrobacia.',
+  ],
+  'Desarme rápido': [
+    '+6 em roubo de bola.',
+    '+4 em roubo de bola.',
+  ],
+  'Físico de diamante': [
+    '+5 em corpo a corpo.',
+    '+4 em corpo a corpo.',
+  ],
+  'Controle avançado': [
+    '+5 em domínio. Se passar, +5 na próxima.',
+    '+4 em domínio. Se passar, +4 na próxima.',
+  ],
+  'Shield Zone': [
+    '+10 de defesa física na área defensiva e +1 dado.',
+    '+6 de defesa física na área defensiva e +1 dado.',
+  ],
+  'Chute de precisão': [
+    '+6 em chute ou pontaria.',
+    '+4 em chute ou pontaria.',
+  ],
+  'Drible evasivo': [
+    '+6 em drible e deslocamento curto.',
+    '+4 em drible e deslocamento curto.',
+  ],
+  'Passos sombrios': [
+    '+5 em furtividade, -5 para acharem você e +3 em pontaria na saída.',
+    '+4 em furtividade, -4 para acharem você e +3 em pontaria na saída.',
+  ],
+  'Mid air elástico': [
+    '+7 em drible.',
+    '+5 em drible.',
+  ],
+  'Tesoura': [
+    '+7 em carrinho.',
+    '+5 em carrinho.',
+  ],
+  'Rabona': [
+    '+5 em enganação e +5 em pontaria ou drible.',
+    '+4 em enganação e +4 em pontaria ou drible.',
+  ],
+  'Golden Zone': [
+    '+7 em chute, pontaria ou cabeceio e +1 dado na área de gol.',
+    '+5 em chute, pontaria ou cabeceio e +1 dado na área de gol.',
+  ],
+  'Drible imóvel': [
+    '+6 em drible e enganação.',
+    '+4 em drible e enganação.',
+  ],
+  'Emular arma': ['Copia armas, 2 usos por jogo.'],
+  'Enfiada': [
+    '+5 em visão de jogo e +7 em passe.',
+    '+4 em visão de jogo e +5 em passe.',
+  ],
+  'Passes chaves': [
+    '+6 em passe. O companheiro ganha +2 dados.',
+    '+4 em passe. O companheiro ganha +2 dados.',
+  ],
+  'Interceptação de mestre': [
+    '+7 em reflexo, domínio e roubo de bola.',
+    '+5 em reflexo, domínio e roubo de bola.',
+  ],
+  'Chute estrondoso': [
+    '+6 em chute ou pontaria mesmo marcado. Rivais: -5 em reflexo. Goleiro: -5 em reflexo e -2 em defesa.',
+    '+4 em chute ou pontaria mesmo marcado. Rivais: -4 em reflexo. Goleiro: -4 em reflexo e -2 em defesa.',
+  ],
+  'Velocidade aumentada': [
+    '+7 em corrida e +8 em drible.',
+    '+5 em corrida e +5 em drible.',
+  ],
+  'Jogo aéreo': [
+    '+6 em acrobacia e +11 em cabeceio.',
+    '+4 em acrobacia e +6 em cabeceio.',
+  ],
+  'Técnica espacial de drible': [
+    '+8 em enganação ou drible.',
+    '+5 em enganação ou drible.',
+  ],
 };
+const CUSTOS_ANTIGOS = { 'Golden Zone': 9 };
 function atualizarGeral(h) {
-  const atual = GERAIS_ANTIGAS[h.nome] === h.efeito && HABILIDADES_GERAIS.find((g) => g.nome === h.nome);
-  return atual ? { ...h, efeito: atual.efeito } : h;
+  const atual = GERAIS_ANTIGAS[h.nome]?.includes(h.efeito) && HABILIDADES_GERAIS.find((g) => g.nome === h.nome);
+  if (!atual) return h;
+  return { ...h, efeito: atual.efeito, custo: Number(h.custo) === CUSTOS_ANTIGOS[h.nome] ? atual.custo : h.custo };
 }
 
 // ============ CARTA E GRÁFICO ============
@@ -361,7 +441,7 @@ export function bonusDoTexto(efeito) {
     for (const [, sinal, valor, dado, resto] of vale.matchAll(/([+-])\s*(\d+)(\s*d(?:ados?)?\b)?([^+-]*)/g)) {
       if (sinal === '-' || DE_OUTRO.test(vale.slice(0, vale.indexOf(sinal)))) { espera = []; continue; }
       espera.push(dado ? { bonus: 0, dados: Number(valor) } : { bonus: Number(valor), dados: 0 });
-      const onde = resto.split(/\b(?:contra|para|ao|apos|depois|proxim[ao]|quem)\b/)[0];
+      const onde = resto.split(/:|\b(?:contra|para|ao|apos|depois|proxim[ao]|quem|que|na hora)\b/)[0];
       let ids = NOMES_NO_TEXTO.filter(([, nome]) => nome.test(onde)).map(([id]) => id);
       // "testes de Agilidade e Velocidade": vale para todas as perícias desses atributos.
       if (!ids.length) ids = [...new Set(ATRIBUTOS.filter((a) => onde.includes(semAcento(a.nome))).flatMap((a) => a.pericias))].filter((id) => NA_CARTA.has(id));
