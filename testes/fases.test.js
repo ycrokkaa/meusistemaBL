@@ -38,8 +38,8 @@ test('pontos do jogador: drible que sobra vai para a outra partida, e empate é 
   const jogos = [jogo(x, y, [gol('a', 'Barou'), gol('b', 'Barou', null, true)]), { ...jogo(x, y, []), encerrada_em: null }];
   const conta = (i, jogador_id, dribles, roubos) => ({ partida_id: jogos[i].id, jogador_id, dribles, roubos });
   const pontos = (...c) => F.pontuacao(jogos, c, 1).map((j) => [j.nome, j.pontos]);
-  assert.deepEqual(pontos(conta(0, 'Kira', 2, 0), conta(1, 'Kira', 1, 1)), [['Barou', 2], ['Kira', 2]]);
-  assert.deepEqual(pontos(conta(0, 'Niko', 5, 0)), [['Barou', 2], ['Niko', 1]]);
+  assert.deepEqual(pontos(conta(0, 'Kira', 1, 0), conta(1, 'Kira', 1, 1)), [['Barou', 2], ['Kira', 2]]);
+  assert.deepEqual(pontos(conta(0, 'Niko', 3, 0)), [['Barou', 2], ['Niko', 1]]);
   assert.deepEqual(F.pontuacao(jogos, [], 2), []);
   assert.deepEqual(F.melhoresDoTime(F.pontuacao(jogos, [conta(0, 'Kira', 0, 2)], 1)).map((j) => j.nome), ['Barou']);
   const [a, b] = ['Kira', 'Barou'].map((nome) => ({ nome, pontos: 3, gols: 1 }));

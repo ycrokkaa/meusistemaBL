@@ -63,7 +63,7 @@ function goleiro() {
 
 function elenco(fichas, classes) {
   const linhas = fichas.map((f) => {
-    const dados = completar(f.dados);
+    const dados = completar(f.dados, f.feitos);
     atualizarTextos(dados, classes);
     return { ...f, d: dados };
   });

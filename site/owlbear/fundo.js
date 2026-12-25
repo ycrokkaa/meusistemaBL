@@ -10,7 +10,7 @@ import {
 const naOrigem = (caminho) => new URL(caminho, location.origin).href;
 const SO_TOKENS = [{ key: 'type', value: 'IMAGE' }, { key: 'layer', value: 'CHARACTER' }];
 
-const ALTURA_DA_COLA = 340; // cabem as abas e a ficha com todas as perícias de classe
+const ALTURA_DA_COLA = 380; // cabem o fôlego, as abas e a ficha com todas as perícias de classe
 
 const fichas = fichasEmDia(() => arrumar());
 const ultimoLugar = new Map(); // por token: onde o original e a cópia bateram pela última vez

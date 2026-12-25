@@ -1,5 +1,5 @@
 // Decisões da extensão, sem falar com o Owlbear nem com o banco.
-import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, completar, copiaNova, criticoDaPassiva, custos, dados, deslocamento, defesaCorpo, atencao, pericia, temPericia, trocaDaPericia } from '../js/regras.js';
+import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, completar, copiaNova, criticoDaPassiva, custos, dados, deslocamento, defesaCorpo, atencao, pericia, sortear, temPericia, trocaDaPericia } from '../js/regras.js';
 
 const ID = 'app.netlify.meusistemabl';
 // O que fica gravado no token todos na sala conseguem ler: por isso só o vínculo, nunca os números da ficha.
@@ -21,13 +21,23 @@ export const estaFurtivo = (item) => item.metadata[FURTIVO] === 'sim' || item.me
 
 // Com a lista de classes, a ficha recebe os textos e o bônus de passiva atuais, como quando abre no site.
 function emDia(ficha, classes) {
-  const f = completar(ficha.dados);
+  const f = completar(ficha.dados, ficha.feitos);
   atualizarTextos(f, classes);
   return f;
 }
 export function numeros(ficha, classes = []) {
   const f = emDia(ficha, classes);
   return { folego: `${f.folego.atual}/${f.folego.max}`, defesa: defesaCorpo(f), atencao: atencao(f), deslocamento: deslocamento(f) };
+}
+export const folegoDaFicha = (ficha, classes = []) => emDia(ficha, classes).folego;
+// O que muda em dados ao gastar (ou devolver, com número negativo) fôlego. Com o nome da habilidade, também faz o sorteio dela.
+export function gastar(ficha, classes, quanto, habilidade) {
+  const f = emDia(ficha, classes);
+  const { atual, max } = f.folego;
+  if (atual < quanto) throw new Error(`${ficha.nome} só tem ${atual} de fôlego.`);
+  const hab = habilidade && f.habilidades.find((x) => x.nome === habilidade);
+  if (hab?.sorteio) sortear(f, hab, ficha.feitos?.partidas);
+  return { folego: { ...f.folego, atual: Math.min(Math.max(max, atual), atual - quanto) }, sorteio: f.sorteio };
 }
 const nomeNaCola = (f, id) => {
   const troca = trocaDaPericia(f, id);

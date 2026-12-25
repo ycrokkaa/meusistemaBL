@@ -16,6 +16,18 @@ export const comErro = (acao) => async (...a) => {
   }
 };
 
+// As janelas da extensão avisam umas às outras quando gravam, para os números não esperarem a próxima olhada.
+const canal = new BroadcastChannel('owlbear-ficha');
+export const avisarQueGravei = () => canal.postMessage('gravei');
+
+// Um clique de cada vez, na ordem: cada conta parte do que a anterior gravou.
+let fila = Promise.resolve();
+export const naFila = (acao) => {
+  const vez = fila.then(acao);
+  fila = vez.catch(() => {}); // um erro não trava os próximos cliques
+  return vez;
+};
+
 // Mantém em memória as fichas ligadas aos tokens da cena. O banco só entrega as que a conta pode ver.
 export function fichasEmDia(aoMudar) {
   let ids = [];
@@ -37,6 +49,7 @@ export function fichasEmDia(aoMudar) {
   }
   const semParar = () => olhar().catch((e) => console.error(e)); // sem internet: fica o último número e tenta de novo
   setInterval(semParar, ESPERA);
+  canal.addEventListener('message', semParar);
   return {
     get: (id) => fichas.get(id),
     olhar: semParar,

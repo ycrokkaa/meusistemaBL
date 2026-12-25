@@ -480,7 +480,13 @@ test('nível: 15 de XP para o 2, mais 20 para o 3, e a contagem recomeça', () =
   assert.deepEqual([0, 14, 15, 34, 35].map(n), [[1, 0, 15], [1, 14, 15], [2, 0, 20], [2, 19, 20], [3, 0, 25]]);
   assert.deepEqual(n(-10), [1, 0, 15]); // não fica devendo
   assert.deepEqual([3, 4, 5].map(R.xpParaSubir), [25, 30, 35]);
-  assert.deepEqual(R.GANHOS_DE_XP.map((g) => g.xp), [3, 2, 1, 1]);
+});
+test('XP soma as partidas e o que o mestre deu, e dribles valem de 2 em 2', () => {
+  assert.equal(R.xpTotal({}, 0), 0);
+  assert.equal(R.xpTotal({ gols: 2, assistencias: 1, roubos: 3, dribles: 5, partidas: 2 }), 6 + 2 + 3 + 2);
+  assert.equal(R.xpTotal({ gols: 1 }, 4), 7);
+  assert.equal(R.xpTotal({ gols: 1 }, -10), 0); // não fica devendo
+  assert.equal(R.completar({ xpDoMestre: 12 }, { gols: 1 }).nivel, 2);
 });
 test('cópias: limite por nível, sem gastar escolha, e mais baratas e fracas só na partida em que foram feitas', () => {
   const f = R.completar({ classeSlug: '07-atacante-completo' });

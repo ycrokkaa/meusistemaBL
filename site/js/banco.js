@@ -132,16 +132,19 @@ export const salvarEmprestada = async (fid, versao, { dados }) =>
 // Sem jogador, as fichas voltam para o mestre.
 export const emprestarFichas = async (fids, jid = null) => conferir(await sb.rpc('emprestar_fichas', { fids, jid }));
 
-// Só o mestre pode; o banco recusa os outros. Se a ficha mudar no meio, lê de novo e soma em cima. Devolve o XP de antes e o de agora.
-export async function somarXp(id, quanto) {
+// Para mudar uma ficha de fora da tela dela. mexer recebe a ficha recém-lida e devolve o que muda em dados.
+// Se a ficha mudar no meio, lê de novo e mexe em cima. Devolve a ficha gravada.
+export async function mexerNaFicha(id, mexer) {
   for (let i = 0; i < 5; i++) {
     const [ficha] = await fichasPorId([id]);
-    if (!ficha) throw new Error('Esta ficha não existe mais ou saiu da sua campanha.');
-    const antes = ficha.dados.xpDoMestre ?? 0;
-    const agora = Math.max(0, antes + quanto);
-    if (await salvarFicha(id, ficha.atualizada_em, { dados: { ...ficha.dados, xpDoMestre: agora } })) return { antes, agora };
+    if (!ficha) throw new Error('Esta ficha não existe mais ou você não controla mais ela.');
+    const dados = { ...ficha.dados, ...mexer(ficha) };
+    const eu = quemSou().id;
+    const emprestada = ficha.dono_id !== eu && ficha.emprestimo?.jogador_id === eu;
+    const atualizada_em = await (emprestada ? salvarEmprestada : salvarFicha)(id, ficha.atualizada_em, { dados });
+    if (atualizada_em) return { ...ficha, dados, atualizada_em };
   }
-  throw new Error('A ficha está mudando sem parar em outro lugar. O XP não entrou: tente de novo.');
+  throw new Error('A ficha está mudando sem parar em outro lugar. Nada foi gravado: tente de novo.');
 }
 
 /* ---------- classes ---------- */

@@ -19,8 +19,9 @@ h1 { font-size: 1.5rem; }
 .trocar button[aria-pressed="true"] { background: var(--campo); color: var(--sobre-campo); }
 /* aba XP */
 .topo-xp { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
-.dar-xp { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; }
-.dar-xp button { display: flex; justify-content: space-between; align-items: center; gap: .25rem; padding: .25rem .5rem; font-size: .875rem; }
+.dar-xp { display: grid; grid-template-columns: auto repeat(4, 1fr); align-items: center; gap: .25rem; }
+.dar-xp span { margin-right: .25rem; font-size: .875rem; }
+.dar-xp button { padding: .25rem; }
 .colinha dl { margin: 0; }
 .colinha dl > div { display: flex; justify-content: space-between; gap: .5rem; padding: .25rem 0; border-bottom: 1px solid var(--papel); }
 .colinha dd { margin: 0; font-weight: 800; }
@@ -42,3 +43,8 @@ h1 { font-size: 1.5rem; }
 .cola summary span { flex: 1; }
 .cola details[open] summary::before { content: '▾'; }
 .cola details p { padding-bottom: .5rem; white-space: pre-line; overflow-wrap: anywhere; }
+.cola .gastar { display: grid; grid-template-columns: auto 1fr repeat(4, 2.125rem); align-items: center; gap: .25rem; margin-bottom: .5rem; }
+.cola .gastar b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.cola .gastar button, .cola .usar button { min-height: 1.75rem; padding: 0 .25rem; font-size: .875rem; }
+.cola .usar { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: .5rem; }
+.cola .usar button { padding: 0 .5rem; }

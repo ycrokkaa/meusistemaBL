@@ -60,10 +60,10 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
     const texto = a ? `${nome}: +${bonus} em ${a.nome}, ${turnos > 1 ? `faltam ${turnos} turnos` : 'último turno'}` : '';
     if (el.firstChild.textContent !== texto) el.firstChild.textContent = texto;
   }));
-  /* nível: só o mestre muda o XP */
-  const lerNivel = () => R.nivelDoXp(f.xpDoMestre);
-  const { partidas = 0 } = feitos;
-  const xpDoMestre = souMestre && ligado(numero('XP total', f.xpDoMestre, 0, 9999, (v) => { f.xpDoMestre = v; mudou(); }), () => f.xpDoMestre);
+  /* nível: o XP das partidas vem do banco, e o mestre só soma ou tira à mão */
+  const lerNivel = () => R.nivelDoXp(R.xpTotal(feitos, f.xpDoMestre));
+  const { gols = 0, assistencias = 0, roubos = 0, dribles = 0, partidas = 0 } = feitos;
+  const xpDoMestre = souMestre && ligado(numero('XP dado pelo mestre', f.xpDoMestre, -999, 9999, (v) => { f.xpDoMestre = v; mudou(); }), () => f.xpDoMestre);
   const nivel = h('section', { className: 'folha nivel' },
     conta(h('h2', {}), (el) => { el.textContent = `Nível ${lerNivel().nivel}`; }),
     conta(h('p', { role: 'status' }), (el) => {
@@ -74,8 +74,9 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
       const { tem, precisa } = lerNivel();
       el.firstChild.style.scale = `${tem / precisa} 1`;
     }),
-    h('p', { className: 'ajuda' }, `XP de cada jogada: ${R.GANHOS_DE_XP.map((g) => `${g.nome.toLowerCase()}, ${g.xp}`).join('; ')}. Quem dá o XP é o mestre. Cada nível dá mais uma habilidade, da classe ou geral.`),
-    souMestre && campo('XP total', xpDoMestre, 'Todo o XP desde o nível 1. No Owlbear, a aba XP soma com um clique.'));
+    h('p', { className: 'ajuda' }, `XP de cada jogada: ${R.GANHOS_DE_XP.map((g) => `${g.nome.toLowerCase()}, ${g.xp}`).join('; ')}. Entra sozinho quando o mestre encerra a partida. Cada nível dá mais uma habilidade, da classe ou geral.`),
+    souMestre && h('p', { className: 'ajuda' }, `Nas partidas encerradas: gols ${gols}, assistências ${assistencias}, roubos ${roubos}, dribles ${dribles}. Só você vê esta linha.`),
+    souMestre && campo('XP dado pelo mestre', xpDoMestre, 'Soma ao das partidas. Use número negativo para tirar.'));
   const marcas = R.valoresFixos.map((v) => h('div', {}, h('dt', {}, v.nome),
     conta(h('dd', {}), (el) => trocarTexto(el, `${R.valorFixo(f, v.id).total}${v.unidade ?? ''}`))));
   marcas.unshift(h('div', {}, h('dt', {}, 'Nível'), conta(h('dd', {}), (el) => trocarTexto(el, lerNivel().nivel))));
@@ -273,7 +274,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
     aMais.hidden = !e.sobrando;
     daClasse.disabled = !f.classeSlug || !e.classe.faltam;
     gerais.disabled = !e.geral.faltam;
-    dica.textContent = f.classeSlug ? 'Cada nível dá mais uma, da classe ou geral. O nível sobe com o XP que o mestre dá.' : 'Escolha a classe para ver as habilidades dela.';
+    dica.textContent = f.classeSlug ? 'Cada nível dá mais uma, da classe ou geral. O nível sobe com o XP das partidas.' : 'Escolha a classe para ver as habilidades dela.';
   });
   const copiar = (origem, antiga) => {
     if (antiga) {
