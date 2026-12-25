@@ -305,7 +305,7 @@ test('ficha salva recebe os textos novos, menos no que a pessoa editou', () => {
       { nome: 'Tesoura', custo: 9, efeito: '+7 em carrinho.', tipo: 'geral' }, { nome: 'Rabona', custo: 9, efeito: 'meu', tipo: 'geral' }],
   });
   R.atualizarTextos(f, CLASSES);
-  assert.deepEqual(f.habilidades.map((h) => h.efeito), [a.efeito, 'meu', '+5 em carrinho.', 'meu']);
+  assert.deepEqual(f.habilidades.map((h) => h.efeito), [a.efeito, 'meu', R.HABILIDADES_GERAIS.find((g) => g.nome === 'Tesoura').efeito, 'meu']);
   assert.equal(f.habilidades[0].custo, a.custo);
   assert.equal(f.passiva, `Minha\n\n${c.passiva}`);
   const denovo = structuredClone(f);
@@ -379,6 +379,31 @@ test('fôlego inicial: 1d6 + 10 + metade do atributo escolhido para baixo, que c
   assert.deepEqual(antiga.folego, { atual: 5, max: 14 });
 });
 
+test('habilidade geral salva com qualquer texto antigo passa para o atual', () => {
+  const geral = (nome, custo, efeito) => ({ nome, custo, efeito, tipo: 'geral' });
+  const golden = R.HABILIDADES_GERAIS.find((g) => g.nome === 'Golden Zone');
+  const f = R.completar({ habilidades: [
+    geral('Golden Zone', 9, '+7 em chute, pontaria ou cabeceio e +1 dado na área de gol.'),
+    geral('Golden Zone', 9, '+5 em chute, pontaria ou cabeceio e +1 dado na área de gol.'),
+    geral('Golden Zone', 6, '+5 em chute, pontaria ou cabeceio e +1 dado na área de gol.'),
+    geral('Golden Zone', 9, 'Do meu jeito'),
+  ] });
+  assert.equal(golden.custo, 10);
+  assert.deepEqual(f.habilidades.map((h) => [h.custo, h.efeito]), [[10, golden.efeito], [10, golden.efeito], [6, golden.efeito], [9, 'Do meu jeito']]);
+});
+
+test('a nota lê o bônus certo das gerais que mudaram de forma', () => {
+  const ler = (nome) => R.bonusDoTexto(R.HABILIDADES_GERAIS.find((g) => g.nome === nome).efeito).map((b) => [b.id, b.bonus, b.dados]);
+  assert.deepEqual(ler('Chute direto simples'), [['chute', 2, 0], ['pontaria', 2, 0]]);
+  assert.deepEqual(ler('Chute de precisão'), [['chute', 4, 0], ['pontaria', 4, 0]]);
+  assert.deepEqual(ler('Golden Zone'), [['chute', 4, 1], ['pontaria', 4, 1], ['cabeceio', 4, 1]]);
+  assert.deepEqual(ler('Mid air elástico'), [['drible', 4, 0], ['acrobacia', 4, 0]]);
+  assert.deepEqual(ler('Shield Zone'), [['defesa', 6, 1]]);
+  assert.deepEqual(ler('Rabona'), [['enganacao', 3, 0]]);
+  assert.deepEqual(ler('Drible imóvel'), [['enganacao', 4, 0]]);
+  assert.deepEqual(ler('Controle avançado'), [['dominio', 4, 0]]);
+});
+
 test('ficha salva com a distância antiga de uma habilidade geral recebe a nova, menos no texto editado', () => {
   const f = R.completar({ habilidades: [
     { nome: 'Passe longo', custo: 5, efeito: '+3 em passe, de 60 a 120 m, fora da vez.', tipo: 'geral' },
@@ -386,7 +411,7 @@ test('ficha salva com a distância antiga de uma habilidade geral recebe a nova,
     { nome: 'Passe longo', custo: 5, efeito: 'Do meu jeito', tipo: 'geral' },
   ] });
   assert.deepEqual(f.habilidades.map((h) => h.efeito), [
-    '+3 em passe, de 21 a 35 m, fora da vez.', 'Passe imediato a um aliado a 10 até 20 m, fora da vez.', 'Do meu jeito',
+    ...['Passe longo', 'Toque leve'].map((nome) => R.HABILIDADES_GERAIS.find((g) => g.nome === nome).efeito), 'Do meu jeito',
   ]);
 });
 
