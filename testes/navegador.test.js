@@ -185,7 +185,7 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await m.reload();
   await m.getByRole('link', { name: /Isagi/ }).click();
   await m.getByLabel('Despertar').fill('3');
-  await m.getByLabel('XP dado pelo mestre').fill('15');
+  await m.getByLabel('XP total').fill('15');
   await m.goBack();
   await titulo(m, 'Primeira seleção');
   await j.getByRole('link', { name: /Isagi/ }).click();

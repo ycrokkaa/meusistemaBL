@@ -49,9 +49,11 @@ Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir
 
 ## Nível e XP
 
-O banco conta gols, assistências, roubos e dribles das partidas **encerradas** da campanha em que a ficha está, na coluna `fichas.feitos`, que ninguém edita pelo site. Reabrir, corrigir ou apagar uma partida refaz a conta. Gol contra e gols da prova individual da 2ª fase não contam. Quem sai da campanha fica com o XP; em outra campanha, valem as partidas de lá.
+Só o mestre dá XP: na ficha (**XP total**) ou na aba **XP** do painel do Owlbear. Encerrar partida não dá XP. O total fica em `xpDoMestre`, nos dados da ficha, e o banco recusa essa mudança vinda do jogador.
 
-O XP e o nível não são gravados: saem de `XP_POR`, `XP_PARA_SUBIR` e `XP_A_MAIS_POR_NIVEL`, em `site/js/regras.js`. Mudar um deles muda o nível de todas as fichas. O mestre pode dar ou tirar XP à mão (`xpDoMestre`), e o banco recusa essa mudança vinda do jogador.
+O nível não é gravado: sai do XP, de `XP_PARA_SUBIR` e de `XP_A_MAIS_POR_NIVEL`, em `site/js/regras.js`. Mudar um deles muda o nível de todas as fichas. Quanto vale cada jogada está em `GANHOS_DE_XP`, que faz os botões e a colinha.
+
+O banco ainda conta o que cada personagem fez nas partidas **encerradas** da campanha, na coluna `fichas.feitos`, que ninguém edita pelo site. Hoje só `feitos.partidas` é usado, nas habilidades copiadas.
 
 ## Habilidades copiadas
 
@@ -107,9 +109,11 @@ Fôlego, atenção, movimento e defesa aparecem no painel e acima do token, só 
 
 **Cola da ficha**: ao clicar num token ligado, o menu do Owlbear mostra duas abas, Perícias (dados de cada atributo e bônus de cada perícia) e Habilidades (nome e custo, com o efeito ao clicar, e a passiva), só para o dono da ficha e o mestre.
 
+**Aba XP**: no painel, mostra o nível e o XP de cada ficha ligada e a colinha de como se ganha. O mestre da campanha soma com um clique por jogada; o jogador só vê o dele.
+
 **Furtivo**: o dono ou o mestre escolhe **Ficar furtivo**. O mestre precisa estar na sala, porque só ele pode esconder um token no Owlbear. O dono passa a mover uma cópia que só existe na tela dele, e o original acompanha, escondido. É segredo de mesa, não cofre: o Owlbear envia a posição de token escondido para todos os navegadores, e quem souber usar as ferramentas de programador consegue achar. A régua do Owlbear aparece para todos: para medir furtivo, use a **Régua furtiva**, que fica dentro da ferramenta de medir e só existe na tela de quem mede. Arrastando a partir do token, ela começa no centro dele.
 
-`regras.js` tem as decisões, `fundo.js` faz o trabalho, `regua.js` é a régua furtiva, `cola.js` é a cola da ficha e `mesa.js` é o que as páginas dividem. O teste usa uma mesa de mentira, então mudança aqui precisa ser conferida no Owlbear de verdade. `site/vendor/obr.js` é o SDK num arquivo só. Para atualizar, numa pasta à parte: `npm i @owlbear-rodeo/sdk esbuild`, um `e.js` com `export { default, buildLabel, buildImage, buildRuler } from "@owlbear-rodeo/sdk";` e `npx esbuild e.js --bundle --format=esm --minify --outfile=obr.js`.
+`regras.js` tem as decisões, `fundo.js` faz o trabalho, `regua.js` é a régua furtiva, `cola.js` é a cola da ficha, `xp.js` é a aba XP e `mesa.js` é o que as páginas dividem. O teste usa uma mesa de mentira, então mudança aqui precisa ser conferida no Owlbear de verdade. `site/vendor/obr.js` é o SDK num arquivo só. Para atualizar, numa pasta à parte: `npm i @owlbear-rodeo/sdk esbuild`, um `e.js` com `export { default, buildLabel, buildImage, buildRuler } from "@owlbear-rodeo/sdk";` e `npx esbuild e.js --bundle --format=esm --minify --outfile=obr.js`.
 
 ## Partidas e fases
 

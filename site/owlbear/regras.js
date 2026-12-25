@@ -20,7 +20,7 @@ export const estaFurtivo = (item) => item.metadata[FURTIVO] === 'sim' || item.me
 
 // Com a lista de classes, a ficha recebe os textos e o bônus de passiva atuais, como quando abre no site.
 function emDia(ficha, classes) {
-  const f = completar(ficha.dados, ficha.feitos);
+  const f = completar(ficha.dados);
   atualizarTextos(f, classes);
   return f;
 }

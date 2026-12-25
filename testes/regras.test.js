@@ -180,24 +180,24 @@ test('passiva que cresce com o nível: perícias, bônus e crítico', () => {
   const escolher = { quantas: 1, bonus: 1, porNivel: 1, bonusPorNivel: 1, critico: 19, somaDoCritico: 5 };
   const classes = [{ nome: 'X', slug: 'x', atributos: {}, pericias: {}, passiva: 'p', habilidades: [], bonusDaPassiva: { escolher } }];
   const dados = { classeSlug: 'x', pontosDaClasse: { atributos: {}, pericias: {}, passiva: 'p', escolhidas: ['chute', 'drible', 'passe'] } };
-  const no = (feitos, mais) => { const f = R.completar({ ...dados, ...mais }, feitos); R.atualizarTextos(f, classes); return f; };
+  const no = (xpDoMestre) => { const f = R.completar({ ...dados, xpDoMestre }); R.atualizarTextos(f, classes); return f; };
   const ve = (f) => ['chute', 'drible', 'passe'].map((id) => [R.pericia(f, id), R.criticoDaPassiva(f, id)?.de]);
   const nada = [0, undefined];
-  assert.deepEqual(ve(no({})), [[1, 19], nada, nada]);
-  assert.deepEqual(ve(no({ gols: 5 })), [[2, 18], [2, 18], nada]);
-  assert.deepEqual(ve(no({ gols: 5 }, { xpDoMestre: 20 })), [[3, 17], [3, 17], [3, 17]]);
-  assert.deepEqual(R.criticoDaPassiva(no({}), 'chute'), { de: 19, soma: 5, um: 0 });
-  assert.equal(R.criticoDaPassiva(no({}, { xpDoMestre: 9999 }), 'chute').de, 1); // sem piso, mas não passa do menor dado
+  assert.deepEqual(ve(no(0)), [[1, 19], nada, nada]);
+  assert.deepEqual(ve(no(15)), [[2, 18], [2, 18], nada]);
+  assert.deepEqual(ve(no(35)), [[3, 17], [3, 17], [3, 17]]);
+  assert.deepEqual(R.criticoDaPassiva(no(0), 'chute'), { de: 19, soma: 5, um: 0 });
+  assert.equal(R.criticoDaPassiva(no(9999), 'chute').de, 1); // sem piso, mas não passa do menor dado
 
   // O XP que o mestre muda com a ficha aberta vale na hora, e o nível nunca é gravado.
-  const f = no({});
+  const f = no(0);
   f.xpDoMestre = 15;
   assert.deepEqual(ve(f), [[2, 18], [2, 18], nada]);
   assert.ok(!('nivel' in JSON.parse(JSON.stringify(f))));
 
   // Outra classe com escolha não muda com o nível.
   classes[0] = { ...classes[0], bonusDaPassiva: { escolher: { quantas: 1, bonus: 2 } } };
-  assert.deepEqual(ve(no({ gols: 5 })), [[2, undefined], nada, nada]);
+  assert.deepEqual(ve(no(15)), [[2, undefined], nada, nada]);
 });
 
 test('troca de perícia: só nas escolhidas, até o limite, e sai com a classe', () => {
@@ -475,16 +475,12 @@ test('repetidos: camisa e classe iguais às de outra ficha', () => {
   assert.deepEqual(R.repetidos({ numero: 10, dados: { classe: 'doberman ', classeSlug: '' } }, outras), ['a camisa 10', 'a classe doberman']);
   assert.deepEqual(R.repetidos({ numero: null, dados: { classe: '', classeSlug: '' } }, outras), []);
 });
-test('XP soma o que a mesa definiu, e dribles valem de 2 em 2', () => {
-  assert.equal(R.xpTotal({}), 0);
-  assert.equal(R.xpTotal({ gols: 2, assistencias: 1, roubos: 3, dribles: 5 }), 6 + 2 + 3 + 2);
-  assert.equal(R.xpTotal({ gols: 1 }, 4), 7);
-  assert.equal(R.xpTotal({ gols: 1 }, -10), 0); // não fica devendo
-});
 test('nível: 15 de XP para o 2, mais 20 para o 3, e a contagem recomeça', () => {
   const n = (xp) => Object.values(R.nivelDoXp(xp));
   assert.deepEqual([0, 14, 15, 34, 35].map(n), [[1, 0, 15], [1, 14, 15], [2, 0, 20], [2, 19, 20], [3, 0, 25]]);
+  assert.deepEqual(n(-10), [1, 0, 15]); // não fica devendo
   assert.deepEqual([3, 4, 5].map(R.xpParaSubir), [25, 30, 35]);
+  assert.deepEqual(R.GANHOS_DE_XP.map((g) => g.xp), [3, 2, 1, 1]);
 });
 test('cópias: limite por nível, sem gastar escolha, e mais baratas e fracas só na partida em que foram feitas', () => {
   const f = R.completar({ classeSlug: '07-atacante-completo' });

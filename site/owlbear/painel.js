@@ -1,12 +1,15 @@
-// Aba lateral: os números das fichas que esta conta pode ver, entre os tokens da cena.
+// Painel do alto da sala, com as abas Fichas e XP: os números das fichas que esta conta pode ver, entre os tokens da cena.
 import * as banco from '../js/banco.js';
 import { h } from '../js/dom.js';
+import { clicando, guardarLugar } from '../js/vivo.js';
 import { OBR, naMesa, comErro, fichasEmDia, formularioDeEntrada, seguirClasses, trocarFurtivo, mostrarSelos, guardarSelos } from './mesa.js';
 import { ehToken, estaFurtivo, fichaDoToken, numeros } from './regras.js';
+import { abaXp } from './xp.js';
 
 const tela = document.getElementById('tela');
 const fichas = fichasEmDia(() => mostrar());
 let desenhado = '';
+let aba = 'fichas';
 let classes; // sem a lista, vale o que a ficha tem guardado
 
 function cartao({ item, ficha, podeEsconder }) {
@@ -35,17 +38,22 @@ async function mostrar() {
   const lista = tokens.map((item) => ({ item, ficha: fichas.get(fichaDoToken(item)), podeEsconder: papel === 'GM' || item.createdUserId === eu }))
     .filter((x) => x.ficha).sort((a, b) => a.ficha.nome.localeCompare(b.ficha.nome, 'pt-BR'));
   // Mover um token também avisa: só redesenha se algo da tela mudou, para não tirar o foco do botão.
-  const novo = JSON.stringify([conta.id, aberta, Boolean(classes), lista.map((x) => [x.item.id, estaFurtivo(x.item), x.podeEsconder, x.ficha.id, x.ficha.atualizada_em])]);
+  const novo = JSON.stringify([conta.id, aba, aberta, Boolean(classes), lista.map((x) => [x.item.id, estaFurtivo(x.item), x.podeEsconder, x.ficha.id, x.ficha.atualizada_em])]);
   if (novo === desenhado) return;
+  if (clicando()) { setTimeout(tentar, 100); return; } // trocar o botão no meio do clique faria o clique se perder
   desenhado = novo;
+  const voltar = guardarLugar(tela);
+  const botaoDaAba = (id, nome) => h('button', { type: 'button', 'aria-pressed': String(aba === id), onclick: () => { aba = id; tentar(); } }, nome);
   tela.replaceChildren(
-    ...lista.map(cartao),
+    h('div', { className: 'trocar' }, botaoDaAba('fichas', 'Fichas'), botaoDaAba('xp', 'XP')),
+    ...(aba === 'xp' ? abaXp(lista.map((x) => x.ficha), fichas.olhar) : lista.map(cartao)),
     ...(lista.length ? [] : [h('p', {}, aberta
       ? 'Nenhum token desta cena está ligado a uma ficha sua. Clique num token e escolha Ligar ficha.'
       : 'Abra uma cena para ver os tokens.')]),
-    h('label', { className: 'marcar' },
-      h('input', { type: 'checkbox', checked: mostrarSelos(), onchange: (e) => guardarSelos(e.target.checked) }), 'Mostrar os números acima do token'),
+    ...(aba === 'fichas' ? [h('label', { className: 'marcar' },
+      h('input', { type: 'checkbox', checked: mostrarSelos(), onchange: (e) => guardarSelos(e.target.checked) }), 'Mostrar os números acima do token')] : []),
     h('p', { className: 'ajuda' }, `Conta: ${conta.usuario}. `, h('button', { type: 'button', className: 'discreto', onclick: () => banco.sair() }, 'Sair')));
+  voltar();
 }
 const tentar = () => mostrar().catch((e) => console.error(e));
 

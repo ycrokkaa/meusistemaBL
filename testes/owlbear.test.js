@@ -45,7 +45,7 @@ test('a cola avisa em quais perícias dá para rolar outra no lugar', () => {
 
 test('a cola mostra o crítico menor da passiva e o bônus do nível', () => {
   const classes = [{ slug: 'x', nome: 'X', atributos: {}, pericias: {}, passiva: '', habilidades: [], bonusDaPassiva: { escolher: { quantas: 1, bonus: 1, porNivel: 1, bonusPorNivel: 1, critico: 19, somaDoCritico: 5 } } }];
-  const ficha = { feitos: { gols: 5 }, dados: { classeSlug: 'x', pontosDaClasse: { atributos: {}, pericias: {}, passiva: '', escolhidas: ['chute'] } } };
+  const ficha = { dados: { xpDoMestre: 15, classeSlug: 'x', pontosDaClasse: { atributos: {}, pericias: {}, passiva: '', escolhidas: ['chute'] } } };
   const [potencia] = r.cola(ficha, classes);
   assert.deepEqual(potencia.pericias.map((p) => [p.nome, p.bonus]), [['Corpo a Corpo', '+0'], ['Cabeceio', '+0'], ['Chute (crítico 18+)', '+2']]);
 });
@@ -371,6 +371,39 @@ test('clicar no token mostra a cola das perícias, só para a dona e o mestre', 
   await cola.getByRole('button', { name: 'Perícias' }).click();
   await cola.getByText('Visão de Jogo', { exact: true }).waitFor();
   assert.equal(await bia.page.evaluate(() => window.mesa.clicar('t1')), false); // Owner Only ligado: nem aparece
+});
+
+test('aba XP: o mestre soma na hora, a dona acompanha sem botões, e a ficha aberta no meio não perde nada', async () => {
+  const ler = async () => ok(await ana.conta.sb.from('fichas').select('dados').eq('id', ficha.id).single()).dados;
+  const antes = await ler();
+  // Na mesa simulada, a escolha da ficha abriu no lugar do painel do mestre e fechou.
+  await mestre.page.evaluate((u) => window.mesa.abrir(u, 360, 520), `${SITE}/owlbear/painel.html`);
+  for (const j of [mestre, ana]) {
+    await j.janela.getByRole('button', { name: 'XP', exact: true }).click();
+    await j.janela.getByText('0 de 15 XP, faltam 15 para o nível 2.').waitFor();
+    await j.janela.getByRole('heading', { name: 'Como ganha XP' }).waitFor();
+  }
+  assert.equal(await ana.janela.getByRole('button', { name: /de XP/ }).count(), 0);
+  assert.equal(await mestre.janela.getByRole('button', { name: /^Corrigir/ }).isDisabled(), true);
+
+  // Cliques seguidos entram todos: 4 gols e 1 assistência.
+  const dar = (nome) => mestre.janela.getByRole('button', { name: new RegExp(`^${nome}.*: dar`) });
+  for (let i = 0; i < 4; i++) await dar('Gol').click();
+  // Enquanto isso, a dona gasta fôlego na ficha dela.
+  ok(await ana.conta.sb.from('fichas').update({ dados: { ...await ler(), folego: { atual: 5, max: 14 } } }).eq('id', ficha.id).select('id'));
+  await dar('Assistência').click();
+  await mestre.janela.getByText('14 de 15 XP, falta 1 para o nível 2.').waitFor();
+  await foto(mestre, 'owlbear-xp-mestre');
+  await dar('Roubo de bola').click();
+  await mestre.janela.getByText('Nível 2', { exact: true }).waitFor();
+  await ana.janela.getByText('0 de 20 XP, faltam 20 para o nível 3.').waitFor();
+  await ate('o aviso de nível', () => mestre.page.evaluate(() => window.mesa.avisos.includes('Isagi subiu para o nível 2!')));
+  await mestre.janela.getByRole('button', { name: /^Corrigir/ }).click();
+  await mestre.janela.getByText('14 de 15 XP').waitFor();
+  assert.deepEqual(await ler(), { ...antes, folego: { atual: 5, max: 14 }, xpDoMestre: 14 });
+  assert.equal(await mestre.janela.locator('html').evaluate((el) => el.scrollWidth <= innerWidth), true);
+  await foto(ana, 'owlbear-xp-dona');
+  for (const j of [mestre, ana]) await j.janela.getByRole('button', { name: 'Fichas', exact: true }).click();
 });
 
 test('furtivo: some para o rival, e a dona continua vendo e movendo', async () => {

@@ -113,6 +113,18 @@ export async function salvarFicha(id, versao, dados) {
   return linhas[0]?.atualizada_em ?? null;
 }
 
+// Só o mestre pode; o banco recusa os outros. Se a ficha mudar no meio, lê de novo e soma em cima. Devolve o XP de antes e o de agora.
+export async function somarXp(id, quanto) {
+  for (let i = 0; i < 5; i++) {
+    const [ficha] = await fichasPorId([id]);
+    if (!ficha) throw new Error('Esta ficha não existe mais ou saiu da sua campanha.');
+    const antes = ficha.dados.xpDoMestre ?? 0;
+    const agora = Math.max(0, antes + quanto);
+    if (await salvarFicha(id, ficha.atualizada_em, { dados: { ...ficha.dados, xpDoMestre: agora } })) return { antes, agora };
+  }
+  throw new Error('A ficha está mudando sem parar em outro lugar. O XP não entrou: tente de novo.');
+}
+
 /* ---------- classes ---------- */
 let souEditor = null; // pergunta uma vez por conta
 const semResposta = (e) => { souEditor = null; throw e; };
