@@ -412,6 +412,7 @@ test('a nota lê o bônus certo das gerais que mudaram de forma', () => {
   assert.deepEqual(ler('Rabona'), [['enganacao', 3, 0]]);
   assert.deepEqual(ler('Drible imóvel'), [['enganacao', 4, 0]]);
   assert.deepEqual(ler('Controle avançado'), [['dominio', 4, 0]]);
+  assert.deepEqual(ler('Passes chaves'), [['passe', 4, 0]]);
 });
 
 test('ficha salva com a distância antiga de uma habilidade geral recebe a nova, menos no texto editado', () => {
