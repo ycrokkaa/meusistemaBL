@@ -7,7 +7,7 @@ const sb = configurado ? window.supabase.createClient(supabaseUrl, supabaseChave
 // Não mude o domínio depois que houver contas: elas deixariam de entrar.
 const DOMINIO = 'meusistemabl.netlify.app';
 const CAMPANHA = 'id,nome,descricao,mestre_id,criada_em,mestre:perfis!mestre_id(usuario)';
-const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,feitos,atualizada_em,dono:perfis!dono_id(usuario),campanha:campanhas(id,nome,mestre_id)';
+const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,feitos,atualizada_em,dono:perfis!dono_id(usuario),campanha:campanhas(id,nome,mestre_id),emprestimo:emprestimos(jogador_id,jogador:perfis(usuario))';
 
 const MENSAGENS = [
   [/classe_invalida:(.*)/, 'A classe não foi salva: $1.'],
@@ -15,6 +15,7 @@ const MENSAGENS = [
   [/trocas_so_o_mestre/, 'As perícias já foram confirmadas. Só o mestre da campanha libera outra escolha.'],
   [/despertar_so_o_mestre/, 'Só o mestre da campanha muda o despertar.'],
   [/xp_so_o_mestre/, 'Só o mestre da campanha dá ou tira XP.'],
+  [/emprestimo_invalido/, 'Não deu para emprestar: a ficha precisa ser um NPC seu, e o jogador precisa estar na mesma campanha.'],
   [/numero_repetido:(\d+)/, 'A camisa $1 já está em outra ficha desta campanha. Escolha outro número.', 'numero'],
   [/classe_repetida:(.*)/, 'A classe $1 já está em outra ficha desta campanha. Escolha outra classe.', 'dados'],
   [/invalid login credentials/i, 'Usuário ou senha não conferem.'],
@@ -94,13 +95,25 @@ export const classesPegas = async (cid) => conferir(await sb.rpc('classes_pegas'
 /* ---------- fichas ---------- */
 export const minhasFichas = async () => conferir(await sb.from('fichas').select(FICHA).eq('dono_id', eu.id).order('criada_em').order('numero'));
 export const fichasDaCampanha = async (id) => conferir(await sb.from('fichas').select(FICHA).eq('campanha_id', id).order('criada_em').order('numero'));
-export const lerFicha = async (id) => conferir(await sb.from('fichas').select(`${FICHA},foto,foto_carta,foto_token,token_pronto`).eq('id', id).maybeSingle());
-export const lerFotos = async (ids) => (ids.length
-  ? conferir(await sb.from('fichas').select('id,foto').in('id', ids).not('foto', 'is', null)) : []);
+// NPCs que o mestre me emprestou. O banco só os entrega por estas funções, e sem as anotações.
+export const fichasEmprestadas = async (cid = null) => {
+  const pedido = sb.rpc('fichas_emprestadas').select(FICHA).order('nome');
+  return conferir(await (cid ? pedido.eq('campanha_id', cid) : pedido));
+};
+// O que a tabela não entregou pode ser ficha emprestada.
+const comEmprestadas = async (ids, achadas, funcao, colunas) => {
+  const faltam = ids.filter((id) => !achadas.some((f) => f.id === id));
+  return faltam.length ? [...achadas, ...conferir(await sb.rpc(funcao).select(colunas).in('id', faltam))] : achadas;
+};
+const lerFichas = async (ids, colunas) =>
+  comEmprestadas(ids, conferir(await sb.from('fichas').select(colunas).in('id', ids)), 'fichas_emprestadas', colunas);
+export const lerFicha = async (id) => (await lerFichas([id], `${FICHA},foto,foto_carta,foto_token,token_pronto`))[0] ?? null;
+export const lerFotos = async (ids) => (ids.length ? lerFichas(ids, 'id,foto') : []);
 // Para a extensão do Owlbear. O banco devolve só o que a conta pode ver.
-export const fichasQueVejo = async () => conferir(await sb.from('fichas').select(FICHA).order('nome'));
-export const versoesDasFichas = async (ids) => conferir(await sb.from('fichas').select('id,atualizada_em').in('id', ids));
-export const fichasPorId = async (ids) => conferir(await sb.from('fichas').select(FICHA).in('id', ids));
+export const fichasQueVejo = async () => (await Promise.all([sb.from('fichas').select(FICHA).order('nome').then(conferir), fichasEmprestadas()])).flat();
+export const versoesDasFichas = async (ids) =>
+  comEmprestadas(ids, conferir(await sb.from('fichas').select('id,atualizada_em').in('id', ids)), 'versoes_emprestadas', 'id,atualizada_em');
+export const fichasPorId = async (ids) => lerFichas(ids, FICHA);
 export const criarFicha = async (dados) => conferir(await sb.from('fichas').insert(dados).select('id').single()).id;
 // Um pedido só: ou entram todas, ou nenhuma.
 export const criarFichas = async (lista) => conferir(await sb.from('fichas').insert(lista));
@@ -112,6 +125,12 @@ export async function salvarFicha(id, versao, dados) {
   const linhas = conferir(await sb.from('fichas').update(dados).eq('id', id).eq('atualizada_em', versao).select('atualizada_em'));
   return linhas[0]?.atualizada_em ?? null;
 }
+
+// Igual, para quem recebeu o NPC emprestado: o banco guarda só o fôlego e o sorteio.
+export const salvarEmprestada = async (fid, versao, { dados }) =>
+  conferir(await sb.rpc('gravar_emprestada', { fid, versao, novos: { folego: dados.folego, sorteio: dados.sorteio } }));
+// Sem jogador, as fichas voltam para o mestre.
+export const emprestarFichas = async (fids, jid = null) => conferir(await sb.rpc('emprestar_fichas', { fids, jid }));
 
 // Só o mestre pode; o banco recusa os outros. Se a ficha mudar no meio, lê de novo e soma em cima. Devolve o XP de antes e o de agora.
 export async function somarXp(id, quanto) {

@@ -6,6 +6,7 @@ const ID = 'app.netlify.meusistemabl';
 export const FICHA = `${ID}/ficha`;
 export const FURTIVO = `${ID}/furtivo`; // 'entrar' e 'sair' são pedidos; o mestre atende e deixa 'sim' ou nada
 export const CONTA = `${ID}/conta`; // no jogador: a conta do site com que ele entrou
+export const EMPRESTADO = `${ID}/emprestado`; // no token: a conta do jogador que está com o NPC, para saber quando tirar dele
 // Só em itens locais, que existem apenas na tela de quem os criou:
 export const COPIA = `${ID}/copia`; // cópia do token furtivo na tela do dono
 export const SELO = `${ID}/selo`; // números acima do token
@@ -72,8 +73,19 @@ export function atenderFurtivo(item) {
 
 // Quem deve ser o dono do token no Owlbear, ou nulo se já está certo ou se o dono da ficha não está na sala.
 export function donoCerto(item, ficha, jogadores) {
-  const daConta = jogadores.filter((j) => j.role === 'PLAYER' && j.metadata[CONTA] === ficha.dono_id);
+  const daConta = jogadores.filter((j) => j.role === 'PLAYER' && j.metadata[CONTA] === (ficha.emprestimo?.jogador_id ?? ficha.dono_id));
   return daConta.length && !daConta.some((j) => j.id === item.createdUserId) ? daConta[0].id : null;
+}
+
+// O dono novo do token, contando o NPC emprestado, ou nulo. Quando o empréstimo acaba, o token volta para o mestre.
+// Sem ficha (ainda não lida, ou de outra campanha) não mexe, a menos que o token tenha sido desligado dela.
+export function posseCerta(item, ficha, jogadores, mestre) {
+  const marca = item.metadata[EMPRESTADO];
+  if (!ficha) return marca && !fichaDoToken(item) ? { dono: mestre } : null;
+  const para = ficha.emprestimo?.jogador_id;
+  const dono = donoCerto(item, ficha, jogadores);
+  if (dono) return { dono, emprestado: para };
+  return marca && marca !== para ? { dono: mestre } : null;
 }
 
 export const devoVerCopia = (item, eu) => eu.role === 'PLAYER' && ehToken(item) && !item.visible

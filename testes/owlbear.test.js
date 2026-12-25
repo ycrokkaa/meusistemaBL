@@ -82,6 +82,24 @@ test('o token vai para o jogador que entrou com a conta dona da ficha', () => {
   assert.equal(r.donoCerto(token(), ficha, [jogador('p1', 'bia'), jogador('m', 'ana', 'GM')]), null);
 });
 
+test('NPC emprestado: o token vai para quem recebeu e volta para o mestre no fim', () => {
+  const jogador = (id, conta) => ({ id, role: 'PLAYER', metadata: { [r.CONTA]: conta } });
+  const sala = [jogador('p1', 'ana'), jogador('p2', 'bia')];
+  const npc = { dono_id: 'mestre' };
+  const com = (conta) => ({ ...npc, emprestimo: { jogador_id: conta } });
+  const doMestre = token({ metadata: { [r.FICHA]: 'f' } });
+  const daAna = token({ createdUserId: 'p1', metadata: { [r.FICHA]: 'f', [r.EMPRESTADO]: 'ana' } });
+  const posse = (t, f) => r.posseCerta(t, f, sala, 'm');
+  assert.equal(posse(doMestre, npc), null);
+  assert.deepEqual(posse(doMestre, com('ana')), { dono: 'p1', emprestado: 'ana' });
+  assert.equal(posse(daAna, com('ana')), null);
+  assert.deepEqual(posse(daAna, com('bia')), { dono: 'p2', emprestado: 'bia' });
+  assert.deepEqual(posse(daAna, com('fora-da-sala')), { dono: 'm' });
+  assert.deepEqual(posse(daAna, npc), { dono: 'm' });
+  assert.equal(posse(daAna, undefined), null); // ficha ainda não lida
+  assert.deepEqual(posse(token({ createdUserId: 'p1', metadata: { [r.EMPRESTADO]: 'ana' } }), undefined), { dono: 'm' });
+});
+
 test('de longe, os números encolhem com o token; de perto, ficam no tamanho normal', () => {
   const max = r.limiteDoSelo(token(), 150); // token de uma casa: 150 px no mapa
   const largura = (zoom) => 200 * Math.min(1 / zoom, max) * zoom; // a conta do Owlbear, em px na tela
@@ -471,6 +489,28 @@ test('o mestre esconde e revela sozinho, e o rival não pode', async () => {
   await bia.page.evaluate(() => window.mesa.menu('Ficar furtivo', 't1'));
   await ate('o aviso', () => bia.page.evaluate(() => window.mesa.avisos.some((a) => a.includes('Só o dono do token e o mestre'))));
   assert.equal(cena.get('t1').visible, true);
+});
+
+test('NPC emprestado no Owlbear: a rival passa a ver e mover o token, e perde quando o mestre tira', async () => {
+  const c = ok(await mestre.conta.sb.from('fichas').select('campanha_id').eq('id', ficha.id).single()).campanha_id;
+  const npc = ok(await mestre.conta.sb.from('fichas').insert({ nome: 'Goro', campanha_id: c, dados: { folego: { atual: 7, max: 12 } } }).select('id').single());
+  const mudarCena = (itens) => mestre.page.evaluate((x) => window.nodeMudar(x), itens);
+  const antes = cena.get('t1');
+  const [fichaDeAntes, donoDeAntes] = [antes.metadata[r.FICHA], antes.createdUserId];
+  await mudarCena([{ id: 't1', createdUserId: 'obr-mestre', metadata: { [r.FICHA]: npc.id } }]);
+  await naTela(mestre, 'LABEL').filter({ hasText: 'Fôlego 7/12' }).waitFor();
+  assert.equal(await naTela(bia, 'LABEL').count(), 0);
+
+  ok(await mestre.conta.sb.rpc('emprestar_fichas', { fids: [npc.id], jid: bia.conta.id }));
+  await naTela(bia, 'LABEL').filter({ hasText: 'Fôlego 7/12' }).waitFor();
+  await ate('o token ir para a Bia', () => cena.get('t1').createdUserId === bia.id && cena.get('t1').metadata[r.EMPRESTADO] === bia.conta.id);
+  await abrirCola(bia, 't1');
+
+  ok(await mestre.conta.sb.rpc('emprestar_fichas', { fids: [npc.id] }));
+  await ate('o token voltar', () => cena.get('t1').createdUserId === mestre.id && !(r.EMPRESTADO in cena.get('t1').metadata));
+  await naTela(bia, 'LABEL').waitFor({ state: 'detached' });
+  await mudarCena([{ id: 't1', createdUserId: donoDeAntes, metadata: { [r.FICHA]: fichaDeAntes } }]);
+  await naTela(ana, 'LABEL').waitFor();
 });
 
 test('os números acima do token podem ser desligados', async () => {

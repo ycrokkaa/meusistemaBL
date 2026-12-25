@@ -27,6 +27,14 @@ Na aba **Partidas**, cada grupo da 1ª fase mostra todos os jogos em rodadas, ca
 
 NPC é uma ficha do próprio mestre que está na campanha dele; não há tabela nem marca separada no banco. Elas ficam na aba **NPCs**, que só o mestre vê, e a aba **Elenco** mostra só as dos jogadores. Em **Classificação**, o mestre sorteia os NPCs nos times de um grupo da 1ª fase ou cria times sorteados na 2ª. A conta está em `sortear()`, no `site/js/fases.js`: primeiro iguala o tamanho dos times, depois as posições. A posição vem do começo das anotações da ficha (`posicao()`, em `site/js/regras.js`).
 
+### Emprestar um NPC
+
+Na aba NPCs, **Emprestar a jogador** passa uma ou mais fichas para alguém da campanha. Cada NPC fica com uma pessoa por vez. Quem recebe vê a ficha no Elenco e no início, gasta e recupera fôlego e usa as habilidades. O resto é só leitura, e as anotações não aparecem.
+
+Acaba quando o mestre clica em **Tirar**, quando ele encerra a partida em que o NPC jogou, ou quando o jogador ou o NPC sai da campanha.
+
+O empréstimo fica na tabela `emprestimos`. Quem recebeu não ganha acesso à tabela `fichas`: lê por `fichas_emprestadas()`, que devolve as anotações vazias, e grava por `gravar_emprestada()`, que só guarda `folego` e `sorteio`. No Owlbear, o token passa para quem recebeu e volta para o mestre no fim, com o mestre na sala.
+
 ## Atualização sem recarregar
 
 A cada 3 segundos, com a aba visível, a tela pede ao banco uma marca (`novidades`) que muda quando muda algo que aquela conta pode ver. Só então ela busca o resto. A função roda com o acesso de quem chama: para o jogador, a marca não se mexe com NPC, dribles ou roubos. Tabela nova que aparece na tela precisa entrar nela.

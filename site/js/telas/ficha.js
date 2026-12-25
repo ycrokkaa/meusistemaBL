@@ -14,7 +14,7 @@ const ESPERA = 700; // ms sem digitar antes de gravar
 
 // Grava sozinho, uma gravação por vez. Se outra pessoa mexeu na mesma ficha, junta as duas mudanças;
 // só para quando as duas mudaram a mesma coisa. arrumar deixa os dados lidos do banco como os da tela.
-function gravador(ficha, dadosDaTela, estado, arrumar, aoSalvar) {
+function gravador(ficha, dadosDaTela, estado, arrumar, aoSalvar, salvar) {
   let versao = ficha.atualizada_em;
   let base = { ...ficha, dados: structuredClone(dadosDaTela) }; // o que o banco tem, até onde esta tela sabe
   let atrasada = false; // o banco tem mudança de outra pessoa que ainda não está na tela
@@ -35,7 +35,7 @@ function gravador(ficha, dadosDaTela, estado, arrumar, aoSalvar) {
     let problema = '';
     for (;;) {
       try {
-        const nova = Object.keys(livres).length ? await banco.salvarFicha(ficha.id, versao, livres) : versao;
+        const nova = Object.keys(livres).length ? await salvar(ficha.id, versao, livres) : versao;
         return { nova, livres, presos, problema };
       } catch (e) {
         const chave = e.repetida && ['campanha_id', e.repetida].find((k) => k in livres);
@@ -130,7 +130,7 @@ function capa(f, lerNome, lerNumero, dados, marcas) {
     atualizar(foto) {
       nome.textContent = lerNome();
       numero.textContent = lerNumero();
-      classe.textContent = [dados.classe || 'Sem classe', f.donoNome && `ficha de ${f.donoNome}`].filter(Boolean).join(', ');
+      classe.textContent = [dados.classe || 'Sem classe', f.aviso].filter(Boolean).join(', ');
       trocarTexto(ovr, notas(dados).geral);
       const src = foto || imagemDaClasse(dados.classeSlug);
       if ((arte.firstChild?.getAttribute('src') ?? null) !== src) arte.replaceChildren(...(src ? [h('img', { src, alt: '' })] : []));
@@ -143,6 +143,7 @@ export async function telaFicha(id, aba) {
   const f = await banco.lerFicha(id);
   if (!f) throw new Error('Esta ficha não existe mais ou você não tem acesso a ela.');
   const minha = f.dono_id === eu.id;
+  const emprestada = !minha && f.emprestimo?.jogador_id === eu.id;
   const campanhas = minha ? await banco.listarCampanhas() : [];
 
   const estado = h('p', { className: 'estado', role: 'status' }, 'Salvo');
@@ -151,7 +152,7 @@ export async function telaFicha(id, aba) {
   const avisarRepetida = async () => {
     const atual = { numero: numero.value === '' ? null : Number(numero.value), dados };
     const chave = JSON.stringify([atual.numero, dados.classeSlug || dados.classe]);
-    if (minha || !f.campanha_id || chave === conferida) return;
+    if (minha || emprestada || !f.campanha_id || chave === conferida) return;
     conferida = chave;
     const outras = (await banco.fichasDaCampanha(f.campanha_id)).filter((x) => x.id !== id && x.dono_id !== eu.id);
     const iguais = repetidos(atual, outras);
@@ -161,7 +162,8 @@ export async function telaFicha(id, aba) {
   const classes = await lerClasses().catch((e) => { console.error(e); return []; });
   const arrumar = (d) => { const pronta = completar(d); atualizarTextos(pronta, classes); return pronta; };
   const dados = arrumar(f.dados);
-  const g = gravador(f, dados, estado, arrumar, () => avisarRepetida().catch((e) => console.error(e)));
+  const g = gravador(f, dados, estado, arrumar, () => avisarRepetida().catch((e) => console.error(e)),
+    emprestada ? banco.salvarEmprestada : banco.salvarFicha);
   const mudarSeValido = (chave, valor) => (e) => { if (e.target.reportValidity()) g.mudar({ [chave]: valor(e.target.value) }); };
 
   const nome = h('input', { value: f.nome, required: true, maxLength: 60, pattern: '.*\\S.*', oninput: mudarSeValido('nome', (v) => v.trim()) });
@@ -199,15 +201,18 @@ export async function telaFicha(id, aba) {
     const npc = minha && campanhas.find((c) => c.id === cid)?.mestre_id === eu.id;
     return { pegas: cid && !npc ? await banco.classesPegas(cid) : [], travar: minha };
   };
-  const jogo = painelDoJogo(dados, f.feitos, () => { refazer(); g.mudar({ dados }); }, f.campanha?.mestre_id === eu.id, lerPegas);
-  const alto = capa({ donoNome: !minha && f.dono.usuario }, () => nome.value.trim(), () => numero.value, dados, jogo.marcas);
+  const jogo = painelDoJogo(dados, f.feitos, () => { refazer(); g.mudar({ dados }); }, f.campanha?.mestre_id === eu.id, lerPegas, emprestada);
+  const alto = capa({ aviso: emprestada ? 'NPC emprestado a você pelo mestre' : !minha && `ficha de ${f.dono.usuario}` }, () => nome.value.trim(), () => numero.value, dados, jogo.marcas);
   alto.atualizar(foto);
   nome.addEventListener('input', refazer);
   numero.addEventListener('input', refazer);
 
   const { barra, paineis } = abas({
     rota: `#/ficha/${id}`, atual: aba, rotulo: 'Partes da ficha',
-    itens: [
+    itens: emprestada ? [
+      { id: 'habilidades', nome: 'Habilidades', conteudo: jogo.classe },
+      { id: 'atributos', nome: 'Atributos', conteudo: jogo.atributos },
+    ] : [
       {
         id: 'jogador',
         nome: 'Jogador',

@@ -41,6 +41,12 @@ export function elenco(fichas, detalhe) {
   return Object.assign(h('ul', { className: 'elenco' }, [...cartoes.values()].map((c) => c.li)), { pronto });
 }
 
+// NPCs que o mestre passou para esta conta controlar. Sem nenhum, não aparece nada.
+export const folhaDeEmprestadas = (fichas, detalhe = () => '') => fichas.length > 0 && h('section', { className: 'folha' },
+  h('h2', {}, 'NPCs emprestados a você'),
+  elenco(fichas, detalhe),
+  h('p', { className: 'ajuda' }, 'Você controla o fôlego e as habilidades. Eles saem daqui quando o mestre tirar ou encerrar a partida em que jogaram.'));
+
 export function botaoCriarFicha(campanhaId = null) {
   return h('button', {
     type: 'button',

@@ -10,7 +10,7 @@ import { abaImportantes } from './importantes.js';
 import { botaoImportar } from './importar.js';
 import { abaNpcs } from './npcs.js';
 import { abaClasses } from './pegas.js';
-import { elenco as listaDeFichas, heroi, botaoCriarFicha } from './pecas.js';
+import { elenco as listaDeFichas, heroi, botaoCriarFicha, folhaDeEmprestadas } from './pecas.js';
 
 const linkDe = (codigo) => `${location.origin}${location.pathname}#/convite/${codigo}`;
 
@@ -52,11 +52,14 @@ export async function telaCampanha(id, aba) {
     async () => { await banco.tirarParticipante(id, p.jogador_id); mudou(); });
 
   // O mestre não é jogador da própria campanha: as fichas dele aqui são os NPCs.
-  const npcs = () => viva(async () => [abaNpcs(c, (await banco.fichasDaCampanha(id)).filter((f) => f.dono_id === eu.id))]);
+  const npcs = () => viva(async () => {
+    const [fichas, participantes] = await Promise.all([banco.fichasDaCampanha(id), banco.listarParticipantes(id)]);
+    return [abaNpcs(c, fichas.filter((f) => f.dono_id === eu.id), participantes)].flat();
+  });
 
   const elenco = () => viva(async () => {
-    const [participantes, fichas, codigo] = await Promise.all([
-      banco.listarParticipantes(id), banco.fichasDaCampanha(id), mestre ? banco.lerCodigo(id) : null,
+    const [participantes, fichas, codigo, emprestadas] = await Promise.all([
+      banco.listarParticipantes(id), banco.fichasDaCampanha(id), mestre ? banco.lerCodigo(id) : null, mestre ? [] : banco.fichasEmprestadas(id),
     ]);
     const doElenco = mestre ? fichas.filter((f) => f.dono_id !== eu.id) : fichas;
     return [h('section', { className: 'folha' },
@@ -65,6 +68,7 @@ export async function telaCampanha(id, aba) {
         doElenco.length
           ? listaDeFichas(doElenco, (f) => (f.dono_id === eu.id ? 'Sua ficha' : f.dono.usuario))
           : h('p', { className: 'vazio' }, mestre ? 'As fichas aparecem aqui quando os jogadores colocarem uma na campanha. As suas ficam na aba NPCs.' : 'Crie uma ficha aqui, ou abra uma que você já tem e escolha esta campanha.')),
+      folhaDeEmprestadas(emprestadas),
       mestre && convite(id, codigo),
       h('section', { className: 'folha' },
         h('h2', {}, 'Jogadores'),
