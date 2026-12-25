@@ -61,6 +61,10 @@ O banco conta gols, assistências, roubos e dribles das partidas **encerradas** 
 
 O XP e o nível não são gravados: saem de `GANHOS_DE_XP`, `XP_PARA_SUBIR` e `XP_A_MAIS_POR_NIVEL`, em `site/js/regras.js`. Mudar um deles muda o nível de todas as fichas. O mestre pode dar ou tirar XP por fora (`xpDoMestre`), na ficha ou na aba **XP** do painel do Owlbear, e o banco recusa essa mudança vinda do jogador.
 
+## Treino da 1ª fase
+
+Cada partida **encerrada** da 1ª fase que o personagem jogou dá 1 treino, escolhido na aba Atributos: +2 num atributo, +2 numa perícia ou +4 de fôlego máximo (`TREINO`, em `site/js/regras.js`). O banco conta as partidas em `feitos.fase1`; a ficha guarda os treinos feitos em `treinos`, e o valor já entra no número. Depois de escolhido, só o mestre desfaz pela tela. Reabrir a partida não tira o treino feito, e encerrar de novo não dá outro.
+
 ## Habilidades copiadas
 
 `COPIAS`, em `site/js/regras.js`, diz que classe guarda habilidades de outros jogadores e quantas. Hoje é só o Atacante Completo: 1 de classe e 2 gerais no nível 1, mais 1 de cada por nível. A cópia fica em `habilidades`, com `tipo: 'copia'`, e não gasta as escolhas normais.

@@ -244,6 +244,7 @@ meter::-moz-meter-bar { background: var(--peca); }
 .pessoais { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .livres { display: grid; gap: .5rem; margin-block: 1rem; }
+.escolher-treino { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
 .atributos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.5rem; min-width: 0; }
 .atributo .titulo { display: flex; align-items: stretch; justify-content: space-between; background: var(--campo); color: var(--sobre-campo); }
 .atributo .titulo h3 { align-self: center; padding: .5rem .75rem; }

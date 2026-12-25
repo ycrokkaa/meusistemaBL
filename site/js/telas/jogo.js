@@ -77,6 +77,11 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
     h('p', { className: 'ajuda' }, `XP de cada jogada: ${R.GANHOS_DE_XP.map((g) => `${g.nome.toLowerCase()}, ${g.xp}`).join('; ')}. Entra sozinho quando o mestre encerra a partida. Cada nível dá mais uma habilidade, da classe ou geral.`),
     souMestre && h('p', { className: 'ajuda' }, `Nas partidas encerradas: gols ${gols}, assistências ${assistencias}, roubos ${roubos}, dribles ${dribles}. Só você vê esta linha.`),
     souMestre && campo('XP dado pelo mestre', xpDoMestre, 'Soma ao das partidas. Use número negativo para tirar.'));
+  if (!emprestada) nivel.append(conta(h('p', { className: 'a-mais' }), (el) => {
+    const faltam = R.treinosQueFaltam(f, feitos);
+    el.hidden = !faltam;
+    el.textContent = `${faltam > 1 ? `${faltam} treinos` : '1 treino'} para escolher na aba Atributos.`;
+  }));
   const marcas = R.valoresFixos.map((v) => h('div', {}, h('dt', {}, v.nome),
     conta(h('dd', {}), (el) => trocarTexto(el, `${R.valorFixo(f, v.id).total}${v.unidade ?? ''}`))));
   marcas.unshift(h('div', {}, h('dt', {}, 'Nível'), conta(h('dd', {}), (el) => trocarTexto(el, lerNivel().nivel))));
@@ -108,6 +113,46 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
     for (const bt of opcoesLivres) bt.hidden = faltam <= 0;
     refazer.hidden = !postos.length;
   });
+  /* treino: um por partida encerrada da 1ª fase */
+  const alvos = [
+    ['Atributo', R.ATRIBUTOS.map(({ id }) => ({ tipo: 'atributo', id }))],
+    ['Perícia', Object.keys(R.PERICIAS).map((id) => ({ tipo: 'pericia', id }))],
+    ['Fôlego', [{ tipo: 'folego' }]],
+  ];
+  const todosOsAlvos = alvos.flatMap(([, ts]) => ts);
+  const comGanho = (t) => `${R.nomeDoTreino(t)} +${R.TREINO[t.tipo]}`;
+  const opcoesDoTreino = todosOsAlvos.map((t, i) => conta(h('option', { value: i }, comGanho(t)), (el) => {
+    el.disabled = !R.podeTreinar(f, t);
+    el.hidden = t.tipo === 'pericia' && !R.temPericia(f, t.id);
+  }));
+  const oQueTreinar = h('select', { 'aria-label': 'O que treinar', onchange: () => { botaoTreinar.disabled = !oQueTreinar.value; } }, h('option', { value: '' }, 'Escolher'),
+    alvos.map(([label, ts]) => h('optgroup', { label }, ts.map((t) => opcoesDoTreino[todosOsAlvos.indexOf(t)]))));
+  const botaoTreinar = h('button', {
+    type: 'button', disabled: true,
+    onclick: () => {
+      const t = todosOsAlvos[oQueTreinar.value];
+      confirmar(`Treinar ${comGanho(t)}?`, 'O valor entra na ficha na hora. Depois, só o mestre da campanha desfaz.', 'Treinar', () => {
+        R.treinar(f, feitos, t);
+        oQueTreinar.value = '';
+        botaoTreinar.disabled = true;
+        mudou();
+      });
+    },
+  }, 'Treinar');
+  const treinados = h('p', { role: 'status' });
+  const escolherTreino = h('div', { className: 'escolher-treino' }, campo('O que treinar', oQueTreinar), botaoTreinar);
+  const desfazer = souMestre && h('button', { type: 'button', className: 'discreto', onclick: () => { R.desfazerTreino(f); mudou(); } });
+  const treino = conta(h('div', { className: 'livres' }, h('h3', {}, 'Treino'), treinados, escolherTreino,
+    h('p', { className: 'ajuda' }, `Cada partida encerrada da 1ª fase que o personagem jogou dá 1 treino: +${R.TREINO.atributo} num atributo, +${R.TREINO.pericia} numa perícia ou +${R.TREINO.folego} de fôlego máximo. O valor entra sozinho: não some no campo.`), desfazer), () => {
+    const faltam = R.treinosQueFaltam(f, feitos);
+    const feito = R.somaDosTreinos(f).map(([nome, v]) => `${nome} +${v}`);
+    treinados.textContent = [feito.length && `Já somados: ${feito.join(', ')}.`,
+      faltam ? `${faltam > 1 ? `${faltam} treinos` : '1 treino'} para escolher.` : 'Nenhum treino para escolher agora.'].filter(Boolean).join(' ');
+    escolherTreino.hidden = !faltam;
+    if (!desfazer) return;
+    desfazer.hidden = !f.treinos.length;
+    if (f.treinos.length) desfazer.textContent = `Desfazer o último: ${comGanho(f.treinos.at(-1))}`;
+  });
   const atributos = h('section', { className: 'folha' },
     h('h2', {}, 'Atributos e perícias'),
     h('p', { className: 'ajuda' }, 'Role os d20, fique com o maior e some a perícia. 20 natural soma 10. Se qualquer dado cair 1, tira 3. O bônus da passiva entra sozinho na conta: não some no campo.'),
@@ -120,7 +165,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
       el.append(h('br'), 'Com a bola: ', h('b', {}, `${normal} m`), ...(normal === reta ? [' para qualquer lado'] : [', ou ', h('b', {}, `${reta} m`), ' em linha reta']));
     })))),
     h('p', { className: 'ajuda' }, 'A metade do atributo é arredondada para baixo.'),
-    !emprestada && livres,
+    !emprestada && [livres, treino],
     h('fieldset', { className: 'atributos', disabled: emprestada, 'aria-label': 'Atributos e perícias' }, R.ATRIBUTOS.map((a) => h('div', { className: 'atributo' },
       h('div', { className: 'titulo' }, h('h3', {}, a.nome),
         ligado(numero(a.nome, f.atributos[a.id], 0, 50, (v) => { f.atributos[a.id] = v; mudou(); }), () => f.atributos[a.id])),
