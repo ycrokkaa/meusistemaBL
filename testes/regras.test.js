@@ -4,8 +4,8 @@ import { existsSync } from 'node:fs';
 import { CLASSES } from './classes.js';
 import * as R from '../site/js/regras.js';
 
-test('2 dados com 4 pontos de atributo, 3 com 6, 4 com 9 e assim por diante', () => {
-  assert.deepEqual([0, 1, 3, 4, 5, 6, 8, 9, 11, 12, 14, 15].map(R.dados), [1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]);
+test('1 dado, e mais um a cada 3 pontos de atributo', () => {
+  assert.deepEqual([0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15].map(R.dados), [1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]);
 });
 test('rolagem mostra o bônus com sinal', () => {
   assert.deepEqual([R.rolagem(1, 0), R.rolagem(4, 5), R.rolagem(6, -2)], ['1d20', '2d20 + 5', '3d20 − 2']);
@@ -13,15 +13,35 @@ test('rolagem mostra o bônus com sinal', () => {
 test('toda perícia dos atributos tem nome, e nenhuma fica fora da ficha', () => {
   assert.deepEqual([...new Set(R.ATRIBUTOS.flatMap((a) => a.pericias))].sort(), Object.keys(R.PERICIAS).sort());
 });
-test('ficha vazia começa com atributos em 1; a salva mantém o que tem', () => {
-  assert.equal(R.completar({}).atributos.potencia, 1);
-  const f = R.completar({ atributos: { velocidade: 4 }, pericias: { corrida: 5 } });
+test('ficha do tempo em que o atributo começava em 1 perde esse 1, uma vez só', () => {
+  const c = { slug: 'x', nome: 'X', atributos: { tecnica: 3 }, pericias: {}, passiva: 'p', habilidades: [] };
+  const salva = {
+    atributos: { potencia: 1, tecnica: 6, velocidade: 2, agilidade: 0 }, pontosLivres: { tecnica: 2, velocidade: 1 },
+    pontosDaClasse: { atributos: c.atributos, pericias: {}, passiva: 'p' }, classeSlug: 'x', passiva: 'p',
+    folego: { atual: 16, max: 16, dado: 3, atributo: 'tecnica', soma: 3 },
+  };
+  const copia = structuredClone(salva);
+  const f = R.completar(salva);
+  assert.deepEqual(salva, copia);
+  assert.deepEqual(f.atributos, { potencia: 0, tecnica: 5, velocidade: 1, agilidade: 0, presenca: 0, conhecimento: 0 });
+  assert.deepEqual([f.pontosLivres, f.pontosDaClasse.atributos], [salva.pontosLivres, c.atributos]);
+  assert.equal(f.folego.max, 15); // metade da Técnica passou de 3 para 2
+  assert.deepEqual(R.completar(structuredClone(f)), f);
+  R.atualizarTextos(f, [c]);
+  assert.equal(f.atributos.tecnica, 5);
+  R.refazerLivres(f);
+  R.tirarClasse(f);
+  assert.ok(Object.values(f.atributos).every((v) => v === 0));
+});
+test('ficha vazia começa com atributos em 0; a salva mantém o que tem', () => {
+  assert.equal(R.completar({}).atributos.potencia, 0);
+  const f = R.completar({ atributosDeZero: true, atributos: { velocidade: 4 }, pericias: { corrida: 5 } });
   assert.equal(R.deslocamento(f), 19);
   assert.deepEqual(R.deslocamentoComBola(f), { normal: 14, reta: 17 });
   // A classe pode mudar a regra. Vale ao escolher a classe e na ficha já salva, e sai com ela.
   const pantera = { slug: 'p', nome: 'P', atributos: {}, pericias: {}, passiva: 'p', habilidades: [], comBola: { normal: 0, reta: 0 } };
   const comum = { ...pantera, comBola: undefined };
-  const g2 = R.completar({ atributos: { velocidade: 4 }, pericias: { corrida: 5 } });
+  const g2 = R.completar({ atributosDeZero: true, atributos: { velocidade: 4 }, pericias: { corrida: 5 } });
   R.usarClasse(g2, comum);
   assert.deepEqual(R.deslocamentoComBola(g2), { normal: 14, reta: 17 });
   R.atualizarTextos(g2, [pantera]);
@@ -32,11 +52,11 @@ test('ficha vazia começa com atributos em 1; a salva mantém o que tem', () => 
   assert.deepEqual(R.deslocamentoComBola(g2), { normal: 19, reta: 19 });
   R.tirarClasse(g2);
   assert.deepEqual(R.deslocamentoComBola(g2), { normal: 14, reta: 17 });
-  const g = R.completar({ atributos: { agilidade: 3, conhecimento: 4 }, pericias: { reflexo: 2, visao: 5 } });
+  const g = R.completar({ atributosDeZero: true, atributos: { agilidade: 3, conhecimento: 4 }, pericias: { reflexo: 2, visao: 5 } });
   assert.deepEqual([R.defesaCorpo(g), R.atencao(g)], [15, 19]);
   assert.equal(R.valorFixo(g, 'defesa').conta, '12 + 1 (metade de Agilidade) + 2 (Reflexo)');
   assert.equal(R.valorFixo(f, 'deslocamento').conta, '10 + 4 (Velocidade) + 5 (Corrida)');
-  assert.equal(f.atributos.tecnica, 1);
+  assert.equal(f.atributos.tecnica, 0);
 });
 test('média dos dados conta o crítico', () => {
   assert.ok(Math.abs(R.mediaDosDados(1) - 10.85) < 1e-9); // 10,5 + 10 × 0,05 − 3 × 0,05
@@ -53,10 +73,10 @@ test('notas: ficha nova dá 40, mais atributo e perícia sobem, e nunca passa de
   const nova = R.notas(R.completar({}));
   assert.equal(nova.geral, 40);
   assert.ok(nova.areas.every((a) => a.nota === 40 && R.letra(a.nota) === 'E'));
-  const veloz = R.notas(R.completar({ atributos: { velocidade: 6 }, pericias: { corrida: 8 } })).areas;
+  const veloz = R.notas(R.completar({ atributosDeZero: true, atributos: { velocidade: 6 }, pericias: { corrida: 8 } })).areas;
   assert.ok(veloz[0].nota > 60);
   assert.equal(veloz[1].nota, 40);
-  assert.equal(R.notas(R.completar({ atributos: { potencia: 50 }, pericias: { chute: 50, pontaria: 50, cabeceio: 50 } })).areas[1].nota, 99);
+  assert.equal(R.notas(R.completar({ atributosDeZero: true, atributos: { potencia: 50 }, pericias: { chute: 50, pontaria: 50, cabeceio: 50 } })).areas[1].nota, 99);
 });
 test('lê do texto da habilidade o bônus fixo de cada perícia', () => {
   const ler = (t) => R.bonusDoTexto(t).map((b) => [b.id, b.bonus, b.dados, b.parte]);
@@ -79,7 +99,7 @@ test('habilidades entram na nota pelo uso: geral 2 vezes por jogo, da classe 1',
   assert.ok(muitas <= nada + Math.round(4 * R.NOTA_POR_PONTO * 0.4));
 });
 test('perícia em dois atributos usa o melhor', () => {
-  const dri = (atributos) => R.notas(R.completar({ atributos })).areas[3].nota;
+  const dri = (atributos) => R.notas(R.completar({ atributosDeZero: true, atributos })).areas[3].nota;
   assert.ok(dri({ agilidade: 9 }) > dri({}));
 });
 
@@ -253,7 +273,7 @@ test('mudar a classe chega na ficha pronta, sem mexer no que é do jogador', () 
   f.passiva += '\n\nMinha';
   f.atributos.potencia += 1; // treino
   f.habilidades.push({ ...R.copiaDaHabilidade(c.habilidades[0]), tipo: 'classe', daClasse: true });
-  R.rolarFolego(f, 'potencia', 3); // 4 de Potência: metade é 2
+  R.rolarFolego(f, 'potencia', 3); // 3 de Potência: metade é 1
   const antes = structuredClone(f);
   R.atualizarTextos(f, [c]);
   assert.deepEqual(f, { ...antes, pontosDaClasse: { ...antes.pontosDaClasse, bonusDaPassiva: null } }); // nada mudou na classe
@@ -262,8 +282,8 @@ test('mudar a classe chega na ficha pronta, sem mexer no que é do jogador', () 
     habilidades: [{ id: '1', nome: 'Canhão', custo: '10', efeito: 'c', antes: ['Tiro'] }] };
   for (const vez of [1, 2]) { // abrir de novo não soma de novo
     R.atualizarTextos(f, [nova]);
-    assert.deepEqual([f.classe, f.atributos.potencia, f.atributos.tecnica, f.atributos.agilidade, f.pericias.chute, f.pericias.passe, f.pericias.mira], ['Y', 6, 1, 2, 3, 2, 0], vez);
-    assert.deepEqual([f.passiva, f.periciasDeClasse, f.folego.max], ['nova\n\nMinha', [], 16]);
+    assert.deepEqual([f.classe, f.atributos.potencia, f.atributos.tecnica, f.atributos.agilidade, f.pericias.chute, f.pericias.passe, f.pericias.mira], ['Y', 5, 0, 1, 3, 2, 0], vez);
+    assert.deepEqual([f.passiva, f.periciasDeClasse, f.folego.max], ['nova\n\nMinha', [], 15]);
     assert.deepEqual(f.habilidades, [{ nome: 'Canhão', custo: '10', efeito: 'c', tipo: 'classe', daClasse: true }]);
     Object.assign(f, R.completar(structuredClone(f)));
   }
@@ -273,7 +293,7 @@ test('mudar a classe chega na ficha pronta, sem mexer no que é do jogador', () 
   R.atualizarTextos(f, [nova]);
   assert.equal(f.passiva, 'Minha\n\nnova');
   R.tirarClasse(f);
-  assert.deepEqual([f.atributos.potencia, f.pericias.chute, f.passiva], [2, 0, 'Minha']);
+  assert.deepEqual([f.atributos.potencia, f.pericias.chute, f.passiva], [1, 0, 'Minha']);
 });
 
 test('ficha salva recebe os textos novos, menos no que a pessoa editou', () => {
@@ -323,7 +343,7 @@ test('3 pontos livres vão para onde o jogador quiser e não se perdem com a cla
 });
 
 test('fôlego inicial: 1d6 + 10 + metade do atributo escolhido para baixo, que continua somando', () => {
-  const f = R.completar({ atributos: { potencia: 3 } });
+  const f = R.completar({ atributosDeZero: true, atributos: { potencia: 3 } });
   const folego = () => [f.folego.atual, f.folego.max];
   R.rolarFolego(f, 'potencia', 1);
   assert.deepEqual(folego(), [12, 12]);
@@ -341,11 +361,11 @@ test('fôlego inicial: 1d6 + 10 + metade do atributo escolhido para baixo, que c
   assert.deepEqual(R.completar(structuredClone(f)).folego, f.folego);
   for (let i = 0; i < 200; i++) { R.rolarFolego(f, 'potencia'); assert.ok(f.folego.max >= 15 && f.folego.max <= 20); }
   // Quem rolou quando a Potência inteira somava se corrige ao abrir, uma vez só e sem perder o treino.
-  const rolou = R.completar({ atributos: { potencia: 5 }, folego: { atual: 21, max: 21, dado: 3, potencia: 5 } });
+  const rolou = R.completar({ atributosDeZero: true, atributos: { potencia: 5 }, folego: { atual: 21, max: 21, dado: 3, potencia: 5 } });
   assert.deepEqual([rolou.folego.atual, rolou.folego.max], [18, 18]);
   assert.deepEqual(R.completar(rolou), rolou);
   // Só o atributo escolhido conta.
-  const outra = R.completar({ atributos: { potencia: 9, agilidade: 5, tecnica: 2 } });
+  const outra = R.completar({ atributosDeZero: true, atributos: { potencia: 9, agilidade: 5, tecnica: 2 } });
   R.rolarFolego(outra, 'agilidade', 4);
   assert.equal(outra.folego.max, 16);
   outra.atributos.potencia = 1;
@@ -354,7 +374,7 @@ test('fôlego inicial: 1d6 + 10 + metade do atributo escolhido para baixo, que c
   R.rolarFolego(outra, 'tecnica', 4);
   assert.equal(outra.folego.max, 15);
   // Fôlego que já estava digitado não muda.
-  const antiga = R.completar({ atributos: { potencia: 4 }, folego: { atual: 5, max: 14 } });
+  const antiga = R.completar({ atributosDeZero: true, atributos: { potencia: 4 }, folego: { atual: 5, max: 14 } });
   R.acompanharFolego(antiga);
   assert.deepEqual(antiga.folego, { atual: 5, max: 14 });
 });
@@ -373,7 +393,7 @@ test('ficha salva com a distância antiga de uma habilidade geral recebe a nova,
 test('classe que corre com outro atributo: vale na ficha nova, na salva e com a bola, e sai com a classe', () => {
   const comum = { slug: 'x', nome: 'X', atributos: {}, pericias: {}, passiva: 'p', habilidades: [] };
   const agil = { ...comum, deslocamento: { atributo: 'agilidade' } };
-  const f = R.completar({ atributos: { velocidade: 2, agilidade: 6 }, pericias: { corrida: 3 } });
+  const f = R.completar({ atributosDeZero: true, atributos: { velocidade: 2, agilidade: 6 }, pericias: { corrida: 3 } });
   R.usarClasse(f, comum);
   assert.equal(R.deslocamento(f), 15);
   R.atualizarTextos(f, [agil]);

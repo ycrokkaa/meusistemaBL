@@ -23,7 +23,10 @@ export const PERICIAS = {
 export const PERICIAS_DE_CLASSE = ['mira', 'estrela', 'predar'];
 export const MAXIMO_DA_PERICIA = { mira: 10 };
 
-export const ATRIBUTO_INICIAL = 1;
+export const ATRIBUTO_INICIAL = 0;
+// Antes, todo atributo começava em 1. Ficha salva naquele tempo não tem a marca atributosDeZero: perde esse 1 ao ser lida, uma vez só.
+const semOUmInicial = (d) => (d.atributos && !d.atributosDeZero
+  ? { ...d, atributos: Object.fromEntries(Object.entries(d.atributos).map(([id, v]) => [id, Math.max(0, v - 1)])) } : d);
 // Pontos que o jogador espalha ao criar a ficha, além dos da classe. A ficha guarda onde foram, em pontosLivres.
 export const PONTOS_LIVRES = 3;
 export const livresQueFaltam = (f) => PONTOS_LIVRES - Object.values(f.pontosLivres).reduce((a, b) => a + b, 0);
@@ -43,9 +46,8 @@ export function refazerLivres(f) {
   f.pontosLivres = {};
 }
 const PONTOS_POR_DADO = 3;
-// O segundo dado só vem com 4 pontos; depois, mais um em 6, 9, 12...
-const SEGUNDO_DADO = 4;
-export const dados = (atributo) => (atributo < SEGUNDO_DADO ? 1 : 1 + Math.floor(atributo / PONTOS_POR_DADO));
+// Um dado, e mais um a cada 3 pontos: 3, 6, 9...
+export const dados = (atributo) => 1 + Math.floor(atributo / PONTOS_POR_DADO);
 
 export const rolagem = (atributo, pericia) =>
   `${dados(atributo)}d20${pericia ? ` ${pericia < 0 ? '−' : '+'} ${Math.abs(pericia)}` : ''}`;
@@ -215,7 +217,7 @@ function lerFolego({ potencia, ...folego } = {}) {
 
 // Área de gol, em metros a partir do centro do gol: [atributo, raio com Potência, à frente com Técnica, para cada lado com Técnica].
 export const AREA_DE_GOL = [
-  ['1 a 3', 5.5, 3, 11],
+  ['até 3', 5.5, 3, 11],
   ['4 a 6', 11, 7.5, 16],
   ['7 ou mais', 16.5, 13, 20],
 ];
@@ -591,11 +593,13 @@ export function atualizarTextos(f, classes) {
 
 // Completa o que falta numa ficha nova ou salva antes de uma regra mudar.
 // feitos é a coluna do banco com o que conta para o XP. O nível é calculado na hora e, por não ser enumerável, nunca é gravado.
-export function completar(d = {}, feitos = {}) {
+export function completar(salva = {}, feitos = {}) {
+  const d = semOUmInicial(salva);
   const base = (ids, valor, atual = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, valor])), ...atual });
   const f = {
     idade: '', altura: '', perna: '', despertar: 0, xpDoMestre: 0, classe: '', classeSlug: '', pontosDaClasse: null, passiva: '', sorteio: null,
     ...d,
+    atributosDeZero: true,
     atributos: base(ATRIBUTOS.map((a) => a.id), ATRIBUTO_INICIAL, d.atributos),
     pericias: base(Object.keys(PERICIAS), 0, d.pericias),
     pontosLivres: { ...(d.pontosLivres ?? acharLivres(d)) },

@@ -44,7 +44,7 @@ test('um erro em uma ficha impede todas, e cada erro diz onde está', () => {
     [{ nome: 'A', pontos_livres: { Potência: -1 } }, /inteiro de 0 a 3/],
     [{ nome: 'A', pontos_livres: { Força: 1 } }, /"Força", que não existe/],
     [{ nome: 'A', atributos_a_mais: { Força: 1 } }, /"Força", que não existe/],
-    [{ nome: 'A', atributos_a_mais: { Potência: 50 } }, /Potência ficaria com 51/],
+    [{ nome: 'A', atributos_a_mais: { Potência: 51 } }, /Potência/],
     [{ nome: 'A', pericias_a_mais: { Mira: 11 } }, /Mira ficaria com 11/],
     [{ nome: 'A', habilidades: ['Voar'] }, /habilidade "Voar"/],
     [{ nome: 'A', habilidades: ['Tesoura', 'tesoura'] }, /repetida/],

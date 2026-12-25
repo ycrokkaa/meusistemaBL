@@ -18,7 +18,7 @@ export const passe = () => quadro('Passe: DT para dominar', ['Resultado do passe
 
 const DADOS = [1, 2, 3, 4, 5];
 const FALTA = [5, 8, 10, 12, 15, 18, 20];
-const ATRIBUTOS_POSSIVEIS = Array.from({ length: 30 }, (_, i) => i + 1);
+const ATRIBUTOS_POSSIVEIS = Array.from({ length: 30 }, (_, i) => i);
 const faixa = (n) => { const a = ATRIBUTOS_POSSIVEIS.filter((x) => dados(x) === n); return `${a[0]} a ${a.at(-1)}`; };
 
 const testes = () => quadro('Dados e chance de passar', ['Atributo', 'Dados', ...FALTA.map((x) => (x === 20 ? '20 a 27' : x))],

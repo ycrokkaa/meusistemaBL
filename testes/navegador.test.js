@@ -103,11 +103,11 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await botao(j, '+1 Presença').click();
   await j.getByText('Já somados: Presença +2. Falta 1 ponto').waitFor();
   await botao(j, '+1 Velocidade').click();
-  assert.equal(await j.getByLabel('Presença', { exact: true }).inputValue(), '3');
+  assert.equal(await j.getByLabel('Presença', { exact: true }).inputValue(), '2');
   assert.equal(await botao(j, '+1 Presença').isVisible(), false);
   await foto(j, '4i-livres-postos');
   await botao(j, 'Refazer').click();
-  assert.equal(await j.getByLabel('Presença', { exact: true }).inputValue(), '1');
+  assert.equal(await j.getByLabel('Presença', { exact: true }).inputValue(), '0');
   await j.getByLabel('Agilidade', { exact: true }).fill('6');
   await j.getByLabel('Drible, em Técnica').fill('5');
   assert.equal(await j.getByLabel('Drible, em Agilidade').inputValue(), '5');
@@ -381,7 +381,7 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await titulo(m, 'NPC Um');
   assert.equal(await m.getByLabel('Fôlego máximo').inputValue(), '20');
   await aba(m, 'Atributos');
-  assert.equal(await m.getByLabel('Potência', { exact: true }).inputValue(), '3');
+  assert.equal(await m.getByLabel('Potência', { exact: true }).inputValue(), '2');
   await m.getByRole('link', { name: 'Fichas Blue Lock' }).click();
   await titulo(m, 'Campanhas');
   await m.locator('.campanhas').getByRole('link', { name: /Primeira seleção/ }).click();

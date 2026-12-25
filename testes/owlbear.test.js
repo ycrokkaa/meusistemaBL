@@ -16,12 +16,12 @@ const token = (mais = {}) => ({
 
 /* ---------- decisões ---------- */
 test('números da ficha saem das mesmas contas do site', () => {
-  const ficha = { dados: { atributos: { velocidade: 4, agilidade: 3, conhecimento: 2 }, pericias: { corrida: 2, reflexo: 1, visao: 2 }, folego: { atual: 9, max: 14 } } };
+  const ficha = { dados: { atributosDeZero: true, atributos: { velocidade: 4, agilidade: 3, conhecimento: 2 }, pericias: { corrida: 2, reflexo: 1, visao: 2 }, folego: { atual: 9, max: 14 } } };
   assert.deepEqual(r.numeros(ficha), { folego: '9/14', defesa: 14, atencao: 15, deslocamento: 16 });
 });
 
 test('a cola tem os dados do atributo, o bônus da perícia e só as perícias de classe de quem tem', () => {
-  const dados = { atributos: { potencia: 6, tecnica: 4 }, pericias: { chute: 4, passe: -2 }, periciasDeClasse: ['mira'] };
+  const dados = { atributosDeZero: true, atributos: { potencia: 6, tecnica: 4 }, pericias: { chute: 4, passe: -2 }, periciasDeClasse: ['mira'] };
   const [potencia, tecnica, , , presenca] = r.cola({ dados });
   assert.equal(potencia.dados, '3d20');
   assert.deepEqual(potencia.pericias.at(-1), { nome: 'Chute', bonus: '+4' });
@@ -344,7 +344,7 @@ async function abrirCola(j, id) {
 }
 
 test('clicar no token mostra a cola das perícias, só para a dona e o mestre', async () => {
-  const dados = { atributos: { potencia: 6 }, pericias: { chute: 4, corpo: 12 }, periciasDeClasse: ['mira', 'estrela', 'predar'], folego: { atual: 6, max: 14 } };
+  const dados = { atributosDeZero: true, atributos: { potencia: 6 }, pericias: { chute: 4, corpo: 12 }, periciasDeClasse: ['mira', 'estrela', 'predar'], folego: { atual: 6, max: 14 } };
   ok(await ana.conta.sb.from('fichas').update({ dados }).eq('id', ficha.id));
   for (const j of [mestre, ana]) {
     const cola = await abrirCola(j, 't1');

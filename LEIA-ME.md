@@ -15,6 +15,8 @@ Quem garante isso é o banco (as regras estão em `supabase/migrations/`), não 
 
 Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as contas da carta (pesos, notas e letras) ficam em `site/js/regras.js`. A ficha se ajusta sozinha; as fichas já salvas não perdem nada.
 
+Os atributos começam em 0. Ficha salva quando começavam em 1 não tem `atributosDeZero` nos dados: `completar()` tira esse 1 ao ler, e a próxima gravação guarda a marca. Quem gravar atributos direto no banco precisa pôr `atributosDeZero: true`.
+
 ## NPCs
 
 A aba **Classes** da campanha mostra as que já têm dono. Quem joga recebe só as classes dos jogadores, sem o dono, pela função `classes_pegas` do banco. O mestre vê também de quem é cada uma e as dos NPCs.
