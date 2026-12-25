@@ -53,10 +53,20 @@ test('ficha vazia começa com atributos em 0; a salva mantém o que tem', () => 
   R.tirarClasse(g2);
   assert.deepEqual(R.deslocamentoComBola(g2), { normal: 14, reta: 17 });
   const g = R.completar({ atributosDeZero: true, atributos: { agilidade: 3, conhecimento: 4 }, pericias: { reflexo: 2, visao: 5 } });
-  assert.deepEqual([R.defesaCorpo(g), R.atencao(g)], [15, 19]);
-  assert.equal(R.valorFixo(g, 'defesa').conta, '12 + 1 (metade de Agilidade) + 2 (Reflexo)');
+  assert.deepEqual([R.defesaCorpo(g), R.atencao(g)], [13, 19]);
+  assert.equal(R.valorFixo(g, 'defesa').conta, '10 + 1 (metade de Agilidade) + 2 (Reflexo)');
   assert.equal(R.valorFixo(f, 'deslocamento').conta, '10 + 4 (Velocidade) + 5 (Corrida)');
   assert.equal(f.atributos.tecnica, 0);
+});
+test('defesa no corpo usa o maior entre Reflexo e Corpo a Corpo', () => {
+  const ficha = (atributos, pericias) => R.completar({ atributosDeZero: true, atributos, pericias });
+  const forte = ficha({ agilidade: 3, potencia: 7 }, { reflexo: 2, corpo: 4 });
+  assert.equal(R.defesaCorpo(forte), 17);
+  assert.equal(R.valorFixo(forte, 'defesa').conta, '10 + 3 (metade de Potência) + 4 (Corpo a Corpo)');
+  const agil = ficha({ agilidade: 6, potencia: 2 }, { reflexo: 3, corpo: 1 });
+  assert.equal(R.valorFixo(agil, 'defesa').conta, '10 + 3 (metade de Agilidade) + 3 (Reflexo)');
+  const empate = ficha({ agilidade: 4, potencia: 4 }, { reflexo: 1, corpo: 1 });
+  assert.equal(R.valorFixo(empate, 'defesa').conta, '10 + 2 (metade de Agilidade) + 1 (Reflexo)');
 });
 test('média dos dados conta o crítico', () => {
   assert.ok(Math.abs(R.mediaDosDados(1) - 10.85) < 1e-9); // 10,5 + 10 × 0,05 − 3 × 0,05
@@ -424,7 +434,7 @@ test('classe que corre com outro atributo: vale na ficha nova, na salva e com a 
   R.atualizarTextos(f, [agil]);
   assert.equal(R.valorFixo(f, 'deslocamento').conta, '10 + 6 (Agilidade) + 3 (Corrida)');
   assert.deepEqual(R.deslocamentoComBola(f), { normal: 14, reta: 17 });
-  assert.equal(R.defesaCorpo(f), 15);
+  assert.equal(R.defesaCorpo(f), 13);
   R.atualizarTextos(f, [comum]);
   assert.equal(R.deslocamento(f), 15);
   R.usarClasse(f, agil);

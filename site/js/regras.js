@@ -224,8 +224,9 @@ const metade = (v) => Math.floor(v / 2);
 export const valoresFixos = [
   { id: 'deslocamento', nome: 'Deslocamento', base: 10, atributo: 'velocidade', pericia: 'corrida', unidade: ' m',
     soma: 'Velocidade + Corrida', uso: 'Metros que você corre.' },
-  { id: 'defesa', nome: 'Defesa no corpo', base: 12, atributo: 'agilidade', pericia: 'reflexo', meio: true,
-    soma: 'metade da Agilidade + Reflexo', uso: 'DT de quem usa Corpo a Corpo em você.' },
+  { id: 'defesa', nome: 'Defesa no corpo', base: 10, atributo: 'agilidade', pericia: 'reflexo', meio: true,
+    ou: { atributo: 'potencia', pericia: 'corpo' },
+    soma: 'metade da Agilidade + Reflexo, ou metade da Potência + Corpo a Corpo (o que for maior)', uso: 'DT de quem usa Corpo a Corpo em você.' },
   { id: 'atencao', nome: 'DT de atenção', base: 12, atributo: 'conhecimento', pericia: 'visao', meio: true,
     soma: 'metade do Conhecimento + Visão de Jogo', uso: 'DT de quem usa Enganação em você.' },
 ];
@@ -233,12 +234,19 @@ export function valorFixo(f, id) {
   const v = valoresFixos.find((x) => x.id === id);
   // Uma classe pode correr com outro atributo: "deslocamento": { atributo: 'agilidade' }.
   const doValor = (id === 'deslocamento' && f.pontosDaClasse?.deslocamento?.atributo) || v.atributo;
-  const doAtributo = v.meio ? metade(f.atributos[doValor]) : f.atributos[doValor];
-  const daPericia = pericia(f, v.pericia);
-  const atributo = ATRIBUTOS.find((a) => a.id === doValor).nome;
+  const conta = contaFixa(f, v, doValor, v.pericia);
+  if (!v.ou) return conta;
+  // Dois caminhos: vale o maior, sem o jogador escolher. No empate fica o primeiro.
+  const outra = contaFixa(f, v, v.ou.atributo, v.ou.pericia);
+  return outra.total > conta.total ? outra : conta;
+}
+function contaFixa(f, v, idDoAtributo, idDaPericia) {
+  const doAtributo = v.meio ? metade(f.atributos[idDoAtributo]) : f.atributos[idDoAtributo];
+  const daPericia = pericia(f, idDaPericia);
+  const atributo = ATRIBUTOS.find((a) => a.id === idDoAtributo).nome;
   return {
     total: v.base + doAtributo + daPericia,
-    conta: `${v.base} + ${doAtributo} (${v.meio ? `metade de ${atributo}` : atributo}) ${daPericia < 0 ? '−' : '+'} ${Math.abs(daPericia)} (${PERICIAS[v.pericia]})`,
+    conta: `${v.base} + ${doAtributo} (${v.meio ? `metade de ${atributo}` : atributo}) ${daPericia < 0 ? '−' : '+'} ${Math.abs(daPericia)} (${PERICIAS[idDaPericia]})`,
   };
 }
 export const deslocamento = (f) => valorFixo(f, 'deslocamento').total;

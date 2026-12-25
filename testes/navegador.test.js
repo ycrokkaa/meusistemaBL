@@ -204,7 +204,7 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   const antes = Number(await j.locator('.carta .geral b').textContent());
   await aba(j, 'Atributos');
   await j.getByLabel('Corrida, em Velocidade').fill('9');
-  assert.match(await j.locator('.contas').innerText(), /12 \+ 4 \(metade de Agilidade\)/);
+  assert.match(await j.locator('.contas').innerText(), /10 \+ 4 \(metade de Agilidade\)/);
   await foto(j, '4e-atributos-celular');
   await aba(j, 'Jogador');
   await j.getByLabel('Perna boa').selectOption('PD');
