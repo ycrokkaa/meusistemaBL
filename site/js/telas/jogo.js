@@ -120,38 +120,60 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
     ['Fôlego', [{ tipo: 'folego' }]],
   ];
   const todosOsAlvos = alvos.flatMap(([, ts]) => ts);
-  const comGanho = (t) => `${R.nomeDoTreino(t)} +${R.TREINO[t.tipo]}`;
-  const opcoesDoTreino = todosOsAlvos.map((t, i) => conta(h('option', { value: i }, comGanho(t)), (el) => {
-    el.disabled = !R.podeTreinar(f, t);
+  // O que a opção mostra: numa perícia quase no limite, só parte do treino cabe.
+  const ganho = (t) => {
+    const sobra = R.sobraDoTreino(f, t);
+    if (!sobra) return R.lerSoma(t.tipo, { [t.id ?? 'max']: R.TREINO[t.tipo] });
+    const cabe = R.TREINO.pericia - sobra;
+    return cabe ? `${R.lerSoma(t.tipo, { [t.id]: cabe })}, e +${sobra} em outra` : `${R.PERICIAS[t.id]}, já em +${R.PERICIA_COM_TREINO} ou mais`;
+  };
+  const opcoesDoTreino = todosOsAlvos.map((t, i) => conta(h('option', { value: i }), (el) => {
+    el.textContent = ganho(t);
+    el.disabled = t.tipo === 'folego' ? !f.folego.max : R.sobraDoTreino(f, t) >= R.TREINO[t.tipo];
     el.hidden = t.tipo === 'pericia' && !R.temPericia(f, t.id);
   }));
-  const oQueTreinar = h('select', { 'aria-label': 'O que treinar', onchange: () => { botaoTreinar.disabled = !oQueTreinar.value; } }, h('option', { value: '' }, 'Escolher'),
+  const escolhido = () => (oQueTreinar.value ? { ...todosOsAlvos[oQueTreinar.value], resto: outra.value } : null);
+  const oQueTreinar = h('select', { 'aria-label': 'O que treinar', onchange: () => { outra.value = ''; verTreino(); } }, h('option', { value: '' }, 'Escolher'),
     alvos.map(([label, ts]) => h('optgroup', { label }, ts.map((t) => opcoesDoTreino[todosOsAlvos.indexOf(t)]))));
+  const outra = h('select', { 'aria-label': 'Onde pôr o que sobra', onchange: () => verTreino() }, h('option', { value: '' }, 'Escolher'),
+    Object.entries(R.PERICIAS).map(([value, nome]) => h('option', { value }, nome)));
+  const campoDaOutra = campo('Onde pôr o que sobra', outra);
   const botaoTreinar = h('button', {
-    type: 'button', disabled: true,
+    type: 'button',
     onclick: () => {
-      const t = todosOsAlvos[oQueTreinar.value];
-      confirmar(`Treinar ${comGanho(t)}?`, 'O valor entra na ficha na hora. Depois, só o mestre da campanha desfaz.', 'Treinar', () => {
+      const t = escolhido();
+      confirmar(`Treinar ${R.lerSoma(t.tipo, R.somaDoTreino(f, t))}?`, 'O valor entra na ficha na hora. Depois, só o mestre da campanha desfaz.', 'Treinar', () => {
         R.treinar(f, feitos, t);
         oQueTreinar.value = '';
-        botaoTreinar.disabled = true;
+        outra.value = '';
         mudou();
       });
     },
   }, 'Treinar');
+  function verTreino() {
+    const t = escolhido();
+    const sobra = t ? R.sobraDoTreino(f, t) : 0;
+    campoDaOutra.hidden = !sobra;
+    if (sobra) {
+      const pode = R.opcoesDoResto(f, t);
+      for (const o of outra.options) o.hidden = o.disabled = Boolean(o.value) && !pode.includes(o.value);
+    }
+    botaoTreinar.disabled = !t || !R.somaDoTreino(f, t);
+  }
   const treinados = h('p', { role: 'status' });
-  const escolherTreino = h('div', { className: 'escolher-treino' }, campo('O que treinar', oQueTreinar), botaoTreinar);
+  const escolherTreino = h('div', { className: 'escolher-treino' }, campo('O que treinar', oQueTreinar), campoDaOutra, botaoTreinar);
   const desfazer = souMestre && h('button', { type: 'button', className: 'discreto', onclick: () => { R.desfazerTreino(f); mudou(); } });
   const treino = conta(h('div', { className: 'livres' }, h('h3', {}, 'Treino'), treinados, escolherTreino,
-    h('p', { className: 'ajuda' }, `Cada partida encerrada da 1ª fase que o personagem jogou dá 1 treino: +${R.TREINO.atributo} num atributo, +${R.TREINO.pericia} numa perícia ou +${R.TREINO.folego} de fôlego máximo. O valor entra sozinho: não some no campo.`), desfazer), () => {
+    h('p', { className: 'ajuda' }, `Cada partida encerrada da 1ª fase que o personagem jogou dá 1 treino: +${R.TREINO.atributo} num atributo, +${R.TREINO.pericia} numa perícia ou +${R.TREINO.folego} de fôlego máximo. O treino leva a perícia até +${R.PERICIA_COM_TREINO}, sem contar a passiva, e o que sobrar vai para outra. O valor entra sozinho: não some no campo.`), desfazer), () => {
     const faltam = R.treinosQueFaltam(f, feitos);
     const feito = R.somaDosTreinos(f).map(([nome, v]) => `${nome} +${v}`);
     treinados.textContent = [feito.length && `Já somados: ${feito.join(', ')}.`,
       faltam ? `${faltam > 1 ? `${faltam} treinos` : '1 treino'} para escolher.` : 'Nenhum treino para escolher agora.'].filter(Boolean).join(' ');
     escolherTreino.hidden = !faltam;
+    verTreino();
     if (!desfazer) return;
     desfazer.hidden = !f.treinos.length;
-    if (f.treinos.length) desfazer.textContent = `Desfazer o último: ${comGanho(f.treinos.at(-1))}`;
+    if (f.treinos.length) desfazer.textContent = `Desfazer o último: ${R.lerSoma(f.treinos.at(-1).tipo, f.treinos.at(-1).soma)}`;
   });
   const atributos = h('section', { className: 'folha' },
     h('h2', {}, 'Atributos e perícias'),

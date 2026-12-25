@@ -182,6 +182,18 @@ test('treino: partida encerrada da 1ª fase libera uma escolha, o valor entra na
   await m.getByRole('button', { name: 'Desfazer o último: Potência +2' }).click();
   await a.getByLabel('O que treinar').waitFor();
   assert.equal(await a.getByLabel('Potência', { exact: true }).inputValue(), '0');
+  // Perícia em 4: só cabe 1, e o outro ponto vai para onde ela escolher.
+  await a.getByLabel('Chute, em Potência').fill('4');
+  await a.getByLabel('Passe, em Técnica').fill('5');
+  await a.getByLabel('O que treinar').selectOption({ label: 'Chute +1, e +1 em outra' });
+  assert.equal(await a.getByRole('button', { name: 'Treinar', exact: true }).isDisabled(), true);
+  assert.equal(await a.getByLabel('Onde pôr o que sobra').locator('option[value=passe]').evaluate((e) => e.disabled), true);
+  await a.getByLabel('Onde pôr o que sobra').selectOption({ label: 'Corrida' });
+  if (process.env.FOTOS) await a.screenshot({ path: `${process.env.FOTOS}/treino-sobra.png`, fullPage: true });
+  await a.getByRole('button', { name: 'Treinar', exact: true }).click();
+  await a.getByRole('dialog').getByRole('button', { name: 'Treinar' }).click();
+  await a.getByText('Já somados: Chute +1, Corrida +1. Nenhum treino para escolher agora.').waitFor();
+  assert.deepEqual([await a.getByLabel('Chute, em Potência').inputValue(), await a.getByLabel('Corrida, em Velocidade').inputValue()], ['5', '1']);
 });
 
 test('Atacante Controlador: escolhe 2 perícias e só nelas a ficha mostra o teste de Enganação', async () => {

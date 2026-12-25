@@ -564,3 +564,18 @@ test('treino: um por partida da 1ª fase, soma na ficha e desfaz', () => {
   R.acompanharFolego(f);
   assert.deepEqual([f.folego.max, f.pericias.chute, f.atributos.potencia, f.treinos], [11, 0, 0, []]);
 });
+
+test('treino: a perícia vai até +5, e o que sobra vai para outra', () => {
+  const f = R.completar({ pericias: { chute: 4, passe: 5, drible: 4, corpo: 7 } });
+  const feitos = { fase1: 9 };
+  const chute = { tipo: 'pericia', id: 'chute' };
+  for (const t of [chute, { ...chute, resto: 'passe' }, { ...chute, resto: 'chute' }, { ...chute, resto: 'mira' }, { tipo: 'pericia', id: 'passe', resto: 'corrida' }, { tipo: 'pericia', id: 'corpo', resto: 'corrida' }]) R.treinar(f, feitos, t);
+  assert.equal(f.treinos.length, 0); // sem onde pôr a sobra, ou já no limite
+  R.treinar(f, feitos, { ...chute, resto: 'drible' });
+  assert.deepEqual([f.pericias.chute, f.pericias.drible, f.pericias.corpo], [5, 5, 7]);
+  assert.deepEqual(R.somaDosTreinos(f), [['Chute', 1], ['Drible', 1]]);
+  R.desfazerTreino(f);
+  assert.deepEqual([f.pericias.chute, f.pericias.drible, f.treinos], [4, 4, []]);
+  R.treinar(f, feitos, { tipo: 'pericia', id: 'corrida', resto: 'chute' }); // cabe tudo: o resto não conta
+  assert.deepEqual([f.pericias.corrida, f.pericias.chute], [2, 4]);
+});

@@ -63,7 +63,7 @@ O XP e o nível não são gravados: saem de `GANHOS_DE_XP`, `XP_PARA_SUBIR` e `X
 
 ## Treino da 1ª fase
 
-Cada partida **encerrada** da 1ª fase que o personagem jogou dá 1 treino, escolhido na aba Atributos: +2 num atributo, +2 numa perícia ou +4 de fôlego máximo (`TREINO`, em `site/js/regras.js`). O banco conta as partidas em `feitos.fase1`; a ficha guarda os treinos feitos em `treinos`, e o valor já entra no número. Depois de escolhido, só o mestre desfaz pela tela. Reabrir a partida não tira o treino feito, e encerrar de novo não dá outro.
+Cada partida **encerrada** da 1ª fase que o personagem jogou dá 1 treino, escolhido na aba Atributos: +2 num atributo, +2 numa perícia ou +4 de fôlego máximo (`TREINO`, em `site/js/regras.js`). O treino leva a perícia até +5 (`PERICIA_COM_TREINO`), contando a classe e sem a passiva; o que sobrar vai para outra perícia, à escolha. Perícia que já passa de 5 fica como está. O banco conta as partidas em `feitos.fase1`; a ficha guarda os treinos feitos em `treinos`, e o valor já entra no número. Depois de escolhido, só o mestre desfaz pela tela. Reabrir a partida não tira o treino feito, e encerrar de novo não dá outro.
 
 ## Habilidades copiadas
 
