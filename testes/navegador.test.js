@@ -265,6 +265,44 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await j.waitForTimeout(500);
   assert.ok(await desenho() === final, 'o token volta igual depois de recarregar');
 
+  // Token feito em outro site: entra inteiro, com a transparência, e voltar atrás devolve o montado aqui.
+  const PRONTO = Buffer.from((await j.evaluate(() => {
+    const c = Object.assign(document.createElement('canvas'), { width: 800, height: 400 });
+    const x = c.getContext('2d');
+    x.fillStyle = '#0f0';
+    x.fillRect(0, 0, 400, 400); // a metade direita fica transparente
+    return c.toDataURL();
+  })).split(',')[1], 'base64');
+  const tipo = grupo('Como fazer o token');
+  const enviar = async (arquivo, acao) => { const espera = j.waitForEvent('filechooser'); await acao(); await (await espera).setFiles(arquivo); };
+  const pedirPronto = () => tipo.getByLabel('Já tenho o token pronto').check({ force: true, noWaitAfter: true }).catch(() => {});
+  await enviar({ name: 'nota.png', mimeType: 'image/png', buffer: Buffer.from('não é imagem') }, pedirPronto);
+  await tipo.getByText('Não consegui abrir essa imagem.').waitFor();
+  assert.ok(await tipo.getByLabel('Montar aqui').isChecked());
+  await enviar({ name: 'pronto.png', mimeType: 'image/png', buffer: PRONTO }, pedirPronto);
+  await tipo.getByText('Trocar a imagem do token').waitFor();
+  await grupo('Borda').waitFor({ state: 'hidden' });
+  const conferirPronto = async () => {
+    await j.waitForTimeout(300);
+    assert.deepEqual(await pixel(20, 256), [0, 255, 0, 255], 'a imagem vai até a beira, sem borda');
+    assert.equal((await pixel(400, 256))[3], 0, 'a transparência da imagem continua');
+    assert.equal((await pixel(20, 20))[3], 0, 'imagem deitada fica no meio, sem corte');
+  };
+  await conferirPronto();
+  await j.waitForTimeout(800);
+  await j.getByText('Salvo', { exact: true }).waitFor();
+  await foto(j, '4k-token-pronto-celular');
+  await j.reload();
+  await tipo.waitFor();
+  assert.ok(await tipo.getByLabel('Já tenho o token pronto').isChecked());
+  await conferirPronto();
+  await tipo.getByLabel('Montar aqui').check();
+  await grupo('Borda').waitFor();
+  await j.waitForTimeout(300);
+  assert.ok(await desenho() === final, 'o token montado aqui não se perde');
+  await tipo.getByLabel('Já tenho o token pronto').check();
+  await conferirPronto();
+
   // Sair da tela logo depois de digitar não perde o texto.
   await aba(j, 'Anotações');
   await j.getByLabel('Texto livre').fill('Texto digitado e saiu.');

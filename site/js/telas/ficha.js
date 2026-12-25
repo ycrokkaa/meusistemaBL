@@ -184,10 +184,12 @@ export async function telaFicha(id, aba) {
   const token = painelDoToken({
     dados,
     foto: f.foto_token,
+    pronto: f.token_pronto,
     lerFotoDoPersonagem: () => foto,
     lerNome: () => nome.value.trim(),
     lerNumero: () => numero.value,
     mudarFoto: (nova) => g.mudar({ foto_token: nova, dados }),
+    mudarPronto: (novo) => g.mudar({ token_pronto: novo }),
     mudarDados: () => g.mudar({ dados }),
   });
   const refazer = () => { carta.atualizar(); alto.atualizar(foto); token.atualizar(); };

@@ -105,7 +105,7 @@ export function cartaDoJogador({ foto, fotoDaCarta, lerNome, dados, mudarFoto, m
             retrato, h('div', { className: 'geral' }, geral, h('small', {}, 'OVR'), perna), nome, lista)),
           h('div', { className: 'acoes' }, h('label', { className: 'botao' }, 'Foto do personagem', arquivo), tirar), erro,
           origemDaFoto({
-            legenda: 'da carta', nome: 'foto-carta', foto: fotoDaCarta,
+            legenda: 'Foto da carta', nome: 'foto-carta', foto: fotoDaCarta,
             mudar: (nova) => { fotoDaCarta = nova; mostrarFoto(); mudarFotoDaCarta(nova); },
           })),
         radar.el),

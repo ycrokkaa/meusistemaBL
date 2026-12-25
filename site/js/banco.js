@@ -94,7 +94,7 @@ export const classesPegas = async (cid) => conferir(await sb.rpc('classes_pegas'
 /* ---------- fichas ---------- */
 export const minhasFichas = async () => conferir(await sb.from('fichas').select(FICHA).eq('dono_id', eu.id).order('criada_em').order('numero'));
 export const fichasDaCampanha = async (id) => conferir(await sb.from('fichas').select(FICHA).eq('campanha_id', id).order('criada_em').order('numero'));
-export const lerFicha = async (id) => conferir(await sb.from('fichas').select(`${FICHA},foto,foto_carta,foto_token`).eq('id', id).maybeSingle());
+export const lerFicha = async (id) => conferir(await sb.from('fichas').select(`${FICHA},foto,foto_carta,foto_token,token_pronto`).eq('id', id).maybeSingle());
 export const lerFotos = async (ids) => (ids.length
   ? conferir(await sb.from('fichas').select('id,foto').in('id', ids).not('foto', 'is', null)) : []);
 // Para a extensão do Owlbear. O banco devolve só o que a conta pode ver.

@@ -1,7 +1,7 @@
-// Token do personagem para o mapa: foto recortada dentro de uma borda da cor que a pessoa escolher.
+// Token do personagem para o mapa: foto recortada dentro de uma borda da cor que a pessoa escolher, ou uma imagem que ela já trouxe pronta.
 import { h, avisar } from '../dom.js';
 import { imagemDaClasse } from '../regras.js';
-import { origemDaFoto } from './fotos.js';
+import { origemDaFoto, fotoDeLado, lerTokenPronto } from './fotos.js';
 
 const LADO = 512; // px da imagem baixada
 const LADO_DA_MINIATURA = 160;
@@ -105,10 +105,20 @@ function desenhar(ctx, { imagem, numero, ajuste }) {
   ctx.stroke(borda.dentro);
 }
 
+// A imagem pronta entra inteira, sem borda nem recorte. A que não é quadrada fica no meio, com sobra transparente.
+function desenharPronto(ctx, imagem) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, LADO, LADO);
+  if (!imagem) return;
+  const escala = LADO / Math.max(imagem.naturalWidth, imagem.naturalHeight);
+  const [l, a] = [imagem.naturalWidth * escala, imagem.naturalHeight * escala];
+  ctx.drawImage(imagem, (LADO - l) / 2, (LADO - a) / 2, l, a);
+}
+
 const novaTela = (lado, props) => h('canvas', { width: lado, height: lado, ...props });
 
 /* ---------- aba da ficha ---------- */
-export function painelDoToken({ dados, foto, lerFotoDoPersonagem, lerNome, lerNumero, mudarFoto, mudarDados }) {
+export function painelDoToken({ dados, foto, pronto, lerFotoDoPersonagem, lerNome, lerNumero, mudarFoto, mudarPronto, mudarDados }) {
   const ajuste = { ...PADRAO, ...dados.token };
   if (!BORDAS[ajuste.borda]) ajuste.borda = PADRAO.borda;
   if (!/^#[0-9a-f]{6}$/i.test(ajuste.cor)) ajuste.cor = PADRAO.cor;
@@ -124,15 +134,20 @@ export function painelDoToken({ dados, foto, lerFotoDoPersonagem, lerNome, lerNu
     quadro = requestAnimationFrame(pintarJa);
   }
   function pintarJa() {
+    if (pronto) {
+      desenharPronto(tela.getContext('2d'), imagem);
+      tela.setAttribute('aria-label', `Token de ${lerNome()}, imagem pronta`);
+      return;
+    }
     const numero = lerNumero();
     desenhar(tela.getContext('2d'), { imagem, numero, ajuste });
     miniaturas.forEach(([borda, mini]) => desenhar(mini.getContext('2d'), { imagem, numero, ajuste: { ...ajuste, borda } }));
     tela.setAttribute('aria-label', `Token de ${lerNome()}, borda ${BORDAS[ajuste.borda].nome}`);
   }
 
-  // Sem foto própria nem do personagem vale a arte da classe; sem nada, o número da camisa.
+  // O token pronto vale por cima de tudo. Sem foto própria nem do personagem vale a arte da classe; sem nada, o número da camisa.
   async function atualizar() {
-    const src = foto || lerFotoDoPersonagem() || imagemDaClasse(dados.classeSlug) || null;
+    const src = pronto || foto || lerFotoDoPersonagem() || imagemDaClasse(dados.classeSlug) || null;
     if (src !== endereco) {
       endereco = src;
       let nova = null;
@@ -146,7 +161,9 @@ export function painelDoToken({ dados, foto, lerFotoDoPersonagem, lerNome, lerNu
     }
     const temImagem = Boolean(imagem);
     enquadrar.hidden = !temImagem;
-    tela.classList.toggle('arrasta', temImagem);
+    montagem.hidden = Boolean(pronto);
+    ajudaDoPronto.hidden = !pronto;
+    tela.classList.toggle('arrasta', temImagem && !pronto);
     pintar();
   }
 
@@ -169,7 +186,7 @@ export function painelDoToken({ dados, foto, lerFotoDoPersonagem, lerNome, lerNu
   // Arrastar a foto dentro do token.
   let ponto = null;
   const limitar = (n) => Math.max(-1, Math.min(1, n));
-  tela.addEventListener('pointerdown', (e) => { if (imagem) { ponto = [e.clientX, e.clientY]; tela.setPointerCapture(e.pointerId); } });
+  tela.addEventListener('pointerdown', (e) => { if (imagem && !pronto) { ponto = [e.clientX, e.clientY]; tela.setPointerCapture(e.pointerId); } });
   tela.addEventListener('pointermove', (e) => {
     if (!ponto || !imagem) return;
     const px = LADO / tela.getBoundingClientRect().width;
@@ -205,6 +222,23 @@ export function painelDoToken({ dados, foto, lerFotoDoPersonagem, lerNome, lerNu
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
+  const ajudaDoPronto = h('p', { className: 'ajuda' }, 'A imagem entra como está, sem borda nem recorte. Prefira PNG com fundo transparente: se ela tiver fundo branco, ele aparece no mapa.');
+  const montagem = h('div', { className: 'ajustes-token' },
+    origemDaFoto({
+      legenda: 'Foto do token', nome: 'foto-token', foto, preparar: fotoDeLado(LADO_DA_FOTO),
+      mudar: (nova) => {
+        foto = nova;
+        Object.assign(ajuste, { zoom: PADRAO.zoom, x: PADRAO.x, y: PADRAO.y }); // o enquadramento era da foto anterior
+        mostrarFaixas();
+        dados.token = { ...ajuste };
+        mudarFoto(nova);
+        atualizar();
+      },
+    }),
+    enquadrar, bordas,
+    h('fieldset', {}, h('legend', {}, 'Cor da borda'),
+      h('div', { className: 'cores' }, amostras, h('label', {}, 'Outra cor', livre))));
+
   document.fonts.load('900 220px Saira', '0').then(pintar).catch(() => {});
   atualizar();
 
@@ -215,21 +249,13 @@ export function painelDoToken({ dados, foto, lerFotoDoPersonagem, lerNome, lerNu
       h('div', { className: 'editor-token' },
         h('div', { className: 'com-foto' }, tela,
           h('button', { type: 'button', className: 'principal', onclick: () => baixar().catch((e) => avisar(e.message)) }, 'Baixar token'),
-          h('p', { className: 'ajuda' }, 'PNG com fundo transparente. No Owlbear Rodeo, adicione a imagem como personagem.')),
+          h('p', { className: 'ajuda' }, 'Baixa em PNG. No Owlbear Rodeo, adicione a imagem como personagem.')),
         h('div', { className: 'ajustes-token' },
           origemDaFoto({
-            legenda: 'do token', nome: 'foto-token', foto, lado: LADO_DA_FOTO,
-            mudar: (nova) => {
-              foto = nova;
-              Object.assign(ajuste, { zoom: PADRAO.zoom, x: PADRAO.x, y: PADRAO.y }); // o enquadramento era da foto anterior
-              mostrarFaixas();
-              dados.token = { ...ajuste };
-              mudarFoto(nova);
-              atualizar();
-            },
+            legenda: 'Como fazer o token', nome: 'tipo-token', foto: pronto, preparar: lerTokenPronto,
+            textos: ['Montar aqui', 'Já tenho o token pronto', 'Trocar a imagem do token'],
+            mudar: (novo) => { pronto = novo; mudarPronto(novo); atualizar(); },
           }),
-          enquadrar, bordas,
-          h('fieldset', {}, h('legend', {}, 'Cor da borda'),
-            h('div', { className: 'cores' }, amostras, h('label', {}, 'Outra cor', livre))))))
+          ajudaDoPronto, montagem))),
   };
 }
