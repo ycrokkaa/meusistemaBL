@@ -321,7 +321,7 @@ export const HABILIDADES_GERAIS = [
   ['Drible imóvel', 10, 'Parado com a bola, +4 em enganação. Se passar, o rival perde a reação. Se falhar, você ainda dribla com +4 em drible.'],
   ['Emular arma', 10, 'Copia a última habilidade que alguém usou neste turno ou no anterior, com os bônus 2 menores. 2 usos por jogo.'],
   ['Enfiada', 10, '+4 em visão de jogo e +5 em passe. Se passar na visão de jogo, os rivais entre você e quem recebe contam como superados.'],
-  ['Passes chaves', 10, '+4 em passe. O companheiro ganha +2 dados se finalizar. Se for gol, você recupera 4 de fôlego.'],
+  ['Passes chaves', 10, '+4 em passe. O companheiro ganha +2 dados na próxima ação dele. Se ele tiver sucesso nela, você recupera 4 de fôlego. Em ação sem adversário, como correr, sucesso é tirar mais que o próprio deslocamento no teste de corrida.'],
   ['Interceptação de mestre', 10, '+5 em reflexo ou roubo de bola para interceptar. Se conseguir, domina sem teste e começa com 2 ações novas.'],
   ['Chute estrondoso', 12, '+4 em chute ou pontaria mesmo marcado. Rivais: -4 em reflexo. Se o goleiro defender, a bola rebate e sobra a até 10 m, na sorte.'],
   ['Velocidade aumentada', 12, '+5 em corrida e +5 em drible. Você pode driblar no meio da corrida, sem gastar outra ação.'],
@@ -412,6 +412,7 @@ const GERAIS_ANTIGAS = {
   'Passes chaves': [
     '+6 em passe. O companheiro ganha +2 dados.',
     '+4 em passe. O companheiro ganha +2 dados.',
+    '+4 em passe. O companheiro ganha +2 dados se finalizar. Se for gol, você recupera 4 de fôlego.',
   ],
   'Interceptação de mestre': [
     '+7 em reflexo, domínio e roubo de bola.',
