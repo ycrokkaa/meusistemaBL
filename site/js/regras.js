@@ -77,7 +77,7 @@ export function nivelDoXp(xp) {
 //   escolher: { quantas, bonus, porDespertar, de }  o jogador escolhe as perícias; sem "de", vale qualquer uma
 //     porNivel e bonusPorNivel: quantas perícias e quanto de bônus cada nível depois do 1 soma
 //     critico: o dado que já é crítico nas escolhidas no nível 1, um a menos por nível; ele soma somaDoCritico, e dado 1 não tira nada
-//   comMinimo: { minimo, bonus, de }                soma nas perícias que já têm o mínimo sem a passiva
+//   comMinimo: { minimo, bonus, de }                soma nas perícias com esse mínimo só de treino, sem os pontos da classe
 // A ficha guarda as perícias sem esse bônus, que é somado na hora de usar.
 export const escolhasDaPassiva = (f) => {
   const { quantas = 0, porDespertar = 0, porNivel = 0 } = f.pontosDaClasse?.bonusDaPassiva?.escolher ?? {};
@@ -95,12 +95,14 @@ export function criticoDaPassiva(f, id) {
 }
 export const opcoesDaPassiva = (f) => f.pontosDaClasse.bonusDaPassiva.escolher.de
   ?? Object.keys(PERICIAS).filter((id) => !PERICIAS_DE_CLASSE.includes(id) || f.periciasDeClasse.includes(id));
+// O que a pessoa somou na perícia além do que a classe dá.
+const treino = (f, id) => f.pericias[id] - (f.pontosDaClasse?.pericias[id] ?? 0);
 export function bonusDaPassiva(f) {
   const { pericias = {}, escolher, comMinimo } = f.pontosDaClasse?.bonusDaPassiva ?? {};
   const total = { ...pericias };
   const somar = (id, v) => { total[id] = (total[id] ?? 0) + v; };
   if (escolher) for (const id of escolhidasNaPassiva(f)) somar(id, bonusDaEscolha(f));
-  if (comMinimo) for (const id of comMinimo.de) if (f.pericias[id] >= comMinimo.minimo) somar(id, comMinimo.bonus);
+  if (comMinimo) for (const id of comMinimo.de) if (treino(f, id) >= comMinimo.minimo) somar(id, comMinimo.bonus);
   return total;
 }
 // Mira, Estrela e Predar só aparecem para quem as marcou ou tem uma passiva que soma nelas.
@@ -152,7 +154,7 @@ export function liberarTrocas(f) {
 const PASSIVA_A_MAO = [3, 4];
 function tirarPassivaDaMao(f, { pericias = {}, comMinimo }) {
   for (const id of new Set([...Object.keys(pericias), ...(comMinimo?.de ?? [])])) {
-    const aMais = f.pericias[id] - (f.pontosDaClasse.pericias[id] ?? 0);
+    const aMais = treino(f, id);
     if (PASSIVA_A_MAO.includes(aMais)) f.pericias[id] -= aMais;
   }
 }
