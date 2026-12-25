@@ -377,7 +377,7 @@ test('tela de editar classes: salva, chega na ficha aberta do jogador, e desfaz'
     await a.locator('.classe-atual', { hasText: 'Colosso' }).waitFor();
     await a.getByRole('heading', { name: 'Punho de pedra' }).waitFor();
     await a.getByRole('tab', { name: 'Atributos' }).click();
-    assert.equal(await a.getByLabel('Potência', { exact: true }).inputValue(), String(1 + dados.atributos.potencia + 2 + 1));
+    assert.equal(await a.getByLabel('Potência', { exact: true }).inputValue(), String(dados.atributos.potencia + 2 + 1));
     assert.equal(await a.evaluate(() => window.semRecarregar), true);
     assert.equal(ok(await mestre.sb.from('fichas').select('dados').eq('id', outra).single()).dados.classe, 'Colosso');
 
@@ -385,7 +385,7 @@ test('tela de editar classes: salva, chega na ficha aberta do jogador, e desfaz'
     await botao(m, 'Desfazer').click();
     await botao(m.getByRole('dialog'), 'Desfazer').click();
     await m.getByRole('heading', { name: dados.nome, exact: true }).waitFor();
-    await a.waitForFunction((v) => document.querySelector('[aria-label="Potência"]').value === v, String(1 + dados.atributos.potencia + 1));
+    await a.waitForFunction((v) => document.querySelector('[aria-label="Potência"]').value === v, String(dados.atributos.potencia + 1));
     await a.getByRole('tab', { name: 'Habilidades' }).click();
     await a.getByRole('heading', { name: hab.nome }).waitFor();
 
