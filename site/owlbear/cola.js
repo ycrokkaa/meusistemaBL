@@ -53,7 +53,7 @@ async function mostrar() {
     lerClasses().catch((e) => { console.error(e); return []; }), // sem a lista, ficam os textos guardados na ficha
   ]);
   if (minha !== vez) return;
-  if (!ficha) { avisar('Só o dono da ficha e o mestre veem a cola.'); return; }
+  if (!ficha) { avisar('Só quem controla a ficha e o mestre veem a cola.'); return; }
   desenhar(ficha, classes);
 }
 const tentar = () => mostrar().catch((e) => { console.error(e); avisar('Não deu para ler a ficha. Clique no token de novo.'); });

@@ -10,7 +10,8 @@ const numero = (rotulo, valor, min, max, mudar) => h('input', {
   oninput: (e) => { if (e.target.value !== '' && e.target.reportValidity()) mudar(Number(e.target.value)); },
 });
 
-export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
+// emprestada: NPC na mão de um jogador. Ele usa o fôlego e as habilidades; o resto só lê, porque o banco também não grava.
+export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada = false) {
   const contas = []; // textos calculados: refeitos a cada mudança, sem tirar o foco de quem digita
   const conta = (el, fazer) => { contas.push(() => fazer(el)); fazer(el); return el; };
   // Mostra o valor da ficha num campo, menos naquele em que a pessoa está digitando.
@@ -118,8 +119,8 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
       el.append(h('br'), 'Com a bola: ', h('b', {}, `${normal} m`), ...(normal === reta ? [' para qualquer lado'] : [', ou ', h('b', {}, `${reta} m`), ' em linha reta']));
     })))),
     h('p', { className: 'ajuda' }, 'A metade do atributo é arredondada para baixo.'),
-    livres,
-    h('div', { className: 'atributos' }, R.ATRIBUTOS.map((a) => h('div', { className: 'atributo' },
+    !emprestada && livres,
+    h('fieldset', { className: 'atributos', disabled: emprestada, 'aria-label': 'Atributos e perícias' }, R.ATRIBUTOS.map((a) => h('div', { className: 'atributo' },
       h('div', { className: 'titulo' }, h('h3', {}, a.nome),
         ligado(numero(a.nome, f.atributos[a.id], 0, 50, (v) => { f.atributos[a.id] = v; mudou(); }), () => f.atributos[a.id])),
       h('ul', {}, a.pericias.map((id) => linha(a, id)))))));
@@ -170,9 +171,9 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
         if (el.hidden) return;
         const lidos = R.bonusDaCopiaNova(hab).map((b) => `${R.PERICIAS[b.id]} +${b.bonus}`);
         el.replaceChildren(h('p', {}, `Só nesta partida: custa 2/3 do fôlego, já descontado nos botões, e cada bônus vale ${R.MENOS_NA_COPIA_NOVA} a menos que no texto${lidos.length ? ` (${lidos.join(', ')})` : ''}.`),
-          h('button', { type: 'button', className: 'discreto', 'aria-label': `A partida em que copiei ${hab.nome} acabou`, onclick: () => { hab.copia.em = null; mudou(); } }, 'A partida acabou'));
+          !emprestada && h('button', { type: 'button', className: 'discreto', 'aria-label': `A partida em que copiei ${hab.nome} acabou`, onclick: () => { hab.copia.em = null; mudou(); } }, 'A partida acabou'));
       })];
-    const li = h('li', {}, h('div', { className: 'topo-hab' }, nome, usar), daCopia, efeito, campos, abrirEdicao);
+    const li = h('li', {}, h('div', { className: 'topo-hab' }, nome, usar), daCopia, efeito, ...(emprestada ? [] : [campos, abrirEdicao]));
     return li;
   };
   const incluir = (hab, editando) => {
@@ -295,7 +296,15 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas) {
     copiasAMais.hidden = ['classe', 'geral'].every((t) => limite[t].tem <= limite[t].pode);
     copiasAMais.textContent = 'Há cópias a mais do que o nível permite. Nada foi tirado: combine com o mestre quais ficam e tire as outras em Editar.';
   });
-  const classe = h('section', { className: 'folha' },
+  const soLeitura = () => h('section', { className: 'folha' },
+    h('h2', {}, 'Classe e habilidades'),
+    h('p', { className: 'ajuda' }, 'Você gasta e recupera o fôlego e usa as habilidades. O resto da ficha só o mestre muda.'),
+    f.classe && h('p', {}, h('b', {}, 'Classe: '), f.classe),
+    f.passiva.trim() && [h('h3', {}, 'Passiva'), h('p', { className: 'descricao' }, f.passiva)], somaDaPassiva,
+    h('h3', {}, 'Habilidades'),
+    f.habilidades.length ? [lista, listaDeCopias] : h('p', { className: 'vazio' }, 'Este NPC não tem habilidades.'));
+  if (emprestada) mostrarClasse(h('div', {})); // enche as listas
+  const classe = emprestada ? soLeitura() : h('section', { className: 'folha' },
     h('h2', {}, 'Classe e habilidades'),
     h('div', { className: 'dupla' },
       conta(h('div', { className: 'classe-atual' }), mostrarClasse),

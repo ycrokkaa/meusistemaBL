@@ -4,7 +4,7 @@ import * as banco from '../js/banco.js';
 import { OBR, naMesa, comErro, fichasEmDia, originais, seguirClasses, trocarFurtivo, mostrarSelos } from './mesa.js';
 import { criarRegua, medindo } from './regua.js';
 import {
-  COPIA, CONTA, FICHA, FURTIVO, SELO, acimaDoToken, atenderFurtivo, devoVerCopia, donoCerto, ehToken, fichaDoToken, limiteDoSelo, lugar, quemMexeu, textoDoSelo,
+  COPIA, CONTA, EMPRESTADO, FICHA, FURTIVO, SELO, acimaDoToken, atenderFurtivo, devoVerCopia, ehToken, fichaDoToken, limiteDoSelo, lugar, posseCerta, quemMexeu, textoDoSelo,
 } from './regras.js';
 
 const naOrigem = (caminho) => new URL(caminho, location.origin).href;
@@ -16,20 +16,23 @@ const fichas = fichasEmDia(() => arrumar());
 const ultimoLugar = new Map(); // por token: onde o original e a cópia bateram pela última vez
 
 /* ---------- mestre ---------- */
-async function cuidarDosTokens(tokens) {
+async function cuidarDosTokens(tokens, eu) {
   const jogadores = await OBR.party.getPlayers();
   const mudancas = new Map();
   for (const t of tokens) {
     const furtivo = atenderFurtivo(t);
-    const ficha = fichas.get(fichaDoToken(t));
-    const dono = ficha && donoCerto(t, ficha, jogadores);
-    if (furtivo || dono) mudancas.set(t.id, { furtivo, dono });
+    const posse = posseCerta(t, fichas.get(fichaDoToken(t)), jogadores, eu.id);
+    if (furtivo || posse) mudancas.set(t.id, { furtivo, posse });
   }
   if (!mudancas.size) return;
   await OBR.scene.items.updateItems([...mudancas.keys()], (rascunhos) => {
     for (const r of rascunhos) {
-      const { furtivo, dono } = mudancas.get(r.id);
-      if (dono) r.createdUserId = dono;
+      const { furtivo, posse } = mudancas.get(r.id);
+      if (posse) {
+        r.createdUserId = posse.dono;
+        if (posse.emprestado) r.metadata[EMPRESTADO] = posse.emprestado;
+        else delete r.metadata[EMPRESTADO];
+      }
       if (!furtivo) continue;
       r.visible = furtivo.visible;
       if (furtivo.furtivo) r.metadata[FURTIVO] = furtivo.furtivo;
@@ -128,7 +131,7 @@ async function arrumar() {
       deNovo = false;
       if (!(await OBR.scene.isReady())) { ultimoLugar.clear(); continue; }
       const eu = { id: await OBR.player.getId(), role: await OBR.player.getRole() };
-      if (eu.role === 'GM') await cuidarDosTokens(await OBR.scene.items.getItems(ehToken));
+      if (eu.role === 'GM') await cuidarDosTokens(await OBR.scene.items.getItems(ehToken), eu);
       const tokens = await OBR.scene.items.getItems(ehToken);
       fichas.seguir(tokens);
       const copias = await cuidarDasCopias(tokens, await OBR.scene.local.getItems(), eu);

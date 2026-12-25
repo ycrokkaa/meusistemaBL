@@ -1,9 +1,9 @@
 import { h, campo, dialogoFormulario } from '../dom.js';
 import { recarregar } from '../app.js';
 import { clicando, seMudou } from '../vivo.js';
-import { quemSou, novidades, listarCampanhas, criarCampanha, entrarNaCampanha, minhasFichas } from '../banco.js';
+import { quemSou, novidades, listarCampanhas, criarCampanha, entrarNaCampanha, minhasFichas, fichasEmprestadas } from '../banco.js';
 import { botaoImportar } from './importar.js';
-import { elenco, heroi, botaoCriarFicha } from './pecas.js';
+import { elenco, heroi, botaoCriarFicha, folhaDeEmprestadas } from './pecas.js';
 
 const criar = () => dialogoFormulario('Criar campanha', {
   botao: 'Criar campanha',
@@ -17,7 +17,7 @@ const entrar = () => dialogoFormulario('Entrar numa campanha', {
 
 export async function telaInicio() {
   const marca = await novidades();
-  const [campanhas, fichas] = await Promise.all([listarCampanhas(), minhasFichas()]);
+  const [campanhas, fichas, emprestadas] = await Promise.all([listarCampanhas(), minhasFichas(), fichasEmprestadas()]);
   const eu = quemSou();
   return {
     olhar: seMudou(marca, () => novidades(), () => recarregar(() => !clicando())),
@@ -34,6 +34,7 @@ export async function telaInicio() {
             h('span', { className: mestro ? 'papel mestre' : 'papel' }, mestro ? 'Você é o mestre' : `Mestre: ${c.mestre.usuario}`)));
         }))
         : h('p', { className: 'folha vazio' }, 'Você ainda não está em nenhuma campanha. Crie a sua ou entre com o código que o mestre passou.'),
+      folhaDeEmprestadas(emprestadas, (f) => f.campanha?.nome),
       h('section', { className: 'folha' },
         h('div', { className: 'cabeca' }, h('h2', {}, 'Minhas fichas'),
           h('div', { className: 'acoes' }, botaoImportar(fichas), botaoCriarFicha())),
