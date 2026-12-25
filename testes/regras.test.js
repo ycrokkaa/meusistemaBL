@@ -141,9 +141,14 @@ test('bônus da passiva soma sozinho e sai com a classe', () => {
   assert.deepEqual(vale(f, 'passe'), [2]); // a mesma perícia duas vezes conta uma
   assert.ok(!R.opcoesDaPassiva(f).includes('mira'));
 
-  // Só nas perícias que já têm o mínimo.
-  R.usarClasse(f, classe({ comMinimo: { minimo: 2, bonus: 2, de: ['corrida', 'carrinho'] } }));
-  assert.deepEqual(vale(f, 'corrida', 'carrinho', 'chute'), [4, 0, 2]);
+  // Só com o mínimo de treino: os pontos da classe não contam. A corrida tem +2 da classe, o carrinho não.
+  R.usarClasse(f, classe({ comMinimo: { minimo: 5, bonus: 2, de: ['corrida', 'carrinho'] } }));
+  Object.assign(f.pericias, { corrida: 2 + 4, carrinho: 4 });
+  assert.deepEqual(vale(f, 'corrida', 'carrinho'), [6, 4]);
+  Object.assign(f.pericias, { corrida: 2 + 5, carrinho: 5 });
+  assert.deepEqual(vale(f, 'corrida', 'carrinho', 'chute'), [9, 7, 2]);
+  assert.equal(R.deslocamento(f), antes + 9);
+  Object.assign(f.pericias, { corrida: 2, carrinho: 0 });
 
   // Mira aparece para quem a passiva dá, e some com a classe.
   R.usarClasse(f, classe({ pericias: { mira: 2 } }));
