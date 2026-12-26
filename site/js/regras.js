@@ -228,7 +228,8 @@ export const valoresFixos = [
     ou: { atributo: 'potencia', pericia: 'corpo' },
     soma: 'metade da Agilidade + Reflexo, ou metade da Potência + Corpo a Corpo (o que for maior)', uso: 'DT de quem usa Corpo a Corpo em você.' },
   { id: 'atencao', nome: 'DT de atenção', base: 12, atributo: 'conhecimento', pericia: 'visao', meio: true,
-    soma: 'metade do Conhecimento + Visão de Jogo', uso: 'DT de quem usa Enganação em você.' },
+    ou: { atributo: 'presenca', pericia: 'percepcao' },
+    soma: 'metade do Conhecimento + Visão de Jogo, ou metade da Presença + Percepção (o que for maior)', uso: 'DT de quem usa Enganação em você.' },
 ];
 export function valorFixo(f, id) {
   const v = valoresFixos.find((x) => x.id === id);

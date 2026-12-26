@@ -68,6 +68,16 @@ test('defesa no corpo usa o maior entre Reflexo e Corpo a Corpo', () => {
   const empate = ficha({ agilidade: 4, potencia: 4 }, { reflexo: 1, corpo: 1 });
   assert.equal(R.valorFixo(empate, 'defesa').conta, '10 + 2 (metade de Agilidade) + 1 (Reflexo)');
 });
+test('DT de atenção usa o maior entre Visão de Jogo e Percepção', () => {
+  const ficha = (atributos, pericias) => R.completar({ atributosDeZero: true, atributos, pericias });
+  const atento = ficha({ conhecimento: 3, presenca: 7 }, { visao: 2, percepcao: 4 });
+  assert.equal(R.atencao(atento), 19);
+  assert.equal(R.valorFixo(atento, 'atencao').conta, '12 + 3 (metade de Presença) + 4 (Percepção)');
+  const leitor = ficha({ conhecimento: 6, presenca: 2 }, { visao: 3, percepcao: 1 });
+  assert.equal(R.valorFixo(leitor, 'atencao').conta, '12 + 3 (metade de Conhecimento) + 3 (Visão de Jogo)');
+  const empate = ficha({ conhecimento: 4, presenca: 4 }, { visao: 1, percepcao: 1 });
+  assert.equal(R.valorFixo(empate, 'atencao').conta, '12 + 2 (metade de Conhecimento) + 1 (Visão de Jogo)');
+});
 test('média dos dados conta o crítico', () => {
   assert.ok(Math.abs(R.mediaDosDados(1) - 10.85) < 1e-9); // 10,5 + 10 × 0,05 − 3 × 0,05
   assert.ok(Math.abs(R.mediaDosDados(1, { de: 19, soma: 5, um: 0 }) - 11) < 1e-9); // 10,5 + 5 × 0,1
