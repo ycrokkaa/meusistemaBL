@@ -1,7 +1,7 @@
 // Peças que mais de uma tela usa.
 import { h, camisa, campo, dialogoFormulario } from '../dom.js';
 import { criarFicha, lerFotos } from '../banco.js';
-import { completar, imagemDaClasse } from '../regras.js';
+import { completar, imagemDaClasse, treinosQueFaltam } from '../regras.js';
 
 // Faixa do alto de uma tela: título grande sobre a estampa do tema.
 export function heroi({ titulo, className = '' }, ...conteudo) {
@@ -9,14 +9,18 @@ export function heroi({ titulo, className = '' }, ...conteudo) {
     h('div', { className: 'heroi-texto' }, h('h1', {}, titulo), conteudo));
 }
 
-function cartaoFicha(f, detalhe) {
+// podeTreinar: falso no NPC emprestado, que só o mestre treina.
+function cartaoFicha(f, detalhe, podeTreinar) {
   const src = imagemDaClasse(f.dados.classeSlug);
-  const { folego: { atual, max }, nivel } = completar(f.dados, f.feitos);
+  const pronta = completar(f.dados, f.feitos);
+  const { folego: { atual, max }, nivel } = pronta;
+  const treinos = podeTreinar ? treinosQueFaltam(pronta, f.feitos) : 0;
   const arte = h('span', { className: 'arte' }, src ? h('img', { src, alt: '', loading: 'lazy' }) : camisa(f.numero));
-  const li = h('li', {}, h('a', { href: `#/ficha/${f.id}`, className: 'jogador' },
+  const li = h('li', {}, h('a', { href: `#/ficha/${f.id}${treinos ? '/atributos' : ''}`, className: 'jogador' },
     arte,
     f.numero != null && h('span', { className: 'numero', 'aria-hidden': 'true' }, String(f.numero)),
     h('span', { className: 'legenda' },
+      treinos > 0 && h('strong', { className: 'falta-treinar' }, treinos > 1 ? `Faltam ${treinos} treinos` : 'Falta 1 treino'),
       h('b', {}, f.nome),
       h('small', {}, [f.dados.classe, nivel > 1 && `nível ${nivel}`, detalhe].filter(Boolean).join(', ')),
       max > 0 && h('small', { className: 'gasto' }, `Fôlego ${atual} de ${max}`, h('meter', { min: 0, max, value: atual, 'aria-hidden': 'true' })))));
@@ -33,8 +37,8 @@ async function fotosDe(fichas) {
 }
 
 // As fotos pesam mais que o resto: a lista aparece antes e elas entram depois. pronto avisa quando entraram.
-export function elenco(fichas, detalhe) {
-  const cartoes = new Map(fichas.map((f) => [f.id, cartaoFicha(f, detalhe(f))]));
+export function elenco(fichas, detalhe, podeTreinar = true) {
+  const cartoes = new Map(fichas.map((f) => [f.id, cartaoFicha(f, detalhe(f), podeTreinar)]));
   const pronto = fotosDe(fichas)
     .then((lista) => lista.forEach(({ id, foto }) => cartoes.get(id).porFoto(foto)))
     .catch((e) => console.error(e)); // sem a foto, fica a arte da classe
@@ -44,7 +48,7 @@ export function elenco(fichas, detalhe) {
 // NPCs que o mestre passou para esta conta controlar. Sem nenhum, não aparece nada.
 export const folhaDeEmprestadas = (fichas, detalhe = () => '') => fichas.length > 0 && h('section', { className: 'folha' },
   h('h2', {}, 'NPCs emprestados a você'),
-  elenco(fichas, detalhe),
+  elenco(fichas, detalhe, false),
   h('p', { className: 'ajuda' }, 'Você controla o fôlego e as habilidades. Eles saem daqui quando o mestre tirar ou encerrar a partida em que jogaram.'));
 
 export function botaoCriarFicha(campanhaId = null) {

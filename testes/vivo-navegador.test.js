@@ -196,6 +196,36 @@ test('treino: partida encerrada da 1ª fase libera uma escolha, o valor entra na
   assert.deepEqual([await a.getByLabel('Chute, em Potência').inputValue(), await a.getByLabel('Corrida, em Velocidade').inputValue()], ['5', '1']);
 });
 
+test('cartão da ficha avisa quantos treinos faltam, e o aviso some depois de treinar', async () => {
+  const { mestre, ana, c, criar } = await mesa();
+  const [raito, dela] = [await criar(mestre, { nome: 'Raito' }), await criar(ana, { nome: 'Isagi' })];
+  await criar(mestre, { nome: 'Reserva' });
+  const times = ok(await mestre.sb.from('times').insert(['Z', 'X'].map((n) => ({ campanha_id: c.id, fase: 1, grupo: 'G', nome: `Time ${n}` }))).select('id'));
+  const jogo = { campanha_id: c.id, fase: 1, time_a: times[0].id, time_b: times[1].id,
+    dados: { a: { nome: 'Z', jogadores: [{ id: raito, nome: 'Raito' }] }, b: { nome: 'X', jogadores: [{ id: dela, nome: 'Isagi' }] }, gols: [] } };
+  const [m, a] = await Promise.all([entrar(mestre, `campanha/${c.id}/npcs`), entrar(ana, '')]);
+  await m.locator('.elenco a').first().waitFor();
+  assert.equal(await m.getByText(/Faltam? \d treino/).count(), 0);
+  for (let i = 0; i < 2; i++) {
+    const { id } = ok(await mestre.sb.from('partidas').insert(jogo).select('id').single());
+    ok(await mestre.sb.from('partidas').update({ encerrada_em: new Date().toISOString() }).eq('id', id));
+  }
+  await a.getByText('Faltam 2 treinos').waitFor();
+  await m.getByText('Faltam 2 treinos').waitFor();
+  assert.equal(await m.getByText(/Faltam? \d treino/).count(), 1); // o reserva não jogou
+  if (process.env.FOTOS) await m.screenshot({ path: `${process.env.FOTOS}/falta-treinar.png` });
+  await m.getByRole('link', { name: /Raito/ }).click();
+  for (const falta of ['1 treino para escolher.', 'Nenhum treino para escolher agora.']) {
+    await m.getByLabel('O que treinar').selectOption({ label: 'Potência +2' });
+    await m.getByRole('button', { name: 'Treinar', exact: true }).click();
+    await m.getByRole('dialog').getByRole('button', { name: 'Treinar' }).click();
+    await m.getByText(falta).waitFor();
+  }
+  await m.goto(`${base}#/campanha/${c.id}/npcs`);
+  await m.getByRole('link', { name: /Raito/ }).waitFor();
+  assert.equal(await m.getByText(/Faltam? \d treino/).count(), 0);
+});
+
 test('cópia sem campanha avisa que não ganha treino e leva para a ficha que joga', async () => {
   const { mestre, c, criar } = await mesa();
   const solta = ok(await mestre.sb.from('fichas').insert({ nome: 'Raito Narukami' }).select('id').single()).id;
