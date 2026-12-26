@@ -146,6 +146,12 @@ export async function telaFicha(id, aba) {
   const minha = f.dono_id === eu.id;
   const emprestada = !minha && f.emprestimo?.jogador_id === eu.id;
   const campanhas = minha ? await banco.listarCampanhas() : [];
+  // Cópia solta de um personagem que já joga numa campanha: é fácil abrir a errada, e nela não entra XP nem treino.
+  const igual = (x) => x.nome.trim().toLowerCase() === f.nome.trim().toLowerCase();
+  const emJogo = minha && !f.campanha_id && (await banco.minhasFichas()).find((x) => x.campanha && igual(x));
+  const copia = emJogo && h('p', { className: 'folha', role: 'note' },
+    h('b', {}, 'Esta é uma cópia sem campanha. '), 'Ela não recebe XP nem treino. ',
+    h('a', { href: `#/ficha/${emJogo.id}` }, `Abrir a ficha de ${emJogo.nome} que joga em ${emJogo.campanha.nome}`));
 
   const estado = h('p', { className: 'estado', role: 'status' }, 'Salvo');
   // O mestre pode repetir camisa ou classe na ficha de um jogador, mas fica sabendo.
@@ -170,7 +176,7 @@ export async function telaFicha(id, aba) {
   const nome = h('input', { value: f.nome, required: true, maxLength: 60, pattern: '.*\\S.*', oninput: mudarSeValido('nome', (v) => v.trim()) });
   const numero = h('input', { type: 'number', min: 0, max: 99, value: f.numero ?? '', oninput: mudarSeValido('numero', (v) => (v === '' ? null : Number(v))) });
   const anotacoes = h('textarea', { rows: 10, maxLength: 20000, value: f.anotacoes, oninput: (e) => g.mudar({ anotacoes: e.target.value }) });
-  const campanha = minha && h('select', { onchange: (e) => { g.mudar({ campanha_id: e.target.value || null }); g.agora(); } },
+  const campanha = minha && h('select', { onchange: (e) => { if (copia) copia.hidden = Boolean(e.target.value); g.mudar({ campanha_id: e.target.value || null }); g.agora(); } },
     h('option', { value: '' }, 'Sem campanha'),
     campanhas.map((c) => h('option', { value: c.id }, c.nome)));
   if (campanha) campanha.value = f.campanha_id ?? '';
@@ -283,6 +289,6 @@ export async function telaFicha(id, aba) {
       await g.agora();
       if (g.falta()) avisar(`A última alteração em ${f.nome} não foi salva.`);
     },
-    conteudo: [alto.el, h('div', { className: 'fixa' }, jogo.folego, barra), estado, ...paineis],
+    conteudo: [alto.el, ...(copia ? [copia] : []), h('div', { className: 'fixa' }, jogo.folego, barra), estado, ...paineis],
   };
 }

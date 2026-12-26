@@ -196,6 +196,27 @@ test('treino: partida encerrada da 1ª fase libera uma escolha, o valor entra na
   assert.deepEqual([await a.getByLabel('Chute, em Potência').inputValue(), await a.getByLabel('Corrida, em Velocidade').inputValue()], ['5', '1']);
 });
 
+test('cópia sem campanha avisa que não ganha treino e leva para a ficha que joga', async () => {
+  const { mestre, c, criar } = await mesa();
+  const solta = ok(await mestre.sb.from('fichas').insert({ nome: 'Raito Narukami' }).select('id').single()).id;
+  const joga = await criar(mestre, { nome: 'Raito Narukami' });
+  const m = await entrar(mestre, '');
+  assert.equal(await m.locator('.elenco a').first().getAttribute('href'), `#/ficha/${joga}`); // a da campanha vem antes, mesmo mais nova
+  await m.goto(`${base}#/ficha/${solta}/atributos`);
+  await m.getByText('Esta é uma cópia sem campanha.').waitFor();
+  if (process.env.FOTOS) await m.screenshot({ path: `${process.env.FOTOS}/copia-solta.png` });
+  await m.getByRole('link', { name: 'Abrir a ficha de Raito Narukami que joga em Projeto Blue Lock' }).click();
+  await m.waitForURL(new RegExp(`#/ficha/${joga}`));
+  await m.getByRole('tab', { name: 'Atributos' }).click();
+  await m.getByRole('heading', { name: 'Treino' }).waitFor();
+  assert.equal(await m.getByText('Esta é uma cópia sem campanha.').count(), 0);
+  // Pôr a solta na campanha tira o aviso na hora.
+  await m.goto(`${base}#/ficha/${solta}/jogador`);
+  await m.getByText('Esta é uma cópia sem campanha.').waitFor();
+  await m.getByRole('combobox', { name: 'Campanha' }).selectOption(c.id);
+  await m.getByText('Esta é uma cópia sem campanha.').waitFor({ state: 'hidden' });
+});
+
 test('Atacante Controlador: escolhe 2 perícias e só nelas a ficha mostra o teste de Enganação', async () => {
   const { mestre, ana, criar } = await mesa();
   const dados = ok(await ana.sb.from('classes').select('dados').eq('slug', '10-atacante-controlador').single()).dados;
