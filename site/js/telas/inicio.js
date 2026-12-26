@@ -19,6 +19,7 @@ export async function telaInicio() {
   const marca = await novidades();
   const [campanhas, fichas, emprestadas] = await Promise.all([listarCampanhas(), minhasFichas(), fichasEmprestadas()]);
   const eu = quemSou();
+  fichas.sort((a, b) => !a.campanha_id - !b.campanha_id); // as que jogam numa campanha vêm antes das soltas
   return {
     olhar: seMudou(marca, () => novidades(), () => recarregar(() => !clicando())),
     conteudo: [
