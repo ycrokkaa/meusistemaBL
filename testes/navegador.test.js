@@ -420,6 +420,37 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   assert.equal(await m.getByLabel('Fôlego máximo').inputValue(), '20');
   await aba(m, 'Atributos');
   assert.equal(await m.getByLabel('Potência', { exact: true }).inputValue(), '2');
+
+  // Exporta com a foto, sem esperar a gravação do que acabou de digitar, e o mestre importa de volta igual.
+  await m.getByLabel('Potência', { exact: true }).fill('5');
+  await aba(m, 'Jogador');
+  await m.getByLabel('Foto do personagem', { exact: true }).setInputFiles({ name: 'retrato.png', mimeType: 'image/png', buffer: FOTO });
+  await m.locator('.heroi-arte img[src^="data:"]').waitFor();
+  await foto(m, '9d-ficha-exportar');
+  await botao(m, 'Exportar JSON').click();
+  await m.getByRole('dialog').getByText('XP e despertar só voltam').waitFor();
+  await foto(m, '9e-exportar');
+  const [arquivo] = await Promise.all([m.waitForEvent('download'), botao(m.getByRole('dialog'), 'Baixar arquivo').click()]);
+  assert.equal(arquivo.suggestedFilename(), 'ficha-NPC Um.json');
+  const exportada = JSON.parse(await readFile(await arquivo.path(), 'utf8')).fichas[0];
+  assert.deepEqual(exportada.atributos_a_mais, { Potência: 5 });
+  assert.match(exportada.foto, /^data:image/);
+  await m.getByRole('link', { name: 'Fichas Blue Lock' }).click();
+  await titulo(m, 'Campanhas');
+  await m.locator('.campanhas').getByRole('link', { name: /Primeira seleção/ }).click();
+  await titulo(m, 'Primeira seleção');
+  await aba(m, 'NPCs');
+  await botao(m, 'Importar JSON').click();
+  await janela.getByLabel('Arquivo JSON').setInputFiles({ name: 'volta.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...exportada, nome: 'NPC Volta' })) });
+  await botao(janela, 'Importar 1 ficha').click();
+  await m.getByRole('link', { name: /NPC Volta/ }).click();
+  await titulo(m, 'NPC Volta');
+  await m.locator('.heroi-arte img[src^="data:"]').waitFor();
+  assert.equal(await m.getByLabel('Despertar').inputValue(), '1');
+  await aba(m, 'Atributos');
+  assert.equal(await m.getByLabel('Potência', { exact: true }).inputValue(), '5');
+  await aba(m, 'Habilidades');
+  assert.equal(await m.locator('.habilidades').first().getByRole('heading').count(), 3);
   await m.getByRole('link', { name: 'Fichas Blue Lock' }).click();
   await titulo(m, 'Campanhas');
   await m.locator('.campanhas').getByRole('link', { name: /Primeira seleção/ }).click();

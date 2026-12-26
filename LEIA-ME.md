@@ -55,6 +55,21 @@ O botão **Importar JSON** fica ao lado de **Criar ficha**, no início, no Elenc
 
 Se houver qualquer erro, nenhuma ficha é criada e a janela lista o que corrigir. As contas ficam em `site/js/importar.js`.
 
+## Exportar uma ficha
+
+**Exportar JSON** fica na aba Jogador da ficha, para o dono e o mestre da campanha. Quem está com um NPC emprestado não tem o botão, porque não pode ver as anotações. O arquivo usa o formato de cima, então dá para editar à mão e importar como ficha nova. A conta fica em `site/js/exportar.js`, que simula a importação e escreve só a diferença.
+
+Além dos campos de cima, o arquivo pode ter:
+
+- `folego` como `{"atual": 12, "max": 20, "dado": 4, "atributo": "Potência"}`.
+- `xp`: o total da ficha. Só entra quando o mestre importa dentro da campanha dele, como XP dado por ele, porque a ficha nova não tem partidas. Para o jogador, o site avisa e começa do nível 1.
+- `passiva_inteira`: o texto da passiva, quando a pessoa mudou o da classe. `classe_propria`: classe escrita à mão.
+- `pericias_da_passiva` e `pericias_trocadas`: as perícias escolhidas nas classes que pedem isso.
+- Habilidade com `tipo` (`classe` ou `geral`) é uma que a pessoa editou e que ainda gasta escolha; com `copia`, é copiada de outro jogador.
+- `token` e as fotos (`foto`, `foto_carta`, `foto_token`, `token_pronto`), que são opcionais ao exportar.
+
+Os treinos vão somados nos pontos, sem a lista, para a ficha nova não ficar devendo treino. Não vão o bônus sorteado que ainda dura, a escolha de perícia trocada que não foi confirmada nem a campanha. Classe desativada é exportada, mas a importação recusa.
+
 ## Nível e XP
 
 O banco conta gols, assistências, roubos e dribles das partidas **encerradas** da campanha em que a ficha está, na coluna `fichas.feitos`, que ninguém edita pelo site. Reabrir, corrigir ou apagar uma partida refaz a conta. Gol contra e gols da prova individual da 2ª fase não contam. Quem sai da campanha fica com o XP; em outra campanha, valem as partidas de lá.

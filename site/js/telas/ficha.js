@@ -9,6 +9,7 @@ import { painelDoJogo } from './jogo.js';
 import { cartaDoJogador } from './carta.js';
 import { painelDoToken } from './token.js';
 import { abas } from './abas.js';
+import { abrirExportar } from './exportar.js';
 
 const ESPERA = 700; // ms sem digitar antes de gravar
 
@@ -175,13 +176,14 @@ export async function telaFicha(id, aba) {
   if (campanha) campanha.value = f.campanha_id ?? '';
 
   let foto = f.foto;
+  let [fotoDaCarta, fotoDoToken, tokenPronto] = [f.foto_carta, f.foto_token, f.token_pronto]; // o que está na tela, para exportar
   const carta = cartaDoJogador({
     foto,
     fotoDaCarta: f.foto_carta,
     lerNome: () => nome.value.trim(),
     dados,
     mudarFoto: (nova) => { foto = nova; alto.atualizar(foto); token.atualizar(); g.mudar({ foto }); },
-    mudarFotoDaCarta: (nova) => g.mudar({ foto_carta: nova }),
+    mudarFotoDaCarta: (nova) => { fotoDaCarta = nova; g.mudar({ foto_carta: nova }); },
   });
   const token = painelDoToken({
     dados,
@@ -190,8 +192,8 @@ export async function telaFicha(id, aba) {
     lerFotoDoPersonagem: () => foto,
     lerNome: () => nome.value.trim(),
     lerNumero: () => numero.value,
-    mudarFoto: (nova) => g.mudar({ foto_token: nova, dados }),
-    mudarPronto: (novo) => g.mudar({ token_pronto: novo }),
+    mudarFoto: (nova) => { fotoDoToken = nova; g.mudar({ foto_token: nova, dados }); },
+    mudarPronto: (novo) => { tokenPronto = novo; g.mudar({ token_pronto: novo }); },
     mudarDados: () => g.mudar({ dados }),
   });
   const refazer = () => { carta.atualizar(); alto.atualizar(foto); token.atualizar(); };
@@ -225,11 +227,18 @@ export async function telaFicha(id, aba) {
               campo('Número', numero), campo('Nome do personagem', nome),
               minha && campo('Campanha', campanha)),
             h('div', { className: 'pessoais' }, jogo.pessoais)),
+          h('div', { className: 'acoes' }, h('button', {
+            type: 'button',
+            onclick: () => abrirExportar({
+              nome: nome.value.trim() || f.nome, numero: numero.value === '' ? null : Number(numero.value), anotacoes: anotacoes.value,
+              dados, feitos: f.feitos, foto, foto_carta: fotoDaCarta, foto_token: fotoDoToken, token_pronto: tokenPronto,
+            }),
+          }, 'Exportar JSON'),
           minha && h('button', {
-            type: 'button', className: 'perigo solto',
+            type: 'button', className: 'perigo',
             onclick: () => confirmar(`Apagar ${f.nome}?`, 'A ficha não volta depois de apagada.', 'Apagar ficha',
               async () => { await banco.apagarFicha(id); g.descartar(); location.hash = '#/'; }),
-          }, 'Apagar ficha'),
+          }, 'Apagar ficha')),
         ],
       },
       { id: 'atributos', nome: 'Atributos', conteudo: jogo.atributos },
