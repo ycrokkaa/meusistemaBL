@@ -6,10 +6,10 @@ import { livresQueFaltam } from '../regras.js';
 import { lerFichas, MODELO } from '../importar.js';
 import { lerClasses } from './classes.js';
 
-function baixarModelo() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(MODELO, null, 2)], { type: 'application/json' }));
-  h('a', { href: url, download: 'modelo-de-ficha.json' }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+export function baixarJson(nome, conteudo) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(conteudo, null, 2)], { type: 'application/json' }));
+  h('a', { href: url, download: `${nome.replace(/[\\/:*?"<>|]+/g, '').trim() || 'ficha'}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 // existentes: nomes das fichas que já estão na tela, para avisar de repetição.
@@ -40,7 +40,7 @@ function importar(campanhaId, mestre, existentes) {
     enviar.textContent = 'Importar';
     if (!texto.trim()) { resultado.replaceChildren(); return; }
     let lido;
-    try { lido = lerFichas(texto, await lerClasses(), mestre); } catch { lido = { fichas: [], erros: ['Não consegui carregar as classes. Confira a internet e tente de novo.'] }; }
+    try { lido = lerFichas(texto, await lerClasses(), mestre); } catch { lido = { fichas: [], avisos: [], erros: ['Não consegui carregar as classes. Confira a internet e tente de novo.'] }; }
     if (minha !== vez) return; // a pessoa já trocou o texto
     if (lido.erros.length) {
       resultado.replaceChildren(h('p', { className: 'erro' }, 'Nada foi importado. Corrija e tente de novo:'), h('ul', {}, lido.erros.map((e) => h('li', {}, e))));
@@ -50,7 +50,8 @@ function importar(campanhaId, mestre, existentes) {
     enviar.disabled = false;
     enviar.textContent = fichas.length > 1 ? `Importar ${fichas.length} fichas` : 'Importar 1 ficha';
     resultado.replaceChildren(h('p', {}, 'Pronto para importar:'), h('ul', {}, fichas.map((f) => h('li', {}, h('b', {}, f.nome),
-      f.dados.classe && `, ${f.dados.classe}`, livresQueFaltam(f.dados) > 0 && `. Pontos livres por distribuir na ficha: ${livresQueFaltam(f.dados)}`, existentes.includes(f.nome) && '. Já existe uma ficha com esse nome; esta entra como outra.'))));
+      f.dados.classe && `, ${f.dados.classe}`, livresQueFaltam(f.dados) > 0 && `. Pontos livres por distribuir na ficha: ${livresQueFaltam(f.dados)}`, existentes.includes(f.nome) && '. Já existe uma ficha com esse nome; esta entra como outra.'))),
+      ...(lido.avisos.length ? [h('ul', {}, lido.avisos.map((a) => h('li', {}, a)))] : []));
   }
 
   const texto = h('textarea', { className: 'texto-importar', rows: 6, spellcheck: false, oninput: () => conferir(texto.value) });
@@ -65,7 +66,7 @@ function importar(campanhaId, mestre, existentes) {
     campo('Ou cole o texto aqui', texto),
     resultado,
     h('div', { className: 'acoes' }, enviar,
-      h('button', { type: 'button', onclick: baixarModelo }, 'Baixar modelo'),
+      h('button', { type: 'button', onclick: () => baixarJson('modelo-de-ficha', MODELO) }, 'Baixar modelo'),
       h('button', { type: 'button', className: 'discreto', onclick: () => d.close() }, 'Cancelar')),
   ]);
   d.classList.add('largo');
