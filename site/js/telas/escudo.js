@@ -119,7 +119,7 @@ async function pontos(c) {
   };
   return [...abertas.map(jogo), somas,
     !abertas.length && h('section', { className: 'folha' }, h('h2', {}, 'Contar pontos'),
-      h('p', { className: 'vazio' }, 'Os botões de gol, drible e roubo aparecem aqui quando houver uma partida em andamento.'))];
+      h('p', { className: 'vazio' }, 'Os botões de gol, chute, drible e roubo aparecem aqui quando houver uma partida em andamento.'))];
 }
 
 export async function abaEscudo(c) {

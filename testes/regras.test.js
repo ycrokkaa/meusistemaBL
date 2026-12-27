@@ -504,7 +504,8 @@ test('nível: 15 de XP para o 2, mais 20 para o 3, e a contagem recomeça', () =
 });
 test('XP soma as partidas e o que o mestre deu, e dribles valem de 2 em 2', () => {
   assert.equal(R.xpTotal({}, 0), 0);
-  assert.equal(R.xpTotal({ gols: 2, assistencias: 1, roubos: 3, dribles: 5, partidas: 2 }), 6 + 2 + 3 + 2);
+  assert.equal(R.xpTotal({ gols: 2, assistencias: 1, roubos: 3, dribles: 5, partidas: 2 }), 6 + 2 + 3 + 2 + 2);
+  assert.equal(R.xpTotal({ chutes: 2, partidas: 1 }), 3); // chute que não entrou e jogar valem 1 cada
   assert.equal(R.xpTotal({ gols: 1 }, 4), 7);
   assert.equal(R.xpTotal({ gols: 1 }, -10), 0); // não fica devendo
   assert.equal(R.completar({ xpDoMestre: 12 }, { gols: 1 }).nivel, 2);

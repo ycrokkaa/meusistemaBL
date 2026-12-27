@@ -1,4 +1,4 @@
-// Pontos por jogador, só para o mestre: botões de drible e roubo e a soma da fase.
+// Pontos por jogador, só para o mestre: botões de chute sem gol, drible e roubo e a soma da fase.
 import { h, avisar } from '../dom.js';
 import * as banco from '../banco.js';
 import * as F from '../fases.js';
@@ -20,12 +20,12 @@ export async function lerContagem(cid) {
   return new Map(linhas.map((l) => [chave(l.partida_id, l.jogador_id), l]));
 }
 
-const NOMES = { dribles: ['Drible', 'drible'], roubos: ['Roubo', 'roubo'] };
+const NOMES = { chutes: ['Chute sem gol', 'chute sem gol'], dribles: ['Drible', 'drible'], roubos: ['Roubo', 'roubo'] };
 
 // O número muda na hora do clique; se o banco recusar, volta.
 export function contadores(p, j, contagem, aoMudar) {
   const k = chave(p.id, j.id);
-  const linha = () => contagem.get(k) ?? { partida_id: p.id, jogador_id: j.id, dribles: 0, roubos: 0 };
+  const linha = () => contagem.get(k) ?? { partida_id: p.id, jogador_id: j.id, dribles: 0, roubos: 0, chutes: 0 };
   return Object.entries(NOMES).map(([campo, [titulo, nome]]) => {
     const total = h('b', {});
     const menos = h('button', { type: 'button', className: 'menos', 'aria-label': `Desfazer ${nome} de ${j.nome}`, onclick: () => somar(-1) }, '−');
@@ -46,7 +46,7 @@ export function contadores(p, j, contagem, aoMudar) {
   });
 }
 
-export const comoPontua = `Gol vale ${F.PONTOS_DO_JOGADOR.gol}, assistência ${F.PONTOS_DO_JOGADOR.assistencia}, roubo ${F.PONTOS_DO_JOGADOR.roubo} e cada ${F.PONTOS_DO_JOGADOR.driblesPorPonto} dribles 1. Interceptar passe e bloquear chute contam como roubo.`;
+export const comoPontua = `Gol vale ${F.PONTOS_DO_JOGADOR.gol}, assistência ${F.PONTOS_DO_JOGADOR.assistencia}, roubo ${F.PONTOS_DO_JOGADOR.roubo} e cada ${F.PONTOS_DO_JOGADOR.driblesPorPonto} dribles 1. Interceptar passe e bloquear chute contam como roubo. Chute sem gol não dá ponto, só XP.`;
 
 // Uma tabela por fase, time a time, com o melhor de cada um em destaque.
 export function pontosDaFase(partidas, contagem, fase) {

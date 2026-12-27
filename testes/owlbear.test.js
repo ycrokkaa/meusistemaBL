@@ -439,13 +439,13 @@ test('aba XP: a partida encerrada entra sozinha, o mestre soma por fora, e a don
   assert.equal(await ana.janela.getByRole('button', { name: /de XP/ }).count(), 0);
   assert.equal(await mestre.janela.getByRole('button', { name: /^Tirar 1/ }).isDisabled(), true);
 
-  // Encerrar a partida no site põe o XP sozinho: 3 gols, 1 roubo e 5 dribles.
+  // Encerrar a partida no site põe o XP sozinho: 3 gols, 5 dribles e a partida jogada.
   const sb = mestre.conta.sb;
   const campanha_id = ok(await sb.from('fichas').select('campanha_id').eq('id', ficha.id).single()).campanha_id;
   const times = ok(await sb.from('times').insert(['Z', 'X'].map((n) => ({ campanha_id, fase: 1, grupo: 'G', nome: `Time ${n}` }))).select('id'));
   const partida = ok(await sb.from('partidas').insert({ campanha_id, fase: 1, time_a: times[0].id, time_b: times[1].id,
     dados: { a: { nome: 'Z', jogadores: [{ id: ficha.id, nome: 'Isagi' }] }, b: { nome: 'X', jogadores: [] }, gols: Array(3).fill({ lado: 'a', autor: ficha.id }) } }).select('id').single()).id;
-  ok(await sb.rpc('contar', { pid: partida, jid: ficha.id, mais_dribles: 5, mais_roubos: 1 }));
+  ok(await sb.rpc('contar', { pid: partida, jid: ficha.id, mais_dribles: 5, mais_roubos: 0 }));
   ok(await sb.from('partidas').update({ encerrada_em: new Date().toISOString() }).eq('id', partida));
   for (const j of [mestre, ana]) await j.janela.getByText('12 de 15 XP, faltam 3 para o nível 2.').waitFor();
 

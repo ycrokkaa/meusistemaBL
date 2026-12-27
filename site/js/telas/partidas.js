@@ -156,7 +156,7 @@ export async function telaPartida(id) {
   const marca = await banco.novidades(c.id);
   p = await banco.lerPartida(id) ?? p;
   const mestre = c.mestre_id === banco.quemSou().id;
-  // Dribles e roubos: o jogador nem recebe esses números.
+  // Chutes, dribles e roubos: o jogador nem recebe esses números.
   let contagem = mestre && await lerContagem(c.id);
   const voltar = `#/campanha/${c.id}/partidas`;
   const caixa = h('div', { className: 'viva' });
@@ -193,7 +193,7 @@ export async function telaPartida(id) {
           contadores(p, j, contagem, () => {})));
       })),
       !t.jogadores.length && h('p', { className: 'vazio' }, 'Sem jogadores marcados.'),
-      mestre && t.jogadores.length > 0 && h('p', { className: 'ajuda' }, 'Interceptar passe e bloquear chute contam como roubo. Só você vê dribles e roubos; a soma está no Escudo do mestre.'),
+      mestre && t.jogadores.length > 0 && h('p', { className: 'ajuda' }, 'Interceptar passe e bloquear chute contam como roubo. Chute sem gol só dá XP. Só você vê estes números; a soma está no Escudo do mestre.'),
       mestre && !p.encerrada_em && h('button', { type: 'button', className: 'discreto solto', 'aria-label': `Outro gol do ${t.nome}`, onclick: () => novoGol(lado, null) }, 'Gol contra ou sem autor'));
   }
 
