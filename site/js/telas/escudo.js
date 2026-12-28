@@ -127,10 +127,11 @@ export async function abaEscudo(c) {
   return h('div', { className: 'viva' },
     await viva(() => pontos(c)),
     h('div', { className: 'dois-times' }, goleiro(), dado()),
+    passe(),
     // Sem a lista de classes, vale o que cada ficha tem guardado.
     await viva(async () => [elenco(...await Promise.all([banco.fichasDaCampanha(c.id), lerClasses().catch((e) => { console.error(e); return []; })]))]),
     notas(c, texto),
-    passe(), areaDeGol(),
+    areaDeGol(),
     ...tabelasDeAcoes(),
     h('section', { className: 'folha' }, h('h2', {}, 'Consulta rápida'),
       h('div', { className: 'consulta' }, CONSULTA.map(([titulo, itens]) => h('div', {}, h('h3', {}, titulo), h('ul', {}, itens.map((t) => h('li', {}, t))))))));

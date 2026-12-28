@@ -1,6 +1,6 @@
 // Aba Tabelas importantes: o que jogador e mestre consultam durante o jogo. Os dados dos goleiros ficam só no escudo.
 import { h } from '../dom.js';
-import { ALCANCE_DA_REACAO, CONDUZIR, CONDUZIR_RETO, FOLEGO_DA_CORRIDA, FOLEGO_DO_FURTIVO, FOLEGO_PARA_ACOMPANHAR, AREA_DE_GOL, BONUS_NA_AREA_DE_GOL, chance, dados, valoresFixos, DT_DO_DOMINIO, DT_DO_FURTIVO, MARCADO, PASSE, RECUPERAR_FOLEGO, contaDoFolego } from '../regras.js';
+import { ALCANCE_DA_REACAO, CONDUZIR, CONDUZIR_RETO, FOLEGO_DA_CORRIDA, FOLEGO_DO_FURTIVO, FOLEGO_PARA_ACOMPANHAR, AREA_DE_GOL, BONUS_NA_AREA_DE_GOL, chance, dados, valoresFixos, DT_DO_FURTIVO, MARCADO, PASSE, RECUPERAR_FOLEGO, contaDoFolego } from '../regras.js';
 
 // A primeira coluna é o nome da linha. texto = true quando as células são frases, e não números.
 export const quadro = (titulo, colunas, linhas, { texto = false, ajuda } = {}) => h('section', { className: 'folha' }, h('h2', {}, titulo),
@@ -9,12 +9,28 @@ export const quadro = (titulo, colunas, linhas, { texto = false, ajuda } = {}) =
     h('tbody', {}, linhas.map(([nome, ...celulas]) => h('tr', {}, h('th', { scope: 'row' }, nome), celulas.map((t) => h('td', {}, String(t)))))))),
   ajuda && h('p', { className: 'ajuda' }, ajuda));
 
-export const passe = () => quadro('Passe: DT para dominar', ['Resultado do passe', 'até 20 m', '21 a 35 m', 'mais de 35 m'], [
-  ...DT_DO_DOMINIO.map(([ate, ...dts], i) => [i ? `${DT_DO_DOMINIO[i - 1][0] + 1} a ${ate}` : `até ${ate}`, ...dts]),
-  [`${PASSE.limpo} ou mais`, 'limpo', 'limpo', 'limpo'],
-], {
-  ajuda: `Até ${PASSE.automatico} m o passe é automático. Passe limpo chega sem teste de Domínio. Com ${PASSE.bonus} ou mais sem contar o crítico, quem recebe ganha +3 na próxima ação. Com ${PASSE.perfeito} ou mais contando o crítico, o passe é perfeito e dá +5.`,
-});
+// Cada distância é um título de linha inteira com os quatro resultados embaixo, para caber no celular.
+export function passe() {
+  const entre = (a, b) => (a === b ? String(a) : `${a} a ${b}`);
+  const casos = ['Passe ruim', 'Passe médio', 'Passe bom', 'Passe limpo'];
+  const distancia = (f) => h('tbody', {},
+    h('tr', {}, h('th', { colSpan: casos.length, scope: 'rowgroup' }, h('b', {}, f.ate ? `${f.de} a ${f.ate} m` : `${f.de} m ou mais`),
+      f.soComHabilidade && h('span', {}, 'Só com habilidade de classe ou geral. Toque leve e Passe longo não servem.'))),
+    h('tr', {}, [
+      ['espirra', `até ${f.media - 1}`, `espirra ${PASSE.espirra}${f.espirra ? `+${f.espirra}` : ''}\u00a0m`],
+      ['media', entre(f.media, f.boa - 1), `Domínio DT ${f.dts[0]}`], ['boa', entre(f.boa, f.limpo - 1), `Domínio DT ${f.dts[1]}`], ['limpo', `${f.limpo}+`, `sem teste, +${PASSE.bonus}`],
+    ].map(([caso, numeros, nota]) => h('td', { className: caso }, h('b', {}, numeros), h('small', {}, nota)))));
+  return h('section', { className: 'folha' }, h('h2', {}, 'Tabela de passe'),
+    h('p', { className: 'passe-gratis' }, h('b', {}, `Até ${PASSE.gratis} m`), h('span', {}, 'Sem teste. Gasta só a ação, ou uma habilidade que deixa tocar fora do turno. Ainda pode ser interceptado.')),
+    h('p', {}, 'Mais longe que isso, role Passe e procure o resultado na distância.'),
+    h('table', { className: 'tabela-passe' },
+      h('thead', {}, h('tr', {}, casos.map((nome) => h('th', { scope: 'col' }, nome)))),
+      PASSE.faixas.map(distancia)),
+    h('ul', { className: 'legenda-passe' },
+      h('li', {}, h('b', {}, 'Ruim: '), 'ninguém consegue dominar. A bola espirra: vai para uma direção aleatória, os metros que saírem no dado.'),
+      h('li', {}, h('b', {}, 'Médio ou bom: '), 'quem recebe rola Domínio contra a DT. Se falhar, a bola espirra com o mesmo dado do passe ruim daquela distância.'),
+      h('li', {}, h('b', {}, 'Limpo: '), `chega sem teste, e quem recebe ganha +${PASSE.bonus}. Se o passe foi crítico, +${PASSE.bonusCritico}.`)));
+}
 
 const DADOS = [1, 2, 3, 4, 5];
 const FALTA = [5, 8, 10, 12, 15, 18, 20];
@@ -49,7 +65,7 @@ const turno = () => quadro('Ações por turno', ['Tipo', 'Quantas', 'Quem'], [
 const fisicas = () => acoes('Ações físicas, com a bola', [
   ['Conduzir', 'Andar com a bola', 'Nenhum', `Anda o deslocamento ${CONDUZIR} m, ou ${CONDUZIR + CONDUZIR_RETO} m se for em linha reta.`],
   ['Driblar', 'Rival perto', 'Drible x Reflexo', 'Passou: o rival foi superado. Não reage mais a você neste turno e não anda a metade na próxima ação. Perdeu: ele fica com a bola.'],
-  ['Passar', 'Aliado livre', `Até ${PASSE.automatico} m, nenhum. Acima, Passe`, 'Veja a tabela do passe.'],
+  ['Passar', 'Aliado livre', `Até ${PASSE.gratis} m, nenhum. Acima, Passe`, 'Veja a Tabela de passe.'],
   ['Cruzar', 'Da lateral, 21 m ou mais', 'Passe, na mesma tabela', 'Bola alta: quem recebe usa Domínio, Acrobacia ou Cabeceio.'],
   ['Chutar', 'Perto do gol', 'Chute ou Pontaria x goleiro', `Venceu, é gol. +${BONUS_NA_AREA_DE_GOL} dentro da sua área de gol.`],
   ['Chute disfarçado', 'Fingir o chute e passar', 'Chute, depois Passe', 'Cada 10 no Chute dá +1 no Passe. Cada 20 natural dá +1 dado.'],
@@ -126,7 +142,7 @@ const folego = () => quadro('Fôlego', ['Situação', 'Fôlego'], [
 ], { ajuda: 'Zerou: 2 turnos fora. Volta com -5 em tudo e 1 dado a menos.' });
 
 export function abaImportantes() {
-  const partes = [...tabelasDeAcoes(), testes(), passe(), areaDeGol(), ajustes(), folego(), fixos()];
+  const partes = [passe(), ...tabelasDeAcoes(), testes(), areaDeGol(), ajustes(), folego(), fixos()];
   return h('div', { className: 'viva importantes' },
     h('nav', { className: 'atalhos', 'aria-label': 'Ir para a tabela' }, partes.map((parte) => h('button', {
       type: 'button', onclick: () => parte.scrollIntoView(),
