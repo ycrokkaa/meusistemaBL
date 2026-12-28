@@ -487,5 +487,5 @@ body:has(.salvar-classe) #aviso { bottom: 9rem; }
 .mudancas li > div { flex: 1 1 18rem; }
 @media (max-width: 40rem) {
   .editar-classe .editar-hab { grid-template-columns: minmax(0, 1fr); }
-  #topo:has(a[href="#/classes"]:not([hidden])) { flex-wrap: wrap; row-gap: 0; }
+  #topo:has(a[href="#/classes"]:not([hidden])), #topo:has(a[href="#/classes"]:not([hidden])) nav { flex-wrap: wrap; row-gap: 0; }
 }

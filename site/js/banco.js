@@ -11,6 +11,7 @@ const FICHA = 'id,dono_id,campanha_id,nome,numero,anotacoes,dados,feitos,atualiz
 
 const MENSAGENS = [
   [/classe_invalida:(.*)/, 'A classe não foi salva: $1.'],
+  [/gerais_invalidas:(.*)/, 'As habilidades não foram salvas: $1.'],
   [/classes_nome_idx/, 'Já existe outra classe com esse nome.'],
   [/trocas_so_o_mestre/, 'As perícias já foram confirmadas. Só o mestre da campanha libera outra escolha.'],
   [/despertar_so_o_mestre/, 'Só o mestre da campanha muda o despertar.'],
@@ -154,13 +155,24 @@ export const editoClasses = () => {
   if (souEditor?.de !== eu.id) souEditor = { de: eu.id, sim: sb.rpc('edita_classes').then(conferir).catch(semResposta) };
   return souEditor.sim;
 };
-export const marcaDasClasses = async () => conferir(await sb.from('classes').select('atualizada_em').order('atualizada_em', { ascending: false }).limit(1))[0]?.atualizada_em;
+// Muda quando muda uma classe ou uma habilidade geral.
+export const marcaDasClasses = async () => {
+  const [classes, gerais] = await Promise.all([
+    sb.from('classes').select('atualizada_em').order('atualizada_em', { ascending: false }).limit(1), sb.from('habilidades_gerais').select('atualizada_em')]);
+  return [classes, gerais].map((r) => conferir(r)[0]?.atualizada_em).join();
+};
 export const listarClasses = async () => conferir(await sb.from('classes').select('slug,dados').order('ordem')).map(({ slug, dados }) => ({ slug, ...dados }));
 export const lerClasse = async (slug) => conferir(await sb.from('classes').select('slug,dados,atualizada_em').eq('slug', slug).maybeSingle());
 export const historicoDaClasse = async (slug) => conferir(await sb.from('classes_historico').select('id,dados,mudou_em').eq('slug', slug).order('id', { ascending: false }).limit(50));
 // Devolve falso se a classe mudou desde a versão que está na tela.
 export const salvarClasse = async (slug, versao, dados) =>
   conferir(await sb.from('classes').update({ dados }).eq('slug', slug).eq('atualizada_em', versao).select('slug')).length > 0;
+
+export const lerGerais = async () => conferir(await sb.from('habilidades_gerais').select('lista,atualizada_em').single());
+export const historicoDasGerais = async () => conferir(await sb.from('habilidades_gerais_historico').select('id,lista,mudou_em').order('id', { ascending: false }).limit(50));
+// Devolve falso se a lista mudou desde a versão que está na tela.
+export const salvarGerais = async (versao, lista) =>
+  conferir(await sb.from('habilidades_gerais').update({ lista }).eq('id', true).eq('atualizada_em', versao).select('id')).length > 0;
 
 /* ---------- partidas e fases ---------- */
 const PARTIDA = 'id,campanha_id,fase,time_a,time_b,dados,criada_em,encerrada_em,atualizada_em';

@@ -21,9 +21,12 @@ export function arrumarClasse({ livres, bonusDaPassiva, comBola, deslocamento, d
     ...(Object.keys(bonus).length && { bonusDaPassiva: bonus }),
     ...(comBola && !iguais(comBola, COM_BOLA) && { comBola }),
     ...(deslocamento && deslocamento.atributo !== 'velocidade' && { deslocamento }),
-    habilidades: d.habilidades.map((h) => ({ ...h, nome: h.nome.trim(), efeito: h.efeito.trim() })),
+    habilidades: arrumarHabilidades(d.habilidades),
   };
 }
+const arrumarHabilidades = (lista) => lista.map((h) => ({ ...h, nome: h.nome.trim(), efeito: h.efeito.trim() }));
+// A lista das gerais fica em ordem de custo, que é como o jogador a vê.
+export const arrumarGerais = (lista) => arrumarHabilidades(lista).sort((a, b) => parseInt(a.custo, 10) - parseInt(b.custo, 10));
 
 const NOMES = { ...PERICIAS, ...Object.fromEntries(ATRIBUTOS.map((a) => [a.id, a.nome])) };
 // A ordem das chaves muda ao passar pelo banco e não conta.
@@ -46,14 +49,20 @@ export function oQueMudou(antes, depois) {
   if (!iguais(antes.trocaDePericia ?? null, depois.trocaDePericia ?? null)) frases.push('troca de perícias da passiva');
   if (!iguais(antes.comBola ?? null, depois.comBola ?? null)) frases.push('deslocamento com a bola');
   if (!iguais(antes.deslocamento ?? null, depois.deslocamento ?? null)) frases.push('atributo do deslocamento');
-  for (const h of depois.habilidades) {
-    const a = antes.habilidades.find((x) => x.id === h.id);
+  frases.push(...oQueMudouNasHabilidades(antes.habilidades, depois.habilidades));
+  return frases.length ? frases : ['ordem das habilidades'];
+}
+
+export function oQueMudouNasHabilidades(antes, depois) {
+  const frases = [];
+  for (const h of depois) {
+    const a = antes.find((x) => x.id === h.id);
     if (!a) { frases.push(`habilidade nova: ${h.nome}`); continue; }
     if (a.nome !== h.nome) frases.push(`${a.nome} passou a se chamar ${h.nome}`);
     if (a.custo !== h.custo) frases.push(`custo de ${h.nome} de ${a.custo} para ${h.custo}`);
     if (a.efeito !== h.efeito) frases.push(`efeito de ${h.nome}`);
     if (!iguais(a.sorteio ?? null, h.sorteio ?? null)) frases.push(`sorteio de ${h.nome}`);
   }
-  for (const a of antes.habilidades) if (!depois.habilidades.some((x) => x.id === a.id)) frases.push(`tirou ${a.nome}`);
-  return frases.length ? frases : ['ordem das habilidades'];
+  for (const a of antes) if (!depois.some((x) => x.id === a.id)) frases.push(`tirou ${a.nome}`);
+  return frases;
 }

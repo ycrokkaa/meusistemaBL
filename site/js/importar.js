@@ -160,7 +160,7 @@ function lerFicha(o, classes, mestre, erro, avisar) {
       if (typeof item === 'string') {
         const daClasse = classe && achar(classe.habilidades, item);
         const geral = achar(R.HABILIDADES_GERAIS, item);
-        const hab = daClasse ? { ...R.copiaDaHabilidade(daClasse), tipo: 'classe', daClasse: true } : geral && { ...geral, tipo: 'geral' };
+        const hab = daClasse ? { ...R.copiaDaHabilidade(daClasse), tipo: 'classe', daClasse: true } : geral && { ...R.copiaDaHabilidade(geral), tipo: 'geral' };
         if (!hab) erro(`não achei a habilidade "${item}" ${classe ? `em ${classe.nome} nem ` : ''}nas gerais.`);
         else if (peloNome.has(hab.nome)) erro(`a habilidade "${hab.nome}" está repetida.`);
         else { peloNome.add(hab.nome); f.habilidades.push(hab); }

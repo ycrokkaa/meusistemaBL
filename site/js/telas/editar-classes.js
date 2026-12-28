@@ -6,8 +6,8 @@ import { mostrar } from '../app.js';
 import { arrumarClasse, iguais, oQueMudou } from '../classe.js';
 import { lerClasses } from './classes.js';
 
-const simples = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const conferirAcesso = async () => { if (!await banco.editoClasses()) throw new Error('Só a conta que cuida das classes abre esta tela.'); };
+export const simples = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const conferirAcesso = async () => { if (!await banco.editoClasses()) throw new Error('Só a conta que edita as classes e habilidades abre esta tela.'); };
 
 export async function telaClasses() {
   await conferirAcesso();
@@ -68,6 +68,51 @@ function linhas(pontos, nome, mudou) {
   return h('fieldset', {}, h('legend', {}, nome), caixa);
 }
 
+// Lista de habilidades em edição e o botão de criar outra. habilidades é mudada no lugar.
+export function editorDeHabilidades(habilidades, mudou) {
+  const texto = (hab, chave, props) => h(props.rows ? 'textarea' : 'input', { value: hab[chave], oninput: (e) => { hab[chave] = e.target.value; mudou(); }, ...props });
+  const inteiro = (hab, chave, props) => h('input', { type: 'number', min: 1, max: 20, required: true, value: hab.sorteio[chave], oninput: (e) => { hab.sorteio[chave] = Number(e.target.value); mudou(); }, ...props });
+  const linha = (hab) => {
+    const li = h('li', {},
+      h('div', { className: 'editar-hab' },
+        campo('Nome', texto(hab, 'nome', { required: true, maxLength: 80, pattern: '.*\\S.*' })),
+        campo('Custo', texto(hab, 'custo', { required: true, maxLength: 20, pattern: '\\d{1,2}(/\\d{1,2})*', title: 'Um número, ou vários separados por barra: 9/11' })),
+        h('div', { className: 'inteira' }, campo('Efeito', texto(hab, 'efeito', { rows: 5, maxLength: 2000 })))),
+      hab.sorteio && h('fieldset', {}, h('legend', {}, 'Sorteio de atributo ao usar'),
+        h('div', { className: 'seis' }, campo('Bônus nas perícias', inteiro(hab, 'bonus')), campo('Mínimo de turnos', inteiro(hab, 'minimo', { max: 6 }))),
+        h('p', { className: 'ajuda' }, 'A ficha usa estes números, não os do texto. Se mudar um, mude o outro.')),
+      h('button', { type: 'button', className: 'discreto perigo', 'aria-label': `Tirar a habilidade ${hab.nome}`, onclick: () => { habilidades.splice(habilidades.indexOf(hab), 1); li.remove(); mudou(); } }, 'Tirar habilidade'));
+    return li;
+  };
+  const lista = h('ol', { className: 'habilidades' }, habilidades.map(linha));
+  const criar = h('button', {
+    type: 'button', className: 'solto',
+    onclick: () => {
+      const hab = { id: crypto.randomUUID(), nome: '', custo: '9', efeito: '' };
+      habilidades.push(hab);
+      lista.append(linha(hab));
+      mudou();
+      lista.lastChild.querySelector('input').focus();
+    },
+  }, 'Criar habilidade');
+  return { lista, criar };
+}
+
+// itens: [{ em, mudou: [frases], desfazer }], da mudança mais nova para a mais velha.
+export function mudancasAnteriores(oQue, itens) {
+  const quando = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return h('section', { className: 'folha' }, h('h2', {}, 'Mudanças anteriores'),
+    itens.length ? h('ul', { className: 'mudancas' }, itens.map((x, i) => h('li', {},
+      h('div', {}, h('b', {}, quando.format(new Date(x.em))), h('p', {}, `Mudou ${x.mudou.join('; ')}.`)),
+      h('button', {
+        type: 'button',
+        onclick: () => confirmar(`Voltar ${oQue} para antes desta mudança?`,
+          i ? 'Esta mudança e as mais novas são desfeitas, para todos. Dá para voltar atrás depois, pelo mesmo histórico.' : 'Ela é desfeita para todos. Dá para voltar atrás depois, pelo mesmo histórico.',
+          'Desfazer', x.desfazer),
+      }, 'Desfazer'))))
+      : h('p', { className: 'vazio' }, 'Nenhuma ainda. Cada vez que você salvar, a versão de antes fica guardada aqui.'));
+}
+
 // Mudança não salva fica aqui se a pessoa sair da tela sem querer.
 const rascunhos = new Map(); // slug -> { versao, d }
 
@@ -109,22 +154,7 @@ export async function telaClasse(slug) {
   const texto = (alvo, chave, props) => h(props.rows ? 'textarea' : 'input', { value: alvo[chave], oninput: (e) => { alvo[chave] = e.target.value; mudou(); }, ...props });
   const inteiro = (ler, gravar, props = {}) => h('input', { type: 'number', min: 0, max: 20, value: ler() ?? 0, oninput: (e) => { gravar(Number(e.target.value)); mudou(); }, ...props });
 
-  const habilidades = h('ol', { className: 'habilidades' });
-  const habilidade = (hab) => {
-    const li = h('li', {},
-      h('div', { className: 'editar-hab' },
-        campo('Nome', texto(hab, 'nome', { required: true, maxLength: 80, pattern: '.*\\S.*' })),
-        campo('Custo', texto(hab, 'custo', { required: true, maxLength: 20, pattern: '\\d{1,2}(/\\d{1,2})*', title: 'Um número, ou vários separados por barra: 9/11' })),
-        h('div', { className: 'inteira' }, campo('Efeito', texto(hab, 'efeito', { rows: 5, maxLength: 2000 })))),
-      hab.sorteio && h('fieldset', {}, h('legend', {}, 'Sorteio de atributo ao usar'),
-        h('div', { className: 'seis' },
-          campo('Bônus nas perícias', inteiro(() => hab.sorteio.bonus, (v) => { hab.sorteio.bonus = v; }, { min: 1, required: true })),
-          campo('Mínimo de turnos', inteiro(() => hab.sorteio.minimo, (v) => { hab.sorteio.minimo = v; }, { min: 1, max: 6, required: true }))),
-        h('p', { className: 'ajuda' }, 'A ficha usa estes números, não os do texto. Se mudar um, mude o outro.')),
-      h('button', { type: 'button', className: 'discreto perigo', 'aria-label': `Tirar a habilidade ${hab.nome}`, onclick: () => { d.habilidades.splice(d.habilidades.indexOf(hab), 1); li.remove(); mudou(); } }, 'Tirar habilidade'));
-    return li;
-  };
-  habilidades.append(...d.habilidades.map(habilidade));
+  const { lista: habilidades, criar } = editorDeHabilidades(d.habilidades, mudou);
 
   const { escolher, comMinimo } = bonus;
   const deEscolher = (chave) => [() => escolher?.[chave], (v) => { bonus.escolher = { ...bonus.escolher, [chave]: v }; }];
@@ -188,31 +218,10 @@ export async function telaClasse(slug) {
     h('h2', {}, 'Habilidades'),
     h('p', { className: 'ajuda' }, 'Mudar nome, custo ou efeito vale também para quem já escolheu, menos onde o jogador reescreveu o texto. Se você tirar uma, quem já tem continua com ela.'),
     habilidades,
-    h('button', {
-      type: 'button', className: 'solto',
-      onclick: () => {
-        const hab = { id: crypto.randomUUID(), nome: '', custo: '9', efeito: '' };
-        d.habilidades.push(hab);
-        habilidades.append(habilidade(hab));
-        mudou();
-        habilidades.lastChild.querySelector('input').focus();
-      },
-    }, 'Criar habilidade')),
+    criar),
   h('div', { className: 'salvar-classe' }, estado, erro, h('div', { className: 'acoes' }, descartar, salvarBt)));
   mudou();
   if (guardado) avisar('Você tinha mudanças não salvas nesta classe. Elas continuam aqui.');
-
-  const quando = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-  const mudancas = historico.map((x, i) => {
-    const depois = i ? historico[i - 1].dados : c.dados;
-    return h('li', {}, h('div', {}, h('b', {}, quando.format(new Date(x.mudou_em))), h('p', {}, `Mudou ${oQueMudou(x.dados, depois).join('; ')}.`)),
-      h('button', {
-        type: 'button',
-        onclick: () => confirmar('Voltar a classe para antes desta mudança?',
-          i ? 'Esta mudança e as mais novas são desfeitas, para todos. Dá para voltar atrás depois, pelo mesmo histórico.' : 'Ela é desfeita para todos. Dá para voltar atrás depois, pelo mesmo histórico.',
-          'Desfazer', () => salvar(x.dados, c.atualizada_em, 'Mudança desfeita.')),
-      }, 'Desfazer'));
-  });
 
   const fechando = (e) => { if (suja()) e.preventDefault(); };
   addEventListener('beforeunload', fechando);
@@ -225,7 +234,8 @@ export async function telaClasse(slug) {
       rascunhos.set(slug, { versao, d });
       avisar(`As mudanças em ${c.dados.nome} não foram salvas. Volte à classe para continuar.`);
     },
-    conteudo: [form, h('section', { className: 'folha' }, h('h2', {}, 'Mudanças anteriores'),
-      mudancas.length ? h('ul', { className: 'mudancas' }, mudancas) : h('p', { className: 'vazio' }, 'Nenhuma ainda. Cada vez que você salvar, a versão de antes fica guardada aqui.'))],
+    conteudo: [form, mudancasAnteriores('a classe', historico.map((x, i) => ({
+      em: x.mudou_em, mudou: oQueMudou(x.dados, i ? historico[i - 1].dados : c.dados), desfazer: () => salvar(x.dados, c.atualizada_em, 'Mudança desfeita.'),
+    })))],
   };
 }

@@ -4,10 +4,9 @@ import * as R from '../regras.js';
 import { lerClasses } from './classes.js';
 
 export async function escolherHabilidades(f, tipo, lerNivel, incluir) {
-  let opcoes = R.HABILIDADES_GERAIS;
-  if (tipo === 'classe') {
-    try { opcoes = (await lerClasses()).find((c) => c.slug === f.classeSlug)?.habilidades ?? []; } catch { avisar('Não consegui carregar as habilidades. Tente de novo.'); return; }
-  }
+  let classes;
+  try { classes = await lerClasses(); } catch { avisar('Não consegui carregar as habilidades. Tente de novo.'); return; }
+  const opcoes = tipo === 'geral' ? R.HABILIDADES_GERAIS : classes.find((c) => c.slug === f.classeSlug)?.habilidades ?? [];
   const restam = h('p', { className: 'ajuda', role: 'status' });
   const itens = opcoes.map((hab) => {
     const bt = h('button', { type: 'button', 'aria-label': `Escolher ${hab.nome}`, onclick: () => { incluir(hab); atualizar(); } });

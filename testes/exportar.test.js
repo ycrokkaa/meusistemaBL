@@ -57,7 +57,7 @@ test('texto que a pessoa mudou volta como estava', () => {
     d.passiva = passiva;
     d.habilidades = [
       { nome: c.habilidades[0].nome, custo: '7', efeito: 'Mudei.', tipo: 'classe' },
-      { ...R.HABILIDADES_GERAIS[0], custo: '3', tipo: 'geral' }, { ...R.HABILIDADES_GERAIS[1], tipo: 'geral' },
+      { ...R.copiaDaHabilidade(R.HABILIDADES_GERAIS[0]), custo: '3', tipo: 'geral' }, { ...R.copiaDaHabilidade(R.HABILIDADES_GERAIS[1]), tipo: 'geral' },
       { nome: 'Inventada', custo: '9/11', efeito: 'x', sorteio: { bonus: 3, minimo: 2 } }, { nome: 'Inventada', custo: 0, efeito: '' },
     ];
     const { volta, erros } = voltar(ficha(d));
@@ -67,7 +67,7 @@ test('texto que a pessoa mudou volta como estava', () => {
 });
 
 test('XP vira do mestre e mantém as habilidades do nível; para o jogador, avisa', () => {
-  const d = R.completar({ habilidades: R.HABILIDADES_GERAIS.slice(0, 3).map((x) => ({ ...x, tipo: 'geral' })), despertar: 0, xpDoMestre: 1 }, { gols: 5 });
+  const d = R.completar({ habilidades: R.HABILIDADES_GERAIS.slice(0, 3).map((x) => ({ ...R.copiaDaHabilidade(x), tipo: 'geral' })), despertar: 0, xpDoMestre: 1 }, { gols: 5 });
   const f = ficha(d, { feitos: { gols: 5 } });
   const { volta, erros, arquivo } = voltar(f);
   assert.deepEqual(erros, []);

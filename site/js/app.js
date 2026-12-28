@@ -8,6 +8,7 @@ import { telaFicha } from './telas/ficha.js';
 import { telaPartida } from './telas/partidas.js';
 import { escolherTema } from './telas/temas.js';
 import { telaClasses, telaClasse } from './telas/editar-classes.js';
+import { telaGerais } from './telas/editar-gerais.js';
 import { telaConta, telaConvite } from './telas/conta.js';
 
 // O segundo grupo do endereço, quando existe, é a aba.
@@ -18,6 +19,7 @@ const ROTAS = [
   [/^#\/convite\/(\w+)$/, telaConvite],
   [/^#\/classes$/, telaClasses],
   [/^#\/classes\/([\w-]+)$/, telaClasse],
+  [/^#\/gerais$/, telaGerais],
   [/^#\/conta$/, telaConta],
 ];
 const tela = document.getElementById('tela');
@@ -39,11 +41,11 @@ async function olharAgora() {
 function mostrarTopo(eu) {
   topo.hidden = !eu;
   if (!eu) return;
-  const classes = h('a', { href: '#/classes', hidden: true }, 'Editar classes');
-  editoClasses().then((sim) => { classes.hidden = !sim; }, console.error);
+  const editar = [['#/classes', 'Editar classes'], ['#/gerais', 'Editar gerais']].map(([href, nome]) => h('a', { href, hidden: true }, nome));
+  editoClasses().then((sim) => { for (const a of editar) a.hidden = !sim; }, console.error);
   topo.replaceChildren(
     h('a', { href: '#/', className: 'marca' }, 'Fichas Blue Lock'),
-    h('nav', {}, classes,
+    h('nav', {}, editar,
       h('button', { type: 'button', className: 'discreto', onclick: escolherTema }, 'Tema'),
       h('a', { href: '#/conta' }, eu.usuario),
       h('button', { type: 'button', className: 'discreto', onclick: async () => { await aoSair?.(); aoSair = null; await sair(); } }, 'Sair')));
