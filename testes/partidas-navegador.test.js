@@ -220,7 +220,7 @@ test('duas fases, da criação dos times até as artes', async () => {
   // A tabela de passe vem primeiro e cabe no celular sem rolar para o lado.
   const passe = j.locator('.tabela-passe');
   assert.equal(await j.locator('#painel-importantes h2').first().innerText(), 'Tabela de passe');
-  assert.deepEqual((await passe.locator('td b').allInnerTexts()).slice(0, 8), ['até 7', '8 a 16', '17 a 21', '22+', 'até 11', '12 a 19', '20 a 23', '24+']);
+  assert.deepEqual((await passe.locator('td b').allInnerTexts()).slice(0, 8), ['até 7', '8 a 16', '17 a 19', '20+', 'até 11', '12 a 19', '20 a 21', '22+']);
   assert.deepEqual((await passe.locator('td small').allInnerTexts()).slice(0, 6).map((t) => t.replace(/\s/g, ' ')), ['espirra 1d10 m', 'Domínio DT 11', 'Domínio DT 7', 'sem teste, +2', 'espirra 1d10+2 m', 'Domínio DT 13']);
   assert.ok(await passe.evaluate((t) => [t, ...t.querySelectorAll('td')].every((x) => x.scrollWidth <= x.clientWidth)));
   if (FOTOS) await passe.locator('xpath=..').screenshot({ path: `${FOTOS}/t2-passe-celular.png` });
