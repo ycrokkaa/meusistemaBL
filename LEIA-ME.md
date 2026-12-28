@@ -13,7 +13,7 @@ Quem garante isso é o banco (as regras estão em `supabase/migrations/`), não 
 
 ## Mudar uma regra
 
-Atributos, perícias, dados, deslocamento, fôlego, habilidades gerais e as contas da carta (pesos, notas e letras) ficam em `site/js/regras.js`. A ficha se ajusta sozinha; as fichas já salvas não perdem nada.
+Atributos, perícias, dados, deslocamento, fôlego e as contas da carta (pesos, notas e letras) ficam em `site/js/regras.js`. A ficha se ajusta sozinha; as fichas já salvas não perdem nada.
 
 Os atributos começam em 0. Ficha salva quando começavam em 1 não tem `atributosDeZero` nos dados: `completar()` tira esse 1 ao ler, e a próxima gravação guarda a marca. Quem gravar atributos direto no banco precisa pôr `atributosDeZero: true`.
 
@@ -112,6 +112,14 @@ A ficha guarda uma cópia do que a classe preencheu e, ao abrir, traz o que vale
 `deslocamento` troca, só naquela classe, o atributo da conta do deslocamento: `{"atributo": "agilidade"}` é 10 + Agilidade + Corrida.
 
 `desativada: true` tira a classe da escolha, da importação e das habilidades que dá para copiar. Quem já usa continua com ela. Para ativar de novo, tire o campo ou desmarque em **Editar classes**.
+
+## Habilidades gerais
+
+Ficam no banco, na tabela `habilidades_gerais`, numa linha só com a lista inteira. Quem edita as classes muda, cria e tira pela tela **Editar gerais**, no alto do site. A migração `gerais_editaveis` é só o ponto de partida: não a use para atualizar um banco em uso.
+
+- O banco confere a lista antes de gravar (`privado.conferir_gerais`) e guarda como ela era em `habilidades_gerais_historico`.
+- Cada habilidade guarda em `anteriores` as versões que já teve. A ficha pronta que ainda tem uma delas passa para a atual ao abrir; o texto que o jogador reescreveu fica. Habilidade tirada continua com quem já tem.
+- `lerClasses()` traz as gerais junto com as classes e as deixa em `HABILIDADES_GERAIS`, no `regras.js`.
 
 ## Habilidades na nota da carta
 

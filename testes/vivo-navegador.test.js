@@ -483,9 +483,125 @@ test('tela de editar classes: salva, chega na ficha aberta do jogador, e desfaz'
     await a.getByRole('heading', { name: hab.nome }).waitFor();
 
     await a.goto(`${base}#/classes/${slug}`);
-    await a.getByText('Só a conta que cuida das classes abre esta tela.').waitFor();
+    await a.getByText('Só a conta que edita as classes e habilidades abre esta tela.').waitFor();
     ok(await mestre.sb.from('campanhas').delete().eq('id', c.id));
   } finally { devolver(slug, dados); }
+});
+
+// A lista é uma só: os dois testes das gerais rodam um depois do outro e devolvem no fim.
+const lerGerais = async (sb) => ok(await sb.from('habilidades_gerais').select('lista').single()).lista;
+const devolverGerais = (lista) => peloPainel(`alter table public.habilidades_gerais disable trigger conferir_gerais; update public.habilidades_gerais set lista = $d$${JSON.stringify(lista)}$d$, atualizada_em = clock_timestamp(); alter table public.habilidades_gerais enable trigger conferir_gerais; truncate public.habilidades_gerais_historico;`);
+
+test('gerais: só o editor muda, o banco confere e guarda como era', async () => {
+  const [dona, ana] = await Promise.all(['dona', 'ana'].map(contaNova));
+  peloPainel(`insert into privado.editores values ('${dona.id}')`);
+  const lista = await lerGerais(cliente());
+  const gravar = (p, l) => p.sb.from('habilidades_gerais').update({ lista: l }).eq('id', true).select('id');
+  const [a, b, ...resto] = lista;
+  try {
+    assert.deepEqual(ok(await gravar(ana, [b])), []);
+    assert.ok((await cliente().from('habilidades_gerais').update({ lista: [b] }).eq('id', true)).error);
+    for (const p of [dona, ana]) {
+      assert.ok((await p.sb.from('habilidades_gerais').insert({ lista })).error);
+      assert.ok((await p.sb.from('habilidades_gerais').delete().eq('id', true)).error);
+      assert.ok((await p.sb.from('habilidades_gerais_historico').delete().gt('id', 0)).error);
+    }
+    const errados = [{}, [], null, ['x'], [{ ...a, nome: ' ' }], [{ ...a, custo: 'dez' }], [{ ...a, custo: 4 }], [{ ...a, efeito: null }], [{ nome: 'x', custo: '1' }],
+      [a, { ...b, nome: a.nome.toUpperCase() }], [a, { ...b, id: a.id }], [{ ...a, anteriores: {} }], [{ ...a, anteriores: [1] }]];
+    for (const l of errados) assert.ok((await gravar(dona, l)).error, JSON.stringify(l)?.slice(0, 90));
+    assert.deepEqual(ok(await dona.sb.from('habilidades_gerais_historico').select('id')), []);
+
+    const versao = ({ nome, custo, efeito }) => ({ nome, custo, efeito });
+    ok(await gravar(dona, [{ ...a, nome: 'Outro nome', anteriores: [] }, ...resto]));
+    const [nova] = await lerGerais(ana.sb);
+    assert.equal(nova.id, a.id);
+    assert.equal(nova.anteriores.length, (a.anteriores ?? []).length + 1); // as velhas não se perdem
+    assert.ok(nova.anteriores.some((v) => v.nome === a.nome && v.custo === a.custo && v.efeito === a.efeito));
+    assert.deepEqual(ok(await ana.sb.from('habilidades_gerais_historico').select('id')), []);
+    // Voltar traz a que foi tirada, com o mesmo id, e a ficha que pegou o nome de passagem ainda é reconhecida.
+    const [velha] = ok(await dona.sb.from('habilidades_gerais_historico').select('lista'));
+    assert.deepEqual(velha.lista, lista);
+    ok(await gravar(dona, velha.lista));
+    const [a2, b2] = await lerGerais(ana.sb);
+    assert.deepEqual([versao(a2), b2], [versao(a), b]);
+    assert.ok(a2.anteriores.some((v) => v.nome === 'Outro nome'));
+  } finally { devolverGerais(lista); }
+});
+
+test('tela de editar gerais: salva, chega na ficha aberta do jogador, cria, tira e desfaz', async () => {
+  const { mestre, ana, criar } = await mesa();
+  peloPainel(`insert into privado.editores values ('${mestre.id}')`);
+  const lista = await lerGerais(mestre.sb);
+  const rabona = lista.find((x) => x.nome === 'Rabona');
+  const tesoura = lista.find((x) => x.nome === 'Tesoura');
+  try {
+    const id = await criar(ana, { nome: 'Isagi', dados: { habilidades: [
+      { nome: rabona.nome, custo: Number(rabona.custo), efeito: rabona.efeito, tipo: 'geral' }, { nome: tesoura.nome, custo: 9, efeito: 'Do meu jeito', tipo: 'geral' }] } });
+    const [m, a] = await Promise.all([entrar(mestre, 'gerais'), entrar(ana, `ficha/${id}/habilidades`)]);
+    assert.equal(await a.getByRole('link', { name: 'Editar gerais' }).count(), 0);
+    await m.getByRole('link', { name: 'Editar gerais' }).waitFor();
+    const salvar = botao(m, 'Salvar para todos');
+    assert.equal(await salvar.isDisabled(), true);
+    const itens = m.locator('.editar-classe .habilidades > li');
+    const item = (nome) => itens.filter({ has: m.getByRole('button', { name: `Tirar a habilidade ${nome}`, exact: true }) });
+    assert.equal(await itens.count(), lista.length);
+    await m.getByLabel('Buscar habilidade').fill('rabo');
+    assert.equal(await itens.filter({ visible: true }).count(), 1);
+    await item('Rabona').getByLabel('Nome').fill('Rabona dupla');
+    await item('Rabona').getByLabel('Custo').fill('11');
+    await item('Rabona').getByLabel('Efeito').fill('+6 em enganação.');
+    // Criar limpa a busca e põe o cursor no nome.
+    await botao(m, 'Criar habilidade').click();
+    assert.equal(await itens.filter({ visible: true }).count(), lista.length + 1);
+    await m.keyboard.type('Chute com curva');
+    await itens.last().getByLabel('Custo').fill('3');
+    await itens.last().getByLabel('Efeito').fill('+2 em pontaria.');
+    await botao(m, 'Tirar a habilidade Tesoura').click();
+    // Sair sem salvar não perde nada.
+    await m.getByRole('link', { name: 'Editar classes' }).click();
+    await m.getByRole('heading', { name: 'Editar classes' }).waitFor();
+    await m.getByRole('link', { name: 'Editar gerais' }).click();
+    assert.equal(await item('Rabona dupla').getByLabel('Custo').inputValue(), '11');
+    // Campo errado escondido pela busca volta a aparecer.
+    await item('Rabona dupla').getByLabel('Custo').fill('dez');
+    await m.getByLabel('Buscar habilidade').fill('cavadinha');
+    await salvar.click();
+    assert.equal(await item('Rabona dupla').isVisible(), true);
+    await item('Rabona dupla').getByLabel('Custo').fill('11');
+    if (process.env.FOTOS) for (const [n, width] of [['pc', 1200], ['celular', 390]]) {
+      await m.setViewportSize({ width, height: 800 }); await m.waitForTimeout(500);
+      assert.ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n);
+      await m.evaluate(() => scrollTo(0, 0));
+      await m.screenshot({ path: `${process.env.FOTOS}/gerais-${n}.png` });
+    }
+    await m.setViewportSize({ width: 1200, height: 800 });
+    await salvar.click();
+    const mudancas = m.locator('.mudancas');
+    await mudancas.getByText('Rabona passou a se chamar Rabona dupla; custo de Rabona dupla de 9 para 11; efeito de Rabona dupla').waitFor();
+    await mudancas.getByText('habilidade nova: Chute com curva').waitFor();
+    await mudancas.getByText('tirou Tesoura').waitFor();
+    assert.equal((await lerGerais(ana.sb))[0].nome, 'Chute com curva'); // em ordem de custo
+
+    // A ficha aberta recebe sem recarregar; o que a jogadora escreveu fica.
+    await a.getByRole('heading', { name: 'Rabona dupla' }).waitFor();
+    await botao(a, 'Usar Rabona dupla, gasta 11 de fôlego').waitFor();
+    await a.getByText('Do meu jeito').waitFor();
+    assert.equal(await a.evaluate(() => window.semRecarregar), true);
+    // O nível 1 já tem as 2 gerais: tira uma para abrir a escolha.
+    await a.locator('.habilidades > li', { hasText: 'Tesoura' }).getByRole('button', { name: 'Editar' }).click();
+    await a.locator('.habilidades > li', { hasText: 'Tesoura' }).getByRole('button', { name: 'Tirar habilidade' }).click();
+    await botao(a, 'Escolher geral').click();
+    await botao(a, 'Escolher Chute com curva').waitFor();
+    assert.equal(await botao(a, 'Escolher Tesoura').count(), 0);
+    await botao(a, 'Pronto').click();
+
+    await botao(m, 'Desfazer').click();
+    await botao(m.getByRole('dialog'), 'Desfazer').click();
+    await item('Tesoura').waitFor();
+    await a.getByRole('heading', { name: 'Rabona', exact: true }).waitFor();
+    await a.goto(`${base}#/gerais`);
+    await a.getByText('Só a conta que edita as classes e habilidades abre esta tela.').waitFor();
+  } finally { devolverGerais(lista); }
 });
 
 test('classe desativada: some da escolha, fica com quem já usa, e volta ao ativar', async () => {

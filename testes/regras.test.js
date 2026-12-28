@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { CLASSES } from './classes.js';
+import { CLASSES, GERAIS } from './classes.js';
 import * as R from '../site/js/regras.js';
 
 test('1 dado, e mais um a cada 3 pontos de atributo', () => {
@@ -408,8 +408,27 @@ test('habilidade geral salva com qualquer texto antigo passa para o atual', () =
     geral('Golden Zone', 6, '+5 em chute, pontaria ou cabeceio e +1 dado na área de gol.'),
     geral('Golden Zone', 9, 'Do meu jeito'),
   ] });
-  assert.equal(golden.custo, 10);
-  assert.deepEqual(f.habilidades.map((h) => [h.custo, h.efeito]), [[10, golden.efeito], [10, golden.efeito], [6, golden.efeito], [9, 'Do meu jeito']]);
+  assert.equal(golden.custo, '10');
+  assert.deepEqual(f.habilidades.map((h) => [h.custo, h.efeito]), [['10', golden.efeito], ['10', golden.efeito], [6, golden.efeito], [9, 'Do meu jeito']]);
+});
+
+test('geral editada pelo site chega na ficha pronta, com nome e custo novos, menos no que a pessoa mudou', () => {
+  const [a, b] = GERAIS;
+  const versao = ({ nome, custo, efeito }) => ({ nome, custo, efeito });
+  const editada = { ...a, nome: 'Chute seco', custo: '6', efeito: 'novo', anteriores: [...a.anteriores, versao(a)] };
+  try {
+    R.usarGerais([editada, b]);
+    const { habilidades } = R.completar({ habilidades: [
+      { ...versao(a), custo: Number(a.custo), tipo: 'geral' }, { ...versao(a), custo: 2, tipo: 'geral' }, { ...versao(a), efeito: 'meu', tipo: 'geral' },
+      { ...versao(a), nome: 'Meu nome', tipo: 'geral' }, { ...versao(b), custo: Number(b.custo), tipo: 'geral' }, versao(a),
+      { ...versao(a), tipo: 'copia', copia: { tipo: 'geral', slug: null, classe: null, em: null } }, { ...versao(a), tipo: 'classe', daClasse: true },
+    ] });
+    assert.deepEqual(habilidades.map((h) => [h.nome, h.custo, h.efeito === a.efeito ? 'velho' : h.efeito === b.efeito ? 'b' : h.efeito, h.tipo]), [
+      ['Chute seco', '6', 'novo', 'geral'], ['Chute seco', 2, 'novo', 'geral'], [a.nome, a.custo, 'meu', 'geral'],
+      ['Meu nome', a.custo, 'velho', 'geral'], [b.nome, Number(b.custo), 'b', 'geral'], ['Chute seco', '6', 'novo', 'geral'],
+      ['Chute seco', '6', 'novo', 'copia'], [a.nome, a.custo, 'velho', 'classe'],
+    ]);
+  } finally { R.usarGerais(GERAIS); }
 });
 
 test('a nota lê o bônus certo das gerais que mudaram de forma', () => {

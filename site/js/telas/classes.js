@@ -3,14 +3,20 @@ import { h, abrirDialogo, avisar } from '../dom.js';
 import * as banco from '../banco.js';
 import * as R from '../regras.js';
 
-// Devolve a mesma lista enquanto nenhuma classe mudar no banco: comparar as duas diz se houve mudança.
+// Traz também as habilidades gerais, que ficam em R.HABILIDADES_GERAIS.
+// Devolve a mesma lista enquanto nenhuma classe nem geral mudar no banco: comparar as duas diz se houve mudança.
 let lista;
 let marca;
 let vindo = null;
 async function buscar() {
   let agora;
   try { agora = await banco.marcaDasClasses(); } catch (e) { if (lista) return lista; throw e; }
-  if (!lista || agora !== marca) { lista = await banco.listarClasses(); marca = agora; }
+  if (!lista || agora !== marca) {
+    const [classes, gerais] = await Promise.all([banco.listarClasses(), banco.lerGerais()]);
+    R.usarGerais(gerais.lista);
+    lista = classes;
+    marca = agora;
+  }
   return lista;
 }
 export const lerClasses = () => (vindo ??= buscar().finally(() => { vindo = null; }));
