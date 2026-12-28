@@ -600,3 +600,14 @@ test('treino: a perícia vai até +5, e o que sobra vai para outra', () => {
   R.treinar(f, feitos, { tipo: 'pericia', id: 'corrida', resto: 'chute' }); // cabe tudo: o resto não conta
   assert.deepEqual([f.pericias.corrida, f.pericias.chute], [2, 4]);
 });
+
+test('tabela de passe: as faixas se emendam, e longe nunca é mais fácil', () => {
+  const { gratis, faixas } = R.PASSE;
+  faixas.forEach((f, i) => {
+    const antes = faixas[i - 1];
+    assert.equal(f.de, (antes?.ate ?? gratis) + 1);
+    assert.ok(f.media < f.boa && f.boa < f.limpo && f.dts[0] > f.dts[1]);
+    for (const c of ['media', 'boa', 'limpo', 'espirra']) assert.ok(!antes || f[c] > antes[c], c);
+  });
+  assert.equal(faixas.at(-1).ate, null);
+});

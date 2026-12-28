@@ -769,14 +769,20 @@ export function completar(salva = {}, feitos = {}) {
 // Números de proposta v0.4, do jeito que a mesa joga.
 // [dados, bônus] dos goleiros 1 a 4. O 5 rola o dado do atacante.
 export const GOLEIROS = { 1: [[2, 6], [3, 9], [3, 13], [4, 15]], 2: [[3, 10], [4, 13], [4, 17], [5, 19]] };
+// Tabela de passe da pessoa. As faixas de 36 m em diante são proposta e podem mudar.
 export const PASSE = {
-  automatico: 10, // metros sem precisar de teste
-  limpo: 17, // chega sem teste de Domínio
-  bonus: 19, // sem contar o crítico
-  perfeito: 27, // contando o crítico
+  gratis: 6, // metros sem teste, só com a ação
+  bonus: 2, // de quem recebe o passe limpo
+  bonusCritico: 4,
+  espirra: '1d10', // metros, mais o "espirra" da faixa. Vale para o passe ruim e para o Domínio que falha
+  // media, boa e limpo: o menor resultado do passe em cada caso. dts: a do passe médio e a do bom.
+  faixas: [
+    { de: 7, ate: 20, media: 8, boa: 17, limpo: 22, dts: [11, 7], espirra: 0 },
+    { de: 21, ate: 35, media: 12, boa: 20, limpo: 24, dts: [13, 9], espirra: 2 },
+    { de: 36, ate: 45, media: 16, boa: 23, limpo: 26, dts: [13, 9], espirra: 4 },
+    { de: 46, ate: null, media: 20, boa: 26, limpo: 28, dts: [13, 9], espirra: 6, soComHabilidade: true },
+  ],
 };
-// [passe até, DT até 20 m, de 21 a 35 m, mais de 35 m]
-export const DT_DO_DOMINIO = [[7, 13, 21, 28], [PASSE.limpo - 1, 10, 17, 23]];
 export const MARCADO = { deslocamento: -3, chute: -5 };
 export const DT_DO_FURTIVO = 20;
 export const FOLEGO_DO_FURTIVO = 4;

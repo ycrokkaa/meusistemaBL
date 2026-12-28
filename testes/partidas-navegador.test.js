@@ -198,6 +198,7 @@ test('duas fases, da criação dos times até as artes', async () => {
 
   await m.getByRole('tab', { name: 'Tabelas importantes' }).click();
   await foto(m, 'p10-importantes');
+  if (FOTOS) await m.locator('#painel-importantes section', { has: m.locator('.tabela-passe') }).screenshot({ path: `${FOTOS}/t1-passe.png` });
 
   // A jogadora vê tudo isso, menos o escudo e os botões, e o celular não rola para o lado.
   const j = await entrar(ana, { width: 390, height: 844 });
@@ -213,7 +214,13 @@ test('duas fases, da criação dos times até as artes', async () => {
   await foto(j, 'p7-tabela-celular');
   await j.getByRole('tab', { name: 'Tabelas importantes' }).click();
   await j.getByRole('heading', { name: 'Dados e chance de passar' }).waitFor();
-  await j.getByText('Com 27 ou mais').waitFor();
+  // A tabela de passe vem primeiro e cabe no celular sem rolar para o lado.
+  const passe = j.locator('.tabela-passe');
+  assert.equal(await j.locator('#painel-importantes h2').first().innerText(), 'Tabela de passe');
+  assert.deepEqual((await passe.locator('td b').allInnerTexts()).slice(0, 8), ['até 7', '8 a 16', '17 a 21', '22+', 'até 11', '12 a 19', '20 a 23', '24+']);
+  assert.deepEqual((await passe.locator('td small').allInnerTexts()).slice(0, 6).map((t) => t.replace(/\s/g, ' ')), ['espirra 1d10 m', 'Domínio DT 11', 'Domínio DT 7', 'sem teste, +2', 'espirra 1d10+2 m', 'Domínio DT 13']);
+  assert.ok(await passe.evaluate((t) => [t, ...t.querySelectorAll('td')].every((x) => x.scrollWidth <= x.clientWidth)));
+  if (FOTOS) await passe.locator('xpath=..').screenshot({ path: `${FOTOS}/t2-passe-celular.png` });
   assert.equal(await j.locator('#painel-importantes').getByText(/\blances?\b/i).count(), 0);
   await botao(j, 'Ações livres').click();
   await j.waitForFunction(() => {
@@ -278,7 +285,7 @@ test('NPCs: aba do mestre e sorteio nos times das duas fases', async () => {
   await m.getByRole('link', { name: /D1.*Defensor/ }).waitFor();
   assert.equal(await m.locator('#painel-npcs').getByRole('link', { name: /Isagi/ }).count(), 0);
   await botao(m, 'Trazer minhas fichas').click();
-  await m.getByLabel('A6').check();
+  await m.getByRole('dialog').getByLabel('A6').check(); // só na janela: o nome sorteado da conta pode conter "a6"
   await botao(m, 'Colocar na campanha').click();
   await m.getByRole('link', { name: /A6.*Atacante/ }).waitFor();
   await foto(m, 'n1-npcs');
