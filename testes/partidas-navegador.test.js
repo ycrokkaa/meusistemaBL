@@ -108,10 +108,13 @@ test('duas fases, da criação dos times até as artes', async () => {
   for (let i = 0; i < 4; i++) await botao(m, 'Drible de Bachira').click();
   await botao(m, 'Desfazer drible de Bachira').click();
   await botao(m, 'Roubo de Barou').click();
+  for (let i = 0; i < 3; i++) await botao(m, 'Chute sem gol de Barou').click();
+  await botao(m, 'Desfazer chute sem gol de Barou').click();
   await foto(m, 'p1-partida');
   await ir(m, 'escudo');
   await m.getByRole('heading', { name: 'Time Z 2 x 1 Time X' }).waitFor();
   assert.match(await botao(m, 'Drible de Bachira').innerText(), /3/);
+  assert.match(await botao(m, 'Chute sem gol de Barou').innerText(), /2/); // só XP: os pontos dele seguem 5
   for (let i = 0; i < 3; i++) await botao(m, 'Roubo de Bachira').click();
   await gol(m, 'Barou');
   await m.getByRole('heading', { name: 'Time Z 2 x 2 Time X' }).waitFor();
@@ -244,7 +247,7 @@ test('duas fases, da criação dos times até as artes', async () => {
   assert.ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await foto(j, 'p8-partida-celular');
   // Os pontos nem chegam ao navegador da jogadora.
-  assert.equal(await j.getByRole('button', { name: /Drible|Roubo/ }).count(), 0);
+  assert.equal(await j.getByRole('button', { name: /Drible|Roubo|Chute/ }).count(), 0);
   assert.ok(pedidos.some((u) => u.includes('partidas')) && !pedidos.some((u) => /contagens|contar/.test(u)));
 
   // Os botões cabem no celular do mestre, com partida aberta.
@@ -257,8 +260,8 @@ test('duas fases, da criação dos times até as artes', async () => {
   await ir(mc, 'escudo');
   await botao(mc, 'Roubo de Barou').click();
   assert.ok(await mc.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  // Gol, drible e roubo ficam na mesma linha.
-  assert.equal(await mc.evaluate(() => [...document.querySelectorAll('.contar')].filter((x) => x.firstChild.offsetTop !== x.lastChild.offsetTop).length), 0);
+  // Os botões de cada jogador ocupam no máximo duas linhas.
+  assert.ok(await mc.evaluate(() => [...document.querySelectorAll('.contar')].every((x) => new Set([...x.children].map((b) => b.offsetTop)).size <= 2)));
   await foto(mc, 'c2-escudo-celular');
   assert.deepEqual(erros, []);
 });

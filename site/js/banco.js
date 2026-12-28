@@ -183,10 +183,10 @@ export async function salvarPartida(p, dados) {
 }
 
 // Só o mestre recebe estas linhas; para os outros o banco devolve uma lista vazia.
-export const listarContagens = async (cid) => conferir(await sb.from('contagens').select('partida_id,jogador_id,dribles,roubos,partidas!inner(campanha_id)').eq('partidas.campanha_id', cid))
+export const listarContagens = async (cid) => conferir(await sb.from('contagens').select('partida_id,jogador_id,dribles,roubos,chutes,partidas!inner(campanha_id)').eq('partidas.campanha_id', cid))
   .map(({ partidas: _, ...l }) => l);
 export const contar = async (pid, jid, campo, quanto) => conferir(await sb.rpc('contar', {
-  pid, jid, mais_dribles: campo === 'dribles' ? quanto : 0, mais_roubos: campo === 'roubos' ? quanto : 0,
+  pid, jid, mais_dribles: campo === 'dribles' ? quanto : 0, mais_roubos: campo === 'roubos' ? quanto : 0, mais_chutes: campo === 'chutes' ? quanto : 0,
 }));
 
 export const lerProva = async (cid) => conferir(await sb.from('provas').select('resultados').eq('campanha_id', cid).maybeSingle())?.resultados ?? [];

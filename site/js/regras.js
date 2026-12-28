@@ -109,9 +109,11 @@ export const rolagem = (atributo, pericia) =>
 // O que as partidas encerradas dão de XP. conta: o nome em fichas.feitos; cada: quantos fazem o ganho.
 export const GANHOS_DE_XP = [
   { nome: 'Gol', conta: 'gols', cada: 1, xp: 3 },
+  { nome: 'Chute a gol que não entrou', conta: 'chutes', cada: 1, xp: 1 },
   { nome: 'Assistência', conta: 'assistencias', cada: 1, xp: 2 },
   { nome: 'Roubo de bola, interceptar passe ou bloquear chute', conta: 'roubos', cada: 1, xp: 1 },
   { nome: 'A cada 2 dribles', conta: 'dribles', cada: 2, xp: 1 },
+  { nome: 'Jogar uma partida', conta: 'partidas', cada: 1, xp: 1 },
 ];
 // feitos é o que o banco contou nas partidas encerradas; xpDoMestre é o que ele deu ou tirou à mão, por fora.
 export const xpDasPartidas = (feitos) => GANHOS_DE_XP.reduce((soma, g) => soma + Math.floor((feitos?.[g.conta] ?? 0) / g.cada) * g.xp, 0);

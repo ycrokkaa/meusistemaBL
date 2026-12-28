@@ -37,7 +37,7 @@ O empréstimo fica na tabela `emprestimos`. Quem recebeu não ganha acesso à ta
 
 ## Atualização sem recarregar
 
-A cada 3 segundos, com a aba visível, a tela pede ao banco uma marca (`novidades`) que muda quando muda algo que aquela conta pode ver. Só então ela busca o resto. A função roda com o acesso de quem chama: para o jogador, a marca não se mexe com NPC, dribles ou roubos. Tabela nova que aparece na tela precisa entrar nela.
+A cada 3 segundos, com a aba visível, a tela pede ao banco uma marca (`novidades`) que muda quando muda algo que aquela conta pode ver. Só então ela busca o resto. A função roda com o acesso de quem chama: para o jogador, a marca não se mexe com NPC, chutes, dribles ou roubos. Tabela nova que aparece na tela precisa entrar nela.
 
 Cada tela devolve `olhar`, e as abas usam `viva()`, em `site/js/vivo.js`. A troca mantém foco, rolagem e blocos abertos. A ficha espera enquanto há gravação, janela ou habilidade em edição. Se duas pessoas gravam a mesma ficha, `site/js/juntar.js` junta as mudanças e só para quando as duas mudaram a mesma coisa.
 
@@ -72,7 +72,7 @@ Os treinos vão somados nos pontos, sem a lista, para a ficha nova não ficar de
 
 ## Nível e XP
 
-O banco conta gols, assistências, roubos e dribles das partidas **encerradas** da campanha em que a ficha está, na coluna `fichas.feitos`, que ninguém edita pelo site. Reabrir, corrigir ou apagar uma partida refaz a conta. Gol contra e gols da prova individual da 2ª fase não contam. Quem sai da campanha fica com o XP; em outra campanha, valem as partidas de lá.
+O banco conta partidas jogadas, gols, chutes a gol que não entraram, assistências, roubos e dribles das partidas **encerradas** da campanha em que a ficha está, na coluna `fichas.feitos`, que ninguém edita pelo site. Reabrir, corrigir ou apagar uma partida refaz a conta. Gol contra e gols da prova individual da 2ª fase não contam. Quem sai da campanha fica com o XP; em outra campanha, valem as partidas de lá.
 
 O XP e o nível não são gravados: saem de `GANHOS_DE_XP`, `XP_PARA_SUBIR` e `XP_A_MAIS_POR_NIVEL`, em `site/js/regras.js`. Mudar um deles muda o nível de todas as fichas. O mestre pode dar ou tirar XP por fora (`xpDoMestre`), na ficha ou na aba **XP** do painel do Owlbear, e o banco recusa essa mudança vinda do jogador.
 
@@ -144,7 +144,7 @@ Fôlego, atenção, movimento e defesa aparecem no painel e acima do token, só 
 
 ## Partidas e fases
 
-As regras das duas seleções (pontos, quem passa, gols para vencer, tamanho dos times) ficam em `site/js/fases.js`. A tabela e os elencos da 2ª fase são calculados pelas partidas encerradas, então reabrir ou apagar uma partida corrige tudo sozinho. Só o mestre cria e muda; os jogadores acompanham. As notas do escudo só o mestre lê. Os pontos por jogador também: gol e assistência saem da partida, e dribles e roubos ficam na tabela `contagens`, que o banco não entrega aos jogadores. Quanto vale cada coisa está em `PONTOS_DO_JOGADOR`, no `fases.js`.
+As regras das duas seleções (pontos, quem passa, gols para vencer, tamanho dos times) ficam em `site/js/fases.js`. A tabela e os elencos da 2ª fase são calculados pelas partidas encerradas, então reabrir ou apagar uma partida corrige tudo sozinho. Só o mestre cria e muda; os jogadores acompanham. As notas do escudo só o mestre lê. Os pontos por jogador também: gol e assistência saem da partida, e chutes sem gol, dribles e roubos ficam na tabela `contagens`, que o banco não entrega aos jogadores. Quanto vale cada coisa está em `PONTOS_DO_JOGADOR`, no `fases.js`.
 
 A aba **Tabelas importantes** (`site/js/telas/importantes.js`) é a consulta das regras para todos. Os números vêm de `site/js/regras.js`; os dos goleiros ficam só no escudo.
 

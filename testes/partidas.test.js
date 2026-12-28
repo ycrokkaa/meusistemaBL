@@ -44,19 +44,20 @@ test('jogador não cria, muda nem apaga', async () => {
 
 test('contagem de dribles e roubos: só o mestre lê e conta, e cliques juntos não se perdem', async () => {
   const jid = crypto.randomUUID();
-  const contar = (quem, d, r) => quem.rpc('contar', { pid: partida.id, jid, mais_dribles: d, mais_roubos: r });
+  const contar = (quem, d, r, c) => quem.rpc('contar', { pid: partida.id, jid, mais_dribles: d, mais_roubos: r, mais_chutes: c });
   await Promise.all([...Array(6)].map(() => contar(mestre.sb, 1, 0)));
-  ok(await contar(mestre.sb, 0, 1));
+  ok(await contar(mestre.sb, 0, 1)); // o site aberto antes dos chutes ainda chama assim
+  ok(await contar(mestre.sb, 0, 0, 2));
   ok(await contar(mestre.sb, -1, -5));
-  const ler = async (sb) => ok(await sb.from('contagens').select('dribles,roubos'));
-  assert.deepEqual(await ler(mestre.sb), [{ dribles: 5, roubos: 0 }]);
+  const ler = async (sb) => ok(await sb.from('contagens').select('dribles,roubos,chutes'));
+  assert.deepEqual(await ler(mestre.sb), [{ dribles: 5, roubos: 0, chutes: 2 }]);
   for (const quem of [ana.sb, fora.sb, cliente()]) assert.ok((await contar(quem, 1, 0)).error);
   for (const quem of [ana.sb, fora.sb]) {
     assert.deepEqual(await ler(quem), []);
     assert.ok((await quem.from('contagens').insert({ partida_id: partida.id, jogador_id: crypto.randomUUID() })).error);
     assert.deepEqual(ok(await quem.from('contagens').update({ dribles: 9 }).eq('partida_id', partida.id).select()), []);
   }
-  assert.deepEqual(await ler(mestre.sb), [{ dribles: 5, roubos: 0 }]);
+  assert.deepEqual(await ler(mestre.sb), [{ dribles: 5, roubos: 0, chutes: 2 }]);
 });
 
 test('partida não mistura campanhas nem fases, e time que jogou não é apagado', async () => {

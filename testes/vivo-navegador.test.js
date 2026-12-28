@@ -131,8 +131,8 @@ test('nível: encerrar a partida dá XP, o mestre soma por fora, a ficha aberta 
   const id = await criar(ana, { nome: 'Isagi', numero: 11 });
   const times = ok(await mestre.sb.from('times').insert(['Z', 'X'].map((n) => ({ campanha_id: c.id, fase: 1, grupo: 'G', nome: `Time ${n}` }))).select('id'));
   const p = ok(await mestre.sb.from('partidas').insert({ campanha_id: c.id, fase: 1, time_a: times[0].id, time_b: times[1].id,
-    dados: { a: { nome: 'Z', jogadores: [{ id, nome: 'Isagi' }] }, b: { nome: 'X', jogadores: [] }, gols: Array(4).fill({ lado: 'a', autor: id }) } }).select('id').single()).id;
-  ok(await mestre.sb.rpc('contar', { pid: p, jid: id, mais_dribles: 3, mais_roubos: 1 }));
+    dados: { a: { nome: 'Z', jogadores: [{ id, nome: 'Isagi' }] }, b: { nome: 'X', jogadores: [] }, gols: Array(3).fill({ lado: 'a', autor: id }) } }).select('id').single()).id;
+  ok(await mestre.sb.rpc('contar', { pid: p, jid: id, mais_dribles: 3, mais_roubos: 1, mais_chutes: 2 }));
   const [a, m] = await Promise.all([entrar(ana, `ficha/${id}`), entrar(mestre, `ficha/${id}`)]);
   await a.getByText('0 de 15 XP, faltam 15 para o nível 2.').waitFor();
   assert.equal(await a.getByLabel('XP dado pelo mestre').count(), 0);
@@ -140,7 +140,7 @@ test('nível: encerrar a partida dá XP, o mestre soma por fora, a ficha aberta 
   assert.equal(ok(await mestre.sb.from('fichas').select('feitos').eq('id', id).single()).feitos.partidas, 1); // o banco segue contando, para as cópias
   await a.getByText('14 de 15 XP, falta 1 para o nível 2.').waitFor();
   assert.equal(await a.getByText('Nas partidas encerradas').count(), 0);
-  await m.getByText('gols 4, assistências 0, roubos 1, dribles 3').waitFor();
+  await m.getByText('gols 3, chutes sem gol 2, assistências 0, roubos 1, dribles 3').waitFor();
   await m.getByLabel('XP dado pelo mestre').fill('2');
   await a.getByRole('heading', { name: 'Nível 2', exact: true }).waitFor();
   await a.getByText('1 de 20 XP').waitFor();
@@ -239,7 +239,7 @@ test('cópia sem campanha avisa que não ganha treino e leva para a ficha que jo
   await m.waitForURL(new RegExp(`#/ficha/${joga}`));
   await m.getByRole('tab', { name: 'Atributos' }).click();
   await m.getByRole('heading', { name: 'Treino' }).waitFor();
-  assert.equal(await m.getByText('Esta é uma cópia sem campanha.').count(), 0);
+  await m.getByText('Esta é uma cópia sem campanha.').waitFor({ state: 'detached' }); // o endereço muda antes da tela
   // Pôr a solta na campanha tira o aviso na hora.
   await m.goto(`${base}#/ficha/${solta}/jogador`);
   await m.getByText('Esta é uma cópia sem campanha.').waitFor();
