@@ -144,7 +144,9 @@ A pasta `site/owlbear/` é uma extensão do Owlbear. Link de instalação: `http
 
 Fôlego, atenção, movimento e defesa aparecem no painel e acima do token, só para o dono da ficha e o mestre da campanha. O token guarda apenas o vínculo; os números vêm do banco, com as regras de acesso de sempre, e se atualizam em até 5 segundos.
 
-**Cola da ficha**: ao clicar num token ligado, o menu do Owlbear mostra duas abas, Perícias (dados de cada atributo e bônus de cada perícia) e Habilidades (nome e custo, com o efeito ao clicar, e a passiva), só para o dono da ficha e o mestre.
+**Cola da ficha**: ao clicar num token ligado, o menu do Owlbear mostra as abas Perícias (dados de cada atributo e bônus de cada perícia) e Habilidades (nome e custo, com o efeito ao clicar, e a passiva), só para o dono da ficha e o mestre.
+
+**Calcular**: terceira aba da cola. A pessoa escolhe o teste, marca a situação (`SITUACOES`) e as habilidades, digita o que caiu nos dados e lê o total. Dados, bônus, fôlego, fratura e crítico da passiva vêm da ficha. O bônus das habilidades é lido do texto (`bonusDoTexto`), que não pega o que tem condição: esse vai em Outro bônus. Não rola dados nem grava nada.
 
 **Fôlego**: ao clicar no token, a cola tem botões para gastar e devolver, e cada habilidade tem o botão com o custo dela. Vale para o dono, o mestre e quem está com o NPC emprestado.
 
@@ -152,7 +154,7 @@ Fôlego, atenção, movimento e defesa aparecem no painel e acima do token, só 
 
 **Furtivo**: o dono ou o mestre escolhe **Ficar furtivo**. O mestre precisa estar na sala, porque só ele pode esconder um token no Owlbear. O dono passa a mover uma cópia que só existe na tela dele, e o original acompanha, escondido. É segredo de mesa, não cofre: o Owlbear envia a posição de token escondido para todos os navegadores, e quem souber usar as ferramentas de programador consegue achar. A régua do Owlbear aparece para todos: para medir furtivo, use a **Régua furtiva**, que fica dentro da ferramenta de medir e só existe na tela de quem mede. Arrastando a partir do token, ela começa no centro dele.
 
-`regras.js` tem as decisões, `fundo.js` faz o trabalho, `regua.js` é a régua furtiva, `cola.js` é a cola da ficha, `xp.js` é a aba XP e `mesa.js` é o que as páginas dividem. O teste usa uma mesa de mentira, então mudança aqui precisa ser conferida no Owlbear de verdade. `site/vendor/obr.js` é o SDK num arquivo só. Para atualizar, numa pasta à parte: `npm i @owlbear-rodeo/sdk esbuild`, um `e.js` com `export { default, buildLabel, buildImage, buildRuler } from "@owlbear-rodeo/sdk";` e `npx esbuild e.js --bundle --format=esm --minify --outfile=obr.js`.
+`regras.js` tem as decisões, `fundo.js` faz o trabalho, `regua.js` é a régua furtiva, `cola.js` é a cola da ficha, `calculadora.js` é a aba Calcular, `xp.js` é a aba XP e `mesa.js` é o que as páginas dividem. O teste usa uma mesa de mentira, então mudança aqui precisa ser conferida no Owlbear de verdade. `site/vendor/obr.js` é o SDK num arquivo só. Para atualizar, numa pasta à parte: `npm i @owlbear-rodeo/sdk esbuild`, um `e.js` com `export { default, buildLabel, buildImage, buildRuler } from "@owlbear-rodeo/sdk";` e `npx esbuild e.js --bundle --format=esm --minify --outfile=obr.js`.
 
 ## Partidas e fases
 

@@ -1,5 +1,5 @@
 // Decisões da extensão, sem falar com o Owlbear nem com o banco.
-import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, comSinal, completar, copiaNova, criticoDaPassiva, custos, dadosAgora, desconto, faltaRolarFratura, mudarFolego, nomeDaFratura, riscoDeFratura, rolarFratura, textoDaFratura, deslocamento, defesaCorpo, atencao, pericia, podeFraturar, podeGastar, semFolego, sortear, temPericia, trocaDaPericia } from '../js/regras.js';
+import { ATRIBUTOS, PERICIAS, SITUACOES, bonusDoTexto, dados, dadosComDesconto, resultado, MENOS_NA_COPIA_NOVA, atualizarTextos, comSinal, completar, copiaNova, criticoDaPassiva, custos, dadosAgora, desconto, faltaRolarFratura, mudarFolego, nomeDaFratura, riscoDeFratura, rolarFratura, textoDaFratura, deslocamento, defesaCorpo, atencao, pericia, podeFraturar, podeGastar, semFolego, sortear, temPericia, trocaDaPericia } from '../js/regras.js';
 
 const ID = 'app.netlify.meusistemabl';
 // O que fica gravado no token todos na sala conseguem ler: por isso só o vínculo, nunca os números da ficha.
@@ -80,6 +80,44 @@ export function colaDasHabilidades(ficha, classes) {
     ...(f.passiva.trim() ? [{ nome: 'Passiva', custo: '', efeito: f.passiva.trim() }] : []),
   ];
 }
+
+// ============ CALCULADORA ============
+const comMais = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
+const MAIS_USADOS = ['chute', 'pontaria', 'drible', 'passe', 'roubo', 'dominio', 'corpo'];
+const abrirTeste = (valor) => valor.split(':'); // atributo:perícia, porque Drible e Roubo de Bola estão em dois atributos
+export function testesDaFicha(ficha, classes) {
+  const f = emDia(ficha, classes);
+  const ordem = ({ id }) => (MAIS_USADOS.includes(id) ? MAIS_USADOS.indexOf(id) : MAIS_USADOS.length);
+  return ATRIBUTOS.flatMap((a) => a.pericias.filter((id) => temPericia(f, id))
+    .map((id) => ({ id, valor: `${a.id}:${id}`, nome: `${PERICIAS[id]} (${a.nome})`, usado: MAIS_USADOS.includes(id) })))
+    .sort((a, b) => ordem(a) - ordem(b));
+}
+// O que dá para marcar num teste: as situações da mesa e as habilidades da ficha em que o site consegue ler o bônus.
+export function ajustesDoTeste(ficha, classes, valor) {
+  const f = emDia(ficha, classes);
+  const [, id] = abrirTeste(valor);
+  const habilidades = f.habilidades.flatMap((hab) => {
+    const lido = bonusDoTexto(hab.efeito).find((b) => b.id === id);
+    if (!lido) return [];
+    const bonus = lido.bonus && copiaNova(hab, ficha.feitos?.partidas) ? Math.max(0, lido.bonus - MENOS_NA_COPIA_NOVA) : lido.bonus;
+    return bonus || lido.dados ? [{ nome: hab.nome || 'Habilidade sem nome', bonus, dados: lido.dados }] : [];
+  });
+  return [...SITUACOES.filter(([, , ids]) => ids.includes(id)).map(([nome, bonus]) => ({ nome, bonus, dados: 0 })), ...habilidades]
+    .map((a) => ({ ...a, texto: [a.bonus && comMais(a.bonus), a.dados && `+${a.dados}d`].filter(Boolean).join(' ') }));
+}
+// caiu: um valor por dado, nulo no que ainda falta. Sem todos, não há total.
+export function calcular(ficha, classes, valor, extras, caiu = []) {
+  const f = emDia(ficha, classes);
+  const [atributo, id] = abrirTeste(valor);
+  const soma = (campo) => extras.reduce((t, x) => t + x[campo], 0);
+  const { n, menor } = dadosComDesconto(f, dados(f.atributos[atributo]) + soma('dados'));
+  const bonus = pericia(f, id) + soma('bonus');
+  const formula = `${n}d20 ${comMais(bonus)}${menor ? ', fica o menor' : ''}`;
+  if (caiu.length !== n || caiu.includes(null)) return { n, menor, bonus, formula, total: null, conta: `Faltam os dados. ${menor ? 'Vale o menor' : 'Vale o maior'}.` };
+  const r = resultado(caiu, bonus, { menor, regra: criticoDaPassiva(f, id) });
+  return { n, menor, bonus, formula, total: r.total, conta: [`Dado ${r.vale}, bônus ${comMais(bonus)}`, r.critico && `crítico +${r.critico}`, r.um && `caiu 1: ${comMais(r.um)}`].filter(Boolean).join(', ') };
+}
+
 export function textoDoSelo(ficha, classes) {
   const n = numeros(ficha, classes);
   return `Fôlego ${n.folego}${n.aviso && ` (${n.aviso})`}\nDefesa ${n.defesa} | Atenção ${n.atencao} | ${n.deslocamento} m`;

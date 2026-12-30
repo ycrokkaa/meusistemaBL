@@ -65,6 +65,24 @@ test('a cola das habilidades traz o texto atual da classe, respeita o editado à
   assert.deepEqual(r.colaDasHabilidades({ ...copia, feitos: { partidas: 1 } }, classes), [{ nome: 'C', custo: '10', efeito: '+5 em passe' }]);
 });
 
+test('calculadora: junta a ficha, a situação, a habilidade e os dados que caíram', () => {
+  const habilidades = [{ nome: 'Canhão', custo: '8', efeito: '+8 em chute' }, { nome: 'Giro', custo: '4', efeito: '+1 dado em drible' }];
+  const ficha = (folego) => ({ dados: { atributosDeZero: true, atributos: { potencia: 6, tecnica: 0 }, pericias: { chute: 4, drible: 2 }, habilidades, folego: { atual: folego, max: 14 } } });
+  const bem = ficha(9);
+  assert.deepEqual(r.testesDaFicha(bem, []).slice(0, 4).map((t) => t.nome), ['Chute (Potência)', 'Pontaria (Técnica)', 'Drible (Técnica)', 'Drible (Agilidade)']);
+  const doChute = r.ajustesDoTeste(bem, [], 'potencia:chute');
+  assert.deepEqual(doChute.map((a) => [a.nome, a.texto]), [['Dentro da sua área de gol', '+3'], ['Marcado', '−5'], ['Canhão', '+8']]);
+  const conta = (f, teste, extras, caiu) => { const { formula, total } = r.calcular(f, [], teste, extras, caiu); return [formula, total]; };
+  assert.deepEqual(conta(bem, 'potencia:chute', [], [7, 15, null]), ['3d20 +4', null]);
+  assert.deepEqual(conta(bem, 'potencia:chute', doChute, [7, 15, 3]), ['3d20 +10', 25]);
+  assert.deepEqual(conta(bem, 'potencia:chute', [], [1, 20, 3]), ['3d20 +4', 31]); // +10 do 20 e -3 do 1
+  // Sem fôlego: -1 dado e -3. Com 1 dado só, rola 2 e fica o menor; o dado da habilidade tapa esse buraco.
+  const mal = ficha(0);
+  assert.deepEqual(conta(mal, 'potencia:chute', [], [7, 15]), ['2d20 +1', 16]);
+  assert.deepEqual(conta(mal, 'tecnica:drible', [], [20, 6]), ['2d20 −1, fica o menor', 5]);
+  assert.deepEqual(conta(mal, 'tecnica:drible', r.ajustesDoTeste(mal, [], 'tecnica:drible').slice(1), [12]), ['1d20 −1', 11]);
+});
+
 test('o mestre atende os pedidos de furtivo e respeita o menu do Owlbear', () => {
   const com = (furtivo, visible) => r.atenderFurtivo(token({ visible, metadata: { [r.FURTIVO]: furtivo } }));
   assert.deepEqual(com('entrar', true), { visible: false, furtivo: 'sim' });
@@ -357,7 +375,7 @@ test('mudou o fôlego na ficha, muda no token', async () => {
 async function abrirCola(j, id) {
   assert.equal(await j.page.evaluate((t) => window.mesa.clicar(t), id), true);
   const cola = j.page.frameLocator('iframe.cola');
-  await cola.getByText('Visão de Jogo').waitFor();
+  await cola.getByRole('button', { name: 'Perícias' }).waitFor();
   return cola;
 }
 
@@ -389,6 +407,39 @@ test('clicar no token mostra a cola das perícias, só para a dona e o mestre', 
   await cola.getByRole('button', { name: 'Perícias' }).click();
   await cola.getByText('Visão de Jogo', { exact: true }).waitFor();
   assert.equal(await bia.page.evaluate(() => window.mesa.clicar('t1')), false); // Owner Only ligado: nem aparece
+});
+
+test('aba Calcular: escolhe o teste, marca, digita os dados, e o fôlego muda a conta sem apagar nada', async () => {
+  const antes = ok(await ana.conta.sb.from('fichas').select('dados').eq('id', ficha.id).single()).dados;
+  const habilidades = [{ nome: 'Canhão de perna esquerda', custo: '4', efeito: '+8 em chute' }];
+  ok(await ana.conta.sb.from('fichas').update({ dados: { ...antes, habilidades, folego: { atual: 4, max: 14 } } }).eq('id', ficha.id));
+  let cola = await abrirCola(ana, 't1');
+  await cola.getByRole('button', { name: 'Calcular' }).click();
+  await cola.getByLabel('Teste').selectOption({ label: 'Chute (Potência)' });
+  await cola.getByText('3d20 +4').waitFor();
+  await cola.getByLabel(/Dentro da sua área/).check();
+  await cola.getByLabel(/Canhão/).check();
+  await cola.getByLabel('Outro bônus').fill('2');
+  for (const [i, v] of [20, 8, 1].entries()) await cola.getByLabel(`Dado ${i + 1}`).fill(String(v));
+  const total = cola.locator('output');
+  assert.equal(await total.textContent(), String(20 + 4 + 3 + 8 + 2 + 10 - 3));
+  await cola.getByText('Dado 20, bônus +17, crítico +10, caiu 1: −3').waitFor();
+  assert.deepEqual(await cola.locator('html').evaluate((el) => [Math.max(0, el.scrollHeight - innerHeight), Math.max(0, el.scrollWidth - innerWidth)]), [0, 0]);
+  await ana.page.waitForTimeout(400);
+  await foto(ana, 'owlbear-cola-calcular');
+  // Gastou o último fôlego: um dado a menos e -3, com o que já estava marcado e digitado.
+  await cola.getByRole('button', { name: 'Gastar 4 de fôlego' }).click();
+  await cola.getByText('2d20 +14').waitFor();
+  assert.equal(await total.textContent(), String(20 + 14 + 10));
+  await cola.getByRole('button', { name: 'Limpar dados' }).click();
+  assert.equal(await total.textContent(), '–');
+  // Lembra do teste no próximo clique.
+  await cola.getByLabel('Teste').selectOption({ label: 'Drible (Agilidade)' });
+  cola = await abrirCola(ana, 't1');
+  await cola.getByLabel('Teste').waitFor();
+  assert.equal(await cola.getByLabel('Teste').inputValue(), 'agilidade:drible');
+  await cola.getByRole('button', { name: 'Perícias' }).click();
+  ok(await ana.conta.sb.from('fichas').update({ dados: antes }).eq('id', ficha.id));
 });
 
 test('fôlego: a dona e o mestre gastam pelo token, e a ficha, o painel e o número acima do token acompanham', async () => {
