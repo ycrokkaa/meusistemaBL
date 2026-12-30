@@ -103,7 +103,7 @@ export const dados = (atributo) => 1 + Math.floor(atributo / PONTOS_POR_DADO);
 
 // ============ SEM FÔLEGO ============
 // O fôlego pode ficar negativo. De 0 para baixo, tudo o que se rola ou se calcula fica pior, até ele voltar a 1 ou mais.
-// De RISCO_DE_FRATURA para baixo, o corpo pode não aguentar: o site só avisa, quem resolve é a mesa.
+// De RISCO_DE_FRATURA para baixo, cada gasto pede uma rolagem de fratura (mais abaixo).
 export const RISCO_DE_FRATURA = -5;
 export const FOLEGO_MINIMO = -999; // só o limite do campo
 export const SEM_FOLEGO = { dados: 1, tudo: 3 };
@@ -117,8 +117,61 @@ export const comSinal = (n) => String(n).replace('-', '−');
 // Os dados que valem agora, do melhor destes atributos. Sem fôlego, quem só tem 1 dado rola 2 e fica com o menor.
 export function dadosAgora(f, ...atributos) {
   const n = dados(Math.max(...atributos.map((id) => f.atributos[id])));
-  if (!semFolego(f)) return { n, menor: false };
-  return n > SEM_FOLEGO.dados ? { n: n - SEM_FOLEGO.dados, menor: false } : { n: 2, menor: true };
+  const { dados: tira } = desconto(f);
+  if (!tira) return { n, menor: false };
+  return n > tira ? { n: n - tira, menor: false } : { n: 2, menor: true };
+}
+
+// ============ FRATURA ============
+// Cada gasto que termina em RISCO_DE_FRATURA ou menos deixa uma rolagem pendente, em folego.risco.
+// Tudo fica dentro de folego porque é o que o banco deixa gravar de um NPC emprestado:
+//   risco: true, falta rolar; rolou: { dado, ate }, a última rolagem; fratura: { grau, partida }, com as partidas que a ficha tinha.
+export const FRATURAS = [
+  { nome: 'baixa', gravidade: 'até 6', dados: 1, tudo: 3, partidas: 1 },
+  { nome: 'média', gravidade: '7 a 9', dados: 1, tudo: 4, partidas: 2 },
+  { nome: 'grave', gravidade: '10 ou mais', dados: 1, tudo: 5, partidas: 3 },
+];
+const grauDaGravidade = (n) => (n >= 10 ? 2 : n >= 7 ? 1 : 0);
+// Fôlego depois do gasto: fratura com "ate" ou menos no 1d20, e "soma" entra no 1d10 da gravidade.
+export const RISCOS = [0, 1, 2, 3, 4].map((soma) => ({ folego: RISCO_DE_FRATURA - 2 * soma, ate: 4 + 3 * soma, soma }));
+export const riscoDeFratura = (f) => (podeFraturar(f) ? RISCOS.findLast((r) => f.folego.atual <= r.folego) : null);
+export const faltaRolarFratura = (f) => Boolean(f.folego.risco) && podeFraturar(f);
+// Todo gasto e toda devolução passam por aqui.
+export function mudarFolego(f, atual) {
+  const gastou = atual < f.folego.atual;
+  f.folego = { ...f.folego, atual };
+  if (!podeFraturar(f)) { delete f.folego.risco; delete f.folego.rolou; } else if (gastou) { f.folego.risco = true; delete f.folego.rolou; }
+}
+// Quem já está fraturado sobe um grau, sem rolar a gravidade, e a contagem recomeça.
+export function rolarFratura(f, partidas = 0, dado = d(20), gravidade = d(10)) {
+  if (!faltaRolarFratura(f)) return null;
+  const { ate, soma } = riscoDeFratura(f);
+  const { risco, ...folego } = f.folego;
+  const antes = f.fratura;
+  f.folego = { ...folego, rolou: { dado, ate } };
+  if (dado > ate) return { dado, ate, fraturou: false };
+  const grau = antes ? Math.min(antes.grau + 1, FRATURAS.length - 1) : grauDaGravidade(gravidade + soma);
+  f.folego.fratura = { grau, partida: partidas };
+  return { dado, ate, fraturou: true, ...FRATURAS[grau], ...(!antes && { gravidade: gravidade + soma }) };
+}
+export const curarFratura = (f) => { const { fratura, ...folego } = f.folego; f.folego = folego; };
+// Vale no resto da partida em que aconteceu e depois nas partidas inteiras do grau. Só conta partida encerrada que o personagem jogou.
+function fraturaAgora({ fratura }, partidas = 0) {
+  const tipo = FRATURAS[fratura?.grau];
+  if (!tipo) return null;
+  const faltam = fratura.partida + 1 + tipo.partidas - partidas;
+  return faltam > 0 ? { ...tipo, grau: fratura.grau, faltam: Math.min(faltam, tipo.partidas), nestaPartida: faltam > tipo.partidas } : null;
+}
+const emPartidas = (n) => `${n} partida${n > 1 ? 's' : ''}`;
+export const textoDaFratura = ({ nome, dados: n, tudo, faltam, nestaPartida }) =>
+  `Fratura ${nome}: −${n} dado e −${tudo} em tudo, ${nestaPartida ? `no resto desta partida e em mais ${emPartidas(faltam)}` : `por mais ${emPartidas(faltam)}`}`;
+export const textoDaRolagem = ({ dado, ate }) => `1d20 deu ${dado}, e fraturava com ${ate} ou menos`;
+
+// O que sai de tudo agora. Fôlego e fratura não somam: vale o pior dos dois.
+export function desconto(f) {
+  const { fratura } = f;
+  const pior = semFolego(f) && !(fratura?.tudo > SEM_FOLEGO.tudo) ? { ...SEM_FOLEGO, nome: 'sem fôlego' } : fratura && { ...fratura, nome: `fratura ${fratura.nome}` };
+  return pior ? { dados: pior.dados, tudo: pior.tudo, nome: pior.nome } : { dados: 0, tudo: 0, nome: '' };
 }
 
 export function rolagem(f, idDoAtributo, id) {
@@ -195,7 +248,7 @@ export const temPericia = (f, id) => !PERICIAS_DE_CLASSE.includes(id) || f.peric
 // O que vale sempre: o que está na ficha mais a passiva.
 const periciaFixa = (f, id) => f.pericias[id] + (bonusDaPassiva(f)[id] ?? 0);
 // O que vale no teste agora, com o bônus sorteado que ainda dura e a falta de fôlego.
-export const pericia = (f, id) => periciaFixa(f, id) + bonusDoSorteio(f, id) - (semFolego(f) ? SEM_FOLEGO.tudo : 0);
+export const pericia = (f, id) => periciaFixa(f, id) + bonusDoSorteio(f, id) - desconto(f).tudo;
 
 // ============ SORTEIO DE ATRIBUTO ============
 // Na habilidade da classe, "sorteio" { bonus, minimo }: ao usar, 1d6 escolhe o atributo, na ordem de ATRIBUTOS,
@@ -268,12 +321,12 @@ export function valorFixo(f, id) {
 }
 function contaFixa(f, v, idDoAtributo, idDaPericia) {
   const doAtributo = v.meio ? metade(f.atributos[idDoAtributo]) : f.atributos[idDoAtributo];
-  const falta = semFolego(f) ? SEM_FOLEGO.tudo : 0; // já vem descontada na perícia; aparece à parte na conta
+  const { tudo: falta, nome: motivo } = desconto(f); // já vem descontada na perícia; aparece à parte na conta
   const daPericia = pericia(f, idDaPericia) + falta;
   const atributo = ATRIBUTOS.find((a) => a.id === idDoAtributo).nome;
   return {
     total: v.base + doAtributo + daPericia - falta,
-    conta: `${v.base} + ${doAtributo} (${v.meio ? `metade de ${atributo}` : atributo}) ${daPericia < 0 ? '−' : '+'} ${Math.abs(daPericia)} (${PERICIAS[idDaPericia]})${falta ? ` − ${falta} (sem fôlego)` : ''}`,
+    conta: `${v.base} + ${doAtributo} (${v.meio ? `metade de ${atributo}` : atributo}) ${daPericia < 0 ? '−' : '+'} ${Math.abs(daPericia)} (${PERICIAS[idDaPericia]})${falta ? ` − ${falta} (${motivo})` : ''}`,
   };
 }
 export const deslocamento = (f) => valorFixo(f, 'deslocamento').total;
@@ -656,6 +709,7 @@ export function completar(salva = {}, feitos = {}) {
     }),
   };
   Object.defineProperty(f, 'nivel', { get: () => nivelDoXp(xpTotal(feitos, f.xpDoMestre)).nivel });
+  Object.defineProperty(f, 'fratura', { get: () => fraturaAgora(f.folego, feitos?.partidas) });
   acompanharFolego(f);
   return f;
 }

@@ -24,6 +24,41 @@ test('sem fôlego: de 0 para baixo, -1 dado e -3 em tudo, até voltar a 1', () =
   assert.equal(R.podeGastar(com(0, 0), 1), false);
   assert.deepEqual(R.notas(com(-5)), R.notas(com(14))); // a carta mostra o personagem, não o cansaço
 });
+test('fratura: o risco cresce a cada 2 de fôlego, e só um gasto pede a rolagem', () => {
+  const f = R.completar({ folego: { atual: -3, max: 14 } });
+  const chances = [];
+  for (let n = -4; n >= -15; n--) { R.mudarFolego(f, n); chances.push(R.faltaRolarFratura(f) ? R.riscoDeFratura(f).ate : 0); }
+  assert.deepEqual(chances, [0, 4, 4, 7, 7, 10, 10, 13, 13, 16, 16, 16]);
+  assert.deepEqual(R.rolarFratura(f, 0, 17, 1), { dado: 17, ate: 16, fraturou: false });
+  assert.equal(R.rolarFratura(f, 0, 1, 1), null); // uma rolagem por gasto
+  R.mudarFolego(f, -9);
+  assert.equal(R.faltaRolarFratura(f), false); // recuperar não pede rolagem
+  R.mudarFolego(f, -10);
+  R.mudarFolego(f, -4);
+  assert.deepEqual(f.folego, { atual: -4, max: 14 });
+});
+test('fratura: grau pela gravidade, sobe se fraturar de novo, não soma com o fôlego e acaba com as partidas', () => {
+  const dados = { atributosDeZero: true, atributos: { tecnica: 4 }, pericias: { passe: 6 }, folego: { atual: -4, max: 14 } };
+  const quebrar = (atual, gravidade) => { const f = R.completar(structuredClone(dados), { partidas: 2 }); R.mudarFolego(f, atual); R.rolarFratura(f, 2, 1, gravidade); return f; };
+  assert.deepEqual([[-5, 6], [-5, 7], [-5, 10], [-7, 6], [-13, 5], [-13, 6]].map((x) => quebrar(...x).fratura.nome), ['baixa', 'média', 'grave', 'média', 'média', 'grave']);
+  const f = quebrar(-5, 7);
+  const passe = (x) => R.rolagem(x, 'tecnica', 'passe');
+  assert.equal(passe(f), '1d20 + 2'); // vale o -4 da fratura, não o -3 do fôlego nem os dois
+  assert.match(R.valorFixo(f, 'deslocamento').conta, /− 4 \(fratura média\)$/);
+  R.mudarFolego(f, 10);
+  assert.equal(passe(f), '1d20 + 2'); // recuperar o fôlego não cura
+  // Quebrou com 2 partidas jogadas: vale até acabar a 3ª e depois na 4ª e na 5ª.
+  const depois = (partidas) => R.completar(structuredClone(f), { partidas });
+  assert.deepEqual([2, 3, 4, 5].map((n) => { const x = depois(n).fratura; return x && [x.nestaPartida, x.faltam]; }), [[true, 2], [false, 2], [false, 1], null]);
+  assert.equal(passe(depois(5)), '2d20 + 6');
+  const denovo = depois(3);
+  R.mudarFolego(denovo, -5);
+  assert.equal(R.rolarFratura(denovo, 3, 4, 1).nome, 'grave');
+  assert.deepEqual([denovo.fratura.nestaPartida, denovo.fratura.faltam], [true, 3]);
+  R.curarFratura(denovo);
+  assert.equal(denovo.fratura, null);
+  assert.deepEqual(R.completar(structuredClone(f), { partidas: 2 }), f);
+});
 test('toda perícia dos atributos tem nome, e nenhuma fica fora da ficha', () => {
   assert.deepEqual([...new Set(R.ATRIBUTOS.flatMap((a) => a.pericias))].sort(), Object.keys(R.PERICIAS).sort());
 });

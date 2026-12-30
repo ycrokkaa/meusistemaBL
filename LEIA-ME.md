@@ -94,7 +94,9 @@ Na partida em que foi feita, ela custa 2/3 do fôlego e os bônus valem 2 a meno
 
 **Rolar fôlego inicial** aparece enquanto o máximo é 0: 1d6 + 10 + metade da Potência, da Agilidade ou da Técnica, arredondada para baixo. O jogador escolhe o atributo ao rolar; se ele mudar depois, o máximo acompanha. Para escolher de novo, ponha o máximo em 0. Quem digitou o fôlego à mão fica com o número que digitou.
 
-O fôlego pode ficar negativo. De 0 para baixo, o personagem fica com -1 dado e -3 em tudo (`SEM_FOLEGO`), até voltar a 1; quem só tem 1 dado rola 2 e fica com o menor. De -5 para baixo (`RISCO_DE_FRATURA`), o site e o Owlbear avisam do risco de fratura. As rolagens, o deslocamento, a defesa, a DT de atenção, o escudo e o Owlbear já saem com o desconto; a nota da carta não muda.
+O fôlego pode ficar negativo. De 0 para baixo, o personagem fica com -1 dado e -3 em tudo (`SEM_FOLEGO`), até voltar a 1; quem só tem 1 dado rola 2 e fica com o menor. As rolagens, o deslocamento, a defesa, a DT de atenção, o escudo e o Owlbear já saem com o desconto; a nota da carta não muda.
+
+Fratura: cada gasto que termina em -5 ou menos (`RISCO_DE_FRATURA`) deixa uma rolagem pendente, na ficha e na cola do Owlbear. O risco e os graus estão em `RISCOS` e `FRATURAS`. Vale no resto da partida e depois nas partidas inteiras do grau, contadas pelas partidas encerradas que o personagem jogou (`feitos.partidas`). Não soma com o fôlego negativo: vale o pior (`desconto`). Fraturar de novo sobe um grau. O mestre pode tirar antes. Fica em `dados.folego`, que é o que o banco grava de NPC emprestado, e não vai na exportação, porque a contagem é das partidas da campanha.
 
 ## Classes
 

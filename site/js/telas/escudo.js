@@ -1,17 +1,17 @@
 // Escudo do mestre: goleiro, dados, tabelas de consulta, fôlego do elenco e notas que só o mestre lê.
 import { h, campo } from '../dom.js';
 import * as banco from '../banco.js';
-import { atualizarTextos, completar, pericia, d, dadosAgora, comSinal, semFolego, RISCO_DE_FRATURA, textoSemFolego, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
+import { atualizarTextos, completar, pericia, d, dadosAgora, comSinal, desconto, RISCO_DE_FRATURA, textoSemFolego, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
 import * as F from '../fases.js';
 import { viva, mudou } from '../vivo.js';
 import { marcarGol } from './partidas.js';
 import { comoPontua, contadores, lerContagem, pontosDaFase } from './contagem.js';
 import { lerClasses } from './classes.js';
-import { areaDeGol, passe, tabelasDeAcoes } from './importantes.js';
+import { areaDeGol, fratura, passe, tabelasDeAcoes } from './importantes.js';
 
 const CONSULTA = [
   ['Testes', ['Role os d20 do atributo, fique com o maior e some a perícia.', '20 natural soma 10. Se qualquer dado cair 1, tira 3.', 'Chute ou disputa com crítico: rola de novo.']],
-  ['Fôlego', [`${RECUPERAR_FOLEGO.map((r) => `${r.nome} +${r.valor}`).join(', ')}.`, `De 0 para baixo: ${textoSemFolego}. Quem só tem 1 dado rola 2 e fica com o menor. De ${comSinal(RISCO_DE_FRATURA)} para baixo, risco de fratura.`]],
+  ['Fôlego', [`${RECUPERAR_FOLEGO.map((r) => `${r.nome} +${r.valor}`).join(', ')}.`, `De 0 para baixo: ${textoSemFolego}. Quem só tem 1 dado rola 2 e fica com o menor. De ${comSinal(RISCO_DE_FRATURA)} para baixo, cada gasto pede uma rolagem de fratura.`]],
   ['Depois da partida', ['Treino: 1d30 contra DT 15. Passou: 1d3 de atributos, 1d5 de perícias ou 1d10 de fôlego.', 'No crítico, soma 1d8.']],
 ];
 
@@ -73,8 +73,8 @@ function elenco(fichas, classes) {
         h('thead', {}, h('tr', {}, ['Personagem', 'Fôlego', 'Desloc.', 'Defesa no corpo', 'DT de atenção', 'Reflexo', 'Roubo', 'Visão', 'Intuição'].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, linhas.map(({ id: ficha, nome, d: f }) => {
           const teste = (id, ...atributos) => { const { n, menor } = dadosAgora(f, ...atributos); return `${menor ? 'menor de ' : ''}${n}d ${sinal(pericia(f, id))}`; };
-          return h('tr', { className: semFolego(f) ? 'fora' : '' }, h('th', { scope: 'row' }, h('a', { href: `#/ficha/${ficha}` }, nome)),
-            [`${comSinal(f.folego.atual)} de ${f.folego.max}`, `${deslocamento(f)} m`, defesaCorpo(f), atencao(f), teste('reflexo', 'agilidade'), teste('roubo', 'velocidade', 'agilidade'), teste('visao', 'conhecimento'), teste('intuicao', 'tecnica')].map((t) => h('td', {}, t)));
+          return h('tr', { className: desconto(f).tudo ? 'fora' : '' }, h('th', { scope: 'row' }, h('a', { href: `#/ficha/${ficha}` }, nome)),
+            [`${comSinal(f.folego.atual)} de ${f.folego.max}${f.fratura ? `, fratura ${f.fratura.nome}` : ''}`, `${deslocamento(f)} m`, defesaCorpo(f), atencao(f), teste('reflexo', 'agilidade'), teste('roubo', 'velocidade', 'agilidade'), teste('visao', 'conhecimento'), teste('intuicao', 'tecnica')].map((t) => h('td', {}, t)));
         }))))
       : h('p', { className: 'vazio' }, 'As fichas da campanha aparecem aqui.'));
 }
@@ -132,6 +132,7 @@ export async function abaEscudo(c) {
     await viva(async () => [elenco(...await Promise.all([banco.fichasDaCampanha(c.id), lerClasses().catch((e) => { console.error(e); return []; })]))]),
     notas(c, texto),
     areaDeGol(),
+    ...fratura(),
     ...tabelasDeAcoes(),
     h('section', { className: 'folha' }, h('h2', {}, 'Consulta rápida'),
       h('div', { className: 'consulta' }, CONSULTA.map(([titulo, itens]) => h('div', {}, h('h3', {}, titulo), h('ul', {}, itens.map((t) => h('li', {}, t))))))));
