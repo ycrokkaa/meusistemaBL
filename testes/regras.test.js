@@ -8,7 +8,21 @@ test('1 dado, e mais um a cada 3 pontos de atributo', () => {
   assert.deepEqual([0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15].map(R.dados), [1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]);
 });
 test('rolagem mostra o bônus com sinal', () => {
-  assert.deepEqual([R.rolagem(1, 0), R.rolagem(4, 5), R.rolagem(6, -2)], ['1d20', '2d20 + 5', '3d20 − 2']);
+  const f = R.completar({ atributosDeZero: true, atributos: { potencia: 1, tecnica: 4, velocidade: 6 }, pericias: { passe: 5, corrida: -2 } });
+  assert.deepEqual([R.rolagem(f, 'potencia', 'chute'), R.rolagem(f, 'tecnica', 'passe'), R.rolagem(f, 'velocidade', 'corrida')], ['1d20', '2d20 + 5', '3d20 − 2']);
+});
+test('sem fôlego: de 0 para baixo, -1 dado e -3 em tudo, até voltar a 1', () => {
+  const com = (atual, max = 14) => R.completar({ atributosDeZero: true, atributos: { potencia: 1, tecnica: 4, velocidade: 6 }, pericias: { passe: 5, corrida: 2 }, folego: { atual, max } });
+  const ve = (f) => [R.rolagem(f, 'potencia', 'chute'), R.rolagem(f, 'tecnica', 'passe'), R.deslocamento(f), R.defesaCorpo(f), R.atencao(f)];
+  const bem = ['1d20', '2d20 + 5', 18, 10, 12];
+  const mal = ['menor de 2d20 − 3', '1d20 + 2', 15, 7, 9];
+  assert.deepEqual([1, 0, -5, -13].map((n) => ve(com(n))), [bem, mal, mal, mal]);
+  assert.deepEqual(ve(com(0, 0)), bem); // ainda não rolou o fôlego inicial
+  assert.equal(R.valorFixo(com(0), 'deslocamento').conta, '10 + 6 (Velocidade) + 2 (Corrida) − 3 (sem fôlego)');
+  assert.equal(R.podeGastar(com(1), 14), true); // passa de -5, com risco de fratura
+  assert.deepEqual([1, 0, -4, -5, -6].map((n) => R.podeFraturar(com(n))), [false, false, false, true, true]);
+  assert.equal(R.podeGastar(com(0, 0), 1), false);
+  assert.deepEqual(R.notas(com(-5)), R.notas(com(14))); // a carta mostra o personagem, não o cansaço
 });
 test('toda perícia dos atributos tem nome, e nenhuma fica fora da ficha', () => {
   assert.deepEqual([...new Set(R.ATRIBUTOS.flatMap((a) => a.pericias))].sort(), Object.keys(R.PERICIAS).sort());

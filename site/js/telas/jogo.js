@@ -19,7 +19,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
   const mudou = () => { R.acompanharFolego(f); contas.forEach((refazer) => refazer()); salvar(); };
 
   /* fôlego */
-  const atual = ligado(numero('Fôlego atual', f.folego.atual, 0, 999, (v) => { f.folego.atual = v; mudou(); }), () => f.folego.atual);
+  const atual = ligado(numero('Fôlego atual', f.folego.atual, R.FOLEGO_MINIMO, 999, (v) => { f.folego.atual = v; mudou(); }), () => f.folego.atual);
   const maximo = ligado(numero('Fôlego máximo', f.folego.max, 0, 999, (v) => { f.folego.max = v; mudou(); }), () => f.folego.max);
   const doFolego = R.ATRIBUTOS.filter((a) => R.ATRIBUTOS_DO_FOLEGO.includes(a.id));
   const rolar = h('div', { className: 'rolar', role: 'group', 'aria-label': 'Rolar fôlego inicial com' }, doFolego.map((a) =>
@@ -27,7 +27,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
       (el) => trocarTexto(el, `${a.nome} +${R.folegoDoAtributo(f, a.id)}`))));
   const somarFolego = (v) => {
     const teto = Math.max(f.folego.max, f.folego.atual);
-    f.folego.atual = Math.min(teto, Math.max(0, f.folego.atual + v));
+    f.folego.atual = Math.min(teto, f.folego.atual + v);
     atual.value = f.folego.atual;
     mudou();
   };
@@ -44,11 +44,11 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
     }),
     conta(h('div', { className: 'tanque', 'aria-hidden': 'true' }, h('span', {})), (el) => {
       const { atual: tem, max } = f.folego;
-      el.firstChild.style.scale = `${max > 0 ? Math.min(1, tem / max) : 0} 1`;
+      el.firstChild.style.scale = `${max > 0 ? Math.min(1, Math.max(0, tem / max)) : 0} 1`;
       el.classList.toggle('baixo', max > 0 && tem / max <= 0.25);
     }),
     conta(h('p', { className: 'exausto', role: 'status' }), (el) => {
-      el.textContent = f.folego.max > 0 && f.folego.atual === 0 ? 'Exausto: 2 rodadas sem agir nem reagir. Volta com -5 em tudo e 1 dado a menos.' : '';
+      el.textContent = R.semFolego(f) ? `Sem fôlego: ${R.textoSemFolego}. As contas da ficha já mostram isso.${R.podeFraturar(f) ? ' Com risco de fratura!' : ''}` : '';
     }));
   // Bônus sorteado por habilidade: à vista em qualquer aba até acabar.
   folego.append(conta(h('div', { className: 'sorteado' }, h('p', { role: 'status' }),
@@ -96,9 +96,9 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
       const troca = R.trocaDaPericia(f, id);
       const sorteado = R.bonusDoSorteio(f, id);
       const critico = R.criticoDaPassiva(f, id);
-      el.textContent = [v && `+${v} da passiva`, critico && `crítico com ${critico.de} ou mais soma ${critico.soma}, dado 1 não tira ${-R.PUNICAO_DO_UM}`, sorteado && `+${sorteado} de ${f.sorteio.nome}`, troca && `ou ${R.PERICIAS[troca]}: ${R.rolagem(f.atributos[R.ATRIBUTOS.find((x) => x.pericias.includes(troca)).id], R.pericia(f, troca))}`].filter(Boolean).join(', ');
+      el.textContent = [v && `+${v} da passiva`, critico && `crítico com ${critico.de} ou mais soma ${critico.soma}, dado 1 não tira ${-R.PUNICAO_DO_UM}`, sorteado && `+${sorteado} de ${f.sorteio.nome}`, troca && `ou ${R.PERICIAS[troca]}: ${R.rolagem(f, R.ATRIBUTOS.find((x) => x.pericias.includes(troca)).id, troca)}`].filter(Boolean).join(', ');
     })), entrada,
-      conta(h('output', {}), (el) => trocarTexto(el, R.rolagem(f.atributos[a.id], R.pericia(f, id)))));
+      conta(h('output', {}), (el) => trocarTexto(el, R.rolagem(f, a.id, id))));
     if (R.PERICIAS_DE_CLASSE.includes(id)) conta(li, (el) => { el.hidden = !R.temPericia(f, id); });
     return li;
   };
@@ -206,7 +206,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
       }
       for (const bt of el.children) {
         bt.setAttribute('aria-label', `Usar ${hab.nome || 'habilidade'}, gasta ${bt.value} de fôlego`);
-        bt.disabled = f.folego.atual < Number(bt.value);
+        bt.disabled = !R.podeGastar(f, Number(bt.value));
       }
     });
     // Texto mudado à mão passa a ser da pessoa: trocar de classe não apaga.

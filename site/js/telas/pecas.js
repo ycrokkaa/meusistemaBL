@@ -1,7 +1,7 @@
 // Peças que mais de uma tela usa.
 import { h, camisa, campo, dialogoFormulario } from '../dom.js';
 import { criarFicha, lerFotos } from '../banco.js';
-import { completar, imagemDaClasse, treinosQueFaltam } from '../regras.js';
+import { comSinal, completar, imagemDaClasse, treinosQueFaltam } from '../regras.js';
 
 // Faixa do alto de uma tela: título grande sobre a estampa do tema.
 export function heroi({ titulo, className = '' }, ...conteudo) {
@@ -23,7 +23,7 @@ function cartaoFicha(f, detalhe, podeTreinar) {
       treinos > 0 && h('strong', { className: 'falta-treinar' }, treinos > 1 ? `Faltam ${treinos} treinos` : 'Falta 1 treino'),
       h('b', {}, f.nome),
       h('small', {}, [f.dados.classe, nivel > 1 && `nível ${nivel}`, detalhe].filter(Boolean).join(', ')),
-      max > 0 && h('small', { className: 'gasto' }, `Fôlego ${atual} de ${max}`, h('meter', { min: 0, max, value: atual, 'aria-hidden': 'true' })))));
+      max > 0 && h('small', { className: 'gasto' }, `Fôlego ${comSinal(atual)} de ${max}`, h('meter', { min: 0, max, value: atual, 'aria-hidden': 'true' })))));
   return { li, porFoto: (foto) => arte.replaceChildren(h('img', { src: foto, alt: '' })) };
 }
 
