@@ -1,5 +1,5 @@
 // Decisões da extensão, sem falar com o Owlbear nem com o banco.
-import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, comSinal, completar, copiaNova, criticoDaPassiva, custos, dadosAgora, deslocamento, defesaCorpo, atencao, pericia, podeFraturar, podeGastar, semFolego, sortear, temPericia, trocaDaPericia } from '../js/regras.js';
+import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, comSinal, completar, copiaNova, criticoDaPassiva, custos, dadosAgora, desconto, faltaRolarFratura, mudarFolego, riscoDeFratura, rolarFratura, textoDaFratura, deslocamento, defesaCorpo, atencao, pericia, podeFraturar, podeGastar, semFolego, sortear, temPericia, trocaDaPericia } from '../js/regras.js';
 
 const ID = 'app.netlify.meusistemabl';
 // O que fica gravado no token todos na sala conseguem ler: por isso só o vínculo, nunca os números da ficha.
@@ -27,13 +27,13 @@ function emDia(ficha, classes) {
 }
 export function numeros(ficha, classes = []) {
   const f = emDia(ficha, classes);
-  return { folego: `${comSinal(f.folego.atual)}/${f.folego.max}`, aviso: podeFraturar(f) ? 'risco de fratura' : semFolego(f) ? 'sem fôlego' : '', defesa: defesaCorpo(f), atencao: atencao(f), deslocamento: deslocamento(f) };
+  return { folego: `${comSinal(f.folego.atual)}/${f.folego.max}`, aviso: faltaRolarFratura(f) ? 'rolar fratura' : f.fratura ? `fratura ${f.fratura.nome}` : podeFraturar(f) ? 'risco de fratura' : semFolego(f) ? 'sem fôlego' : '', defesa: defesaCorpo(f), atencao: atencao(f), deslocamento: deslocamento(f) };
 }
 // O fôlego como a cola mostra, e quais gastos cabem nele.
 export function folegoDaFicha(ficha, classes = []) {
   const f = emDia(ficha, classes);
   const { atual, max } = f.folego;
-  return { atual, max, texto: `${comSinal(atual)}/${max}`, sem: semFolego(f), fratura: podeFraturar(f), cabe: (quanto) => (quanto > 0 ? podeGastar(f, quanto) : atual < max) };
+  return { atual, max, texto: `${comSinal(atual)}/${max}`, sem: semFolego(f), desconto: desconto(f), fratura: f.fratura ? textoDaFratura(f.fratura) : '', rolar: faltaRolarFratura(f) ? riscoDeFratura(f).ate : 0, cabe: (quanto) => (quanto > 0 ? podeGastar(f, quanto) : atual < max) };
 }
 // O que muda em dados ao gastar (ou devolver, com número negativo) fôlego. Com o nome da habilidade, também faz o sorteio dela.
 export function gastar(ficha, classes, quanto, habilidade) {
@@ -42,7 +42,15 @@ export function gastar(ficha, classes, quanto, habilidade) {
   if (quanto > 0 && !podeGastar(f, quanto)) throw new Error(`${ficha.nome} ainda não rolou o fôlego inicial na ficha.`);
   const hab = habilidade && f.habilidades.find((x) => x.nome === habilidade);
   if (hab?.sorteio) sortear(f, hab, ficha.feitos?.partidas);
-  return { folego: { ...f.folego, atual: Math.min(Math.max(max, atual), atual - quanto) }, sorteio: f.sorteio };
+  mudarFolego(f, Math.min(Math.max(max, atual), atual - quanto));
+  return { folego: f.folego, sorteio: f.sorteio };
+}
+// A rolagem de fratura que ficou pendente: o que saiu e o que muda em dados.
+export function fraturar(ficha, classes, ...dados) {
+  const f = emDia(ficha, classes);
+  const saiu = rolarFratura(f, ficha.feitos?.partidas, ...dados);
+  if (!saiu) throw new Error(`${ficha.nome} não tem fratura para rolar. Alguém já rolou ou o fôlego subiu.`);
+  return { saiu, novo: { folego: f.folego } };
 }
 const nomeNaCola = (f, id) => {
   const troca = trocaDaPericia(f, id);

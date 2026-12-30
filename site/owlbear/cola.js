@@ -3,8 +3,8 @@ import * as banco from '../js/banco.js';
 import { h } from '../js/dom.js';
 import { OBR, avisarQueGravei, comErro, naFila, naMesa } from './mesa.js';
 import { lerClasses } from '../js/telas/classes.js';
-import { SEM_FOLEGO, atributoSorteado, textoSemFolego } from '../js/regras.js';
-import { cola, colaDasHabilidades, fichaDoToken, folegoDaFicha, gastar } from './regras.js';
+import { atributoSorteado, d, textoDaRolagem, textoSemFolego } from '../js/regras.js';
+import { cola, colaDasHabilidades, fichaDoToken, folegoDaFicha, fraturar, gastar } from './regras.js';
 
 const tela = document.getElementById('tela');
 const avisar = (texto) => tela.replaceChildren(h('p', {}, texto));
@@ -34,27 +34,43 @@ function verHabilidades(ficha, classes, botaoDeGasto) {
 function desenhar(ficha, classes) {
   const corpo = h('div', {});
   const quanto = h('b', { role: 'status' });
-  const aviso = h('p', { className: 'sem-folego' });
+  const motivo = h('p', { role: 'status' });
+  const rolar = h('button', { type: 'button', onclick: comErro(() => naFila(async () => {
+    const dados = [d(20), d(10)]; // fora do mexer, que pode rodar de novo: a rolagem é uma só
+    let saiu;
+    ficha = await banco.mexerNaFicha(ficha.id, (atual) => { const r = fraturar(atual, classes, ...dados); saiu = r.saiu; return r.novo; });
+    refazer();
+    avisarQueGravei();
+    const fim = saiu.fraturou ? `fratura ${saiu.nome}!` : 'não fraturou.';
+    await OBR.notification.show(`${ficha.nome}: ${textoDaRolagem(saiu)}: ${fim}`.slice(0, 250), saiu.fraturou ? 'ERROR' : 'SUCCESS');
+  })) });
+  const aviso = h('div', { className: 'sem-folego' }, motivo, rolar);
   // Só os números e os botões mudam ao gastar: a habilidade aberta continua aberta.
   const acertar = () => {
     const folego = folegoDaFicha(ficha, classes);
     quanto.textContent = folego.texto;
-    aviso.hidden = !folego.sem;
-    aviso.textContent = `Sem fôlego${folego.fratura ? ', com risco de fratura' : ''}: −${SEM_FOLEGO.dados} dado e −${SEM_FOLEGO.tudo} em tudo, já descontado. ↓ fica com o menor dado.`;
+    aviso.hidden = !folego.sem && !folego.fratura;
+    const { dados, tudo } = folego.desconto;
+    motivo.textContent = `${folego.fratura || `Sem fôlego: −${dados} dado e −${tudo} em tudo`}. Já descontado; ↓ fica com o menor dado.`;
+    rolar.hidden = !folego.rolar;
+    rolar.textContent = `Rolar fratura (1 a ${folego.rolar} no 1d20)`;
     for (const bt of tela.querySelectorAll('button[value]')) bt.disabled = !folego.cabe(Number(bt.value));
+  };
+  const refazer = () => {
+    if (aba === 'pericias') corpo.replaceChildren(verPericias(ficha, classes)); // o desconto muda os dados e os bônus
+    acertar();
   };
   const botaoDeGasto = (custo, rotulo, nome, habilidade) => h('button', {
     type: 'button', value: custo, 'aria-label': nome,
     onclick: comErro(() => naFila(async () => {
       const antes = folegoDaFicha(ficha, classes);
       ficha = await banco.mexerNaFicha(ficha.id, (atual) => gastar(atual, classes, custo, habilidade));
-      const { sem, fratura, texto } = folegoDaFicha(ficha, classes);
-      if (aba === 'pericias') corpo.replaceChildren(verPericias(ficha, classes)); // ficar sem fôlego muda os dados e os bônus
-      acertar();
+      const { sem, rolar: ate, texto } = folegoDaFicha(ficha, classes);
+      refazer();
       avisarQueGravei();
       const sorteado = habilidade === ficha.dados.sorteio?.nome && atributoSorteado(ficha.dados);
       if (sorteado) await OBR.notification.show(`${habilidade}: +${ficha.dados.sorteio.bonus} em ${sorteado.nome}`.slice(0, 250), 'INFO');
-      if (fratura && custo > 0) await OBR.notification.show(`${ficha.nome} está com ${texto.split('/')[0]} de fôlego: risco de fratura!`.slice(0, 250), 'WARNING');
+      if (ate && custo > 0) await OBR.notification.show(`${ficha.nome} está com ${texto.split('/')[0]} de fôlego: role a fratura!`.slice(0, 250), 'WARNING');
       else if (sem && !antes.sem) await OBR.notification.show(`${ficha.nome} ficou sem fôlego: ${textoSemFolego}.`.slice(0, 250), 'WARNING');
     })),
   }, rotulo);

@@ -155,6 +155,44 @@ test('nível: encerrar a partida dá XP, o mestre soma por fora, a ficha aberta 
   await m.getByText(/nível 2/).waitFor();
 });
 
+test('fratura: rola na ficha depois do gasto, vale até as partidas acabarem, e só o mestre tira antes', async () => {
+  const { mestre, ana, c, criar } = await mesa();
+  const id = await criar(ana, { nome: 'Isagi', numero: 11, dados: { folego: { atual: 1, max: 14 } } });
+  const a = await entrar(ana, `ficha/${id}`);
+  const m = await entrar(mestre, `ficha/${id}`);
+  const rolar = botao(a, 'Rolar fratura');
+  assert.equal(await rolar.isVisible(), false);
+  await a.getByLabel('Fôlego atual').fill('-13');
+  await a.getByText('Risco de fratura: role 1d20, fratura com 16 ou menos.').waitFor();
+  await a.evaluate(() => { const v = [2, 1]; crypto.getRandomValues = (x) => { x[0] = v.shift() - 1; return x; }; });
+  await rolar.click();
+  const fratura = (p, texto) => p.getByText(texto).waitFor();
+  await fratura(a, /1d20 deu 2, e fraturava com 16 ou menos\. Fratura baixa: −1 dado e −3 em tudo, no resto desta partida e em mais 1 partida\./);
+  assert.equal(await rolar.isVisible(), false);
+  assert.equal(await botao(a, 'Tirar fratura').isVisible(), false);
+  await a.getByLabel('Fôlego atual').fill('14');
+  await fratura(m, /^Fratura baixa/);
+  if (process.env.FOTOS) await m.screenshot({ path: `${process.env.FOTOS}/ficha-fratura.png` });
+  // Duas partidas encerradas: a em que quebrou e a do castigo.
+  const times = ok(await mestre.sb.from('times').insert(['Z', 'X'].map((n) => ({ campanha_id: c.id, fase: 1, grupo: 'G', nome: `Time ${n}` }))).select('id'));
+  const jogar = async () => {
+    const p = ok(await mestre.sb.from('partidas').insert({ campanha_id: c.id, fase: 1, time_a: times[0].id, time_b: times[1].id,
+      dados: { a: { nome: 'Z', jogadores: [{ id, nome: 'Isagi' }] }, b: { nome: 'X', jogadores: [] }, gols: [] } }).select('id').single()).id;
+    ok(await mestre.sb.from('partidas').update({ encerrada_em: new Date().toISOString() }).eq('id', p));
+  };
+  await jogar();
+  await fratura(a, 'Fratura baixa: −1 dado e −3 em tudo, por mais 1 partida.');
+  await jogar();
+  await a.getByText(/^Fratura baixa/).waitFor({ state: 'hidden' });
+  // Uma nova, tirada pelo mestre.
+  const { dados } = ok(await ana.sb.from('fichas').select('dados').eq('id', id).single());
+  ok(await ana.sb.from('fichas').update({ dados: { ...dados, folego: { ...dados.folego, fratura: { grau: 2, partida: 2 } } } }).eq('id', id));
+  await fratura(m, /^Fratura grave/);
+  await botao(m, 'Tirar fratura').click();
+  await botao(m.getByRole('dialog'), 'Tirar fratura').click();
+  await a.getByText(/^Fratura grave/).waitFor({ state: 'hidden' });
+});
+
 test('treino: partida encerrada da 1ª fase libera uma escolha, o valor entra na ficha e só o mestre desfaz', async () => {
   const { mestre, ana, c, criar } = await mesa();
   const id = await criar(ana, { nome: 'Isagi', numero: 11 });

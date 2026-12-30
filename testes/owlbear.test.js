@@ -414,24 +414,39 @@ test('fôlego: a dona e o mestre gastam pelo token, e a ficha, o painel e o núm
   await cola.getByText('0/14').waitFor();
   await cola.getByText('Lê o rival').waitFor();
   await ate('o aviso de sem fôlego', () => ana.page.evaluate(() => window.mesa.avisos.some((a) => a.startsWith('Isagi ficou sem fôlego'))));
-  // Continua descendo, e em -5 avisa da fratura. Os dados e os bônus da cola já saem com o desconto.
+  // Continua descendo, e em -5 pede a rolagem de fratura. Os dados e os bônus da cola já saem com o desconto.
   await cola.getByRole('button', { name: 'Perícias' }).click();
   await cola.getByRole('button', { name: 'Gastar 4 de fôlego' }).click();
   await cola.getByText('−4/14').waitFor();
   await cola.getByText(/^Sem fôlego:/).waitFor();
   await cola.getByRole('button', { name: 'Gastar 1 de fôlego' }).click();
   await cola.getByText('−5/14').waitFor();
-  await cola.getByText(/^Sem fôlego, com risco de fratura:/).waitFor();
-  await ate('o aviso de fratura', () => ana.page.evaluate(() => window.mesa.avisos.includes('Isagi está com −5 de fôlego: risco de fratura!')));
+  const rolar = cola.getByRole('button', { name: /^Rolar fratura/ });
+  assert.equal(await rolar.textContent(), 'Rolar fratura (1 a 4 no 1d20)');
+  await ate('o aviso de fratura', () => ana.page.evaluate(() => window.mesa.avisos.includes('Isagi está com −5 de fôlego: role a fratura!')));
   assert.equal(await cola.getByRole('button', { name: 'Gastar 1 de fôlego' }).isDisabled(), false);
   const potencia = () => cola.locator('section').first().innerText();
   assert.match(await potencia(), /Potência\s*2d20[\s\S]*Corpo a Corpo\s*\+9[\s\S]*Chute\s*\+1/);
   assert.match(await cola.locator('section').nth(1).innerText(), /Técnica\s*2d20↓[\s\S]*Pontaria\s*−3/);
-  await ana.page.getByText('Fôlego −5/14 (risco de fratura)').waitFor({ timeout: 3000 });
+  await ana.page.getByText('Fôlego −5/14 (rolar fratura)').waitFor({ timeout: 3000 });
   await ana.page.waitForTimeout(400);
   await foto(ana, 'owlbear-cola-sem-folego');
   assert.deepEqual(await cola.locator('html').evaluate((el) => [Math.max(0, el.scrollHeight - innerHeight), Math.max(0, el.scrollWidth - innerWidth)]), [0, 0]);
-  // Com 1 de fôlego volta tudo, e o mestre também mexe.
+  // Rola uma vez só por gasto. Aqui, com o dado preso: 1 no 1d20 e 10 na gravidade, fratura grave.
+  const prender = (...valores) => cola.locator('html').evaluate((_, v) => { crypto.getRandomValues = (a) => { a[0] = v.shift() - 1; return a; }; }, valores);
+  await prender(1, 10);
+  await rolar.click();
+  await cola.getByText('Fratura grave: −1 dado e −5 em tudo, no resto desta partida e em mais 3 partidas.').waitFor();
+  assert.equal(await rolar.isVisible(), false);
+  assert.match(await potencia(), /Potência\s*2d20[\s\S]*Corpo a Corpo\s*\+7[\s\S]*Chute\s*−1/);
+  await ana.page.getByText('Fôlego −5/14 (fratura grave)').waitFor({ timeout: 3000 });
+  await ana.page.waitForTimeout(400);
+  await foto(ana, 'owlbear-cola-fratura');
+  assert.deepEqual(await cola.locator('html').evaluate((el) => [Math.max(0, el.scrollHeight - innerHeight), Math.max(0, el.scrollWidth - innerWidth)]), [0, 0]);
+  // O fôlego volta e a fratura fica. Sem ela, com 1 de fôlego volta tudo, e o mestre também mexe.
+  const quebrada = await ler();
+  assert.deepEqual(quebrada.folego.rolou, { dado: 1, ate: 4 });
+  await mudar({ ...quebrada, folego: { atual: -5, max: 14 } });
   cola = await abrirCola(mestre, 't1');
   await cola.getByRole('button', { name: 'Devolver 4 de fôlego' }).click();
   await cola.getByRole('button', { name: 'Devolver 1 de fôlego' }).click();

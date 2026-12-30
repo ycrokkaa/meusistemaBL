@@ -142,10 +142,11 @@ test('mestre e jogadora usam o site do começo ao fim', async () => {
   await botao(j, 'Pronto').click();
   await j.getByRole('button', { name: /^Usar Mid air/ }).click();
   assert.equal(await j.getByLabel('Fôlego atual').inputValue(), '1');
-  // Dá para gastar além do que tem: fica negativo, com o desconto nas contas e o aviso de fratura.
+  // Dá para gastar além do que tem: fica negativo, com o desconto nas contas e a rolagem de fratura pendente.
   await j.getByRole('button', { name: /^Usar Mid air/ }).click();
   assert.ok(Number(await j.getByLabel('Fôlego atual').inputValue()) <= -5);
-  await j.getByText(/^Sem fôlego: .*risco de fratura!$/).waitFor();
+  await j.getByText(/^Sem fôlego: /).waitFor();
+  await botao(j, 'Rolar fratura').waitFor();
   await foto(j, '4h-sem-folego-celular');
   await j.getByLabel('Fôlego atual').fill('1');
   await j.getByText(/^Sem fôlego/).waitFor({ state: 'hidden' });

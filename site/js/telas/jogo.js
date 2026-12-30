@@ -11,7 +11,7 @@ const numero = (rotulo, valor, min, max, mudar) => h('input', {
 });
 
 // emprestada: NPC na mão de um jogador. Ele usa o fôlego e as habilidades; o resto só lê, porque o banco também não grava.
-export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada = false) {
+export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada = false, semCampanha = false) {
   const contas = []; // textos calculados: refeitos a cada mudança, sem tirar o foco de quem digita
   const conta = (el, fazer) => { contas.push(() => fazer(el)); fazer(el); return el; };
   // Mostra o valor da ficha num campo, menos naquele em que a pessoa está digitando.
@@ -19,7 +19,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
   const mudou = () => { R.acompanharFolego(f); contas.forEach((refazer) => refazer()); salvar(); };
 
   /* fôlego */
-  const atual = ligado(numero('Fôlego atual', f.folego.atual, R.FOLEGO_MINIMO, 999, (v) => { f.folego.atual = v; mudou(); }), () => f.folego.atual);
+  const atual = ligado(numero('Fôlego atual', f.folego.atual, R.FOLEGO_MINIMO, 999, (v) => { R.mudarFolego(f, v); mudou(); }), () => f.folego.atual);
   const maximo = ligado(numero('Fôlego máximo', f.folego.max, 0, 999, (v) => { f.folego.max = v; mudou(); }), () => f.folego.max);
   const doFolego = R.ATRIBUTOS.filter((a) => R.ATRIBUTOS_DO_FOLEGO.includes(a.id));
   const rolar = h('div', { className: 'rolar', role: 'group', 'aria-label': 'Rolar fôlego inicial com' }, doFolego.map((a) =>
@@ -27,7 +27,7 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
       (el) => trocarTexto(el, `${a.nome} +${R.folegoDoAtributo(f, a.id)}`))));
   const somarFolego = (v) => {
     const teto = Math.max(f.folego.max, f.folego.atual);
-    f.folego.atual = Math.min(teto, f.folego.atual + v);
+    R.mudarFolego(f, Math.min(teto, f.folego.atual + v));
     atual.value = f.folego.atual;
     mudou();
   };
@@ -48,8 +48,24 @@ export function painelDoJogo(f, feitos, salvar, souMestre, lerPegas, emprestada 
       el.classList.toggle('baixo', max > 0 && tem / max <= 0.25);
     }),
     conta(h('p', { className: 'exausto', role: 'status' }), (el) => {
-      el.textContent = R.semFolego(f) ? `Sem fôlego: ${R.textoSemFolego}. As contas da ficha já mostram isso.${R.podeFraturar(f) ? ' Com risco de fratura!' : ''}` : '';
+      el.textContent = R.semFolego(f) ? `Sem fôlego: ${R.textoSemFolego}. As contas da ficha já mostram isso.${f.fratura ? ' Não soma com a fratura: vale o pior.' : ''}` : '';
     }));
+  // Fratura: à vista em qualquer aba enquanto falta rolar ou enquanto dura.
+  const rolarFratura = h('button', { type: 'button', onclick: () => { R.rolarFratura(f, feitos.partidas); mudou(); } }, 'Rolar fratura');
+  const curar = h('button', { type: 'button', onclick: () => confirmar('Tirar a fratura?', 'O desconto sai na hora, sem esperar as partidas.', 'Tirar fratura', () => { R.curarFratura(f); mudou(); }) }, 'Tirar fratura');
+  folego.append(conta(h('div', { className: 'fratura' }, h('p', { role: 'status' }), rolarFratura, curar), (el) => {
+    const falta = R.faltaRolarFratura(f);
+    const { rolou } = f.folego;
+    const texto = [
+      falta && `Risco de fratura: role 1d20, fratura com ${R.riscoDeFratura(f).ate} ou menos.`,
+      rolou && `${R.textoDaRolagem(rolou)}${rolou.dado > rolou.ate ? ': não fraturou' : ''}.`,
+      f.fratura && `${R.textoDaFratura(f.fratura)}.`,
+    ].filter(Boolean).join(' ');
+    el.classList.toggle('valendo', Boolean(texto));
+    if (el.firstChild.textContent !== texto) el.firstChild.textContent = texto;
+    rolarFratura.hidden = !falta;
+    curar.hidden = !f.fratura || !(souMestre || semCampanha);
+  }));
   // Bônus sorteado por habilidade: à vista em qualquer aba até acabar.
   folego.append(conta(h('div', { className: 'sorteado' }, h('p', { role: 'status' }),
     h('button', { type: 'button', onclick: () => { R.passarTurno(f); mudou(); } }, 'Passou 1 turno'),
