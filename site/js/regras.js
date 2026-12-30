@@ -125,7 +125,7 @@ export function dadosAgora(f, ...atributos) {
 // ============ FRATURA ============
 // Cada gasto que termina em RISCO_DE_FRATURA ou menos deixa uma rolagem pendente, em folego.risco.
 // Tudo fica dentro de folego porque é o que o banco deixa gravar de um NPC emprestado:
-//   risco: true, falta rolar; rolou: { dado, ate }, a última rolagem; fratura: { grau, partida }, com as partidas que a ficha tinha.
+//   risco: true, falta rolar; rolou: { dado, ate }, a última rolagem; fratura: { grau, partida, fora }, com as partidas que a ficha tinha.
 export const FRATURAS = [
   { nome: 'baixa', gravidade: 'até 6', dados: 1, tudo: 3, partidas: 1 },
   { nome: 'média', gravidade: '7 a 9', dados: 1, tudo: 4, partidas: 2 },
@@ -142,7 +142,7 @@ export function mudarFolego(f, atual) {
   f.folego = { ...f.folego, atual };
   if (!podeFraturar(f)) { delete f.folego.risco; delete f.folego.rolou; } else if (gastou) { f.folego.risco = true; delete f.folego.rolou; }
 }
-// Quem já está fraturado sobe um grau, sem rolar a gravidade, e a contagem recomeça.
+// Quem já está fraturado sobe um grau, sem rolar a gravidade, e a contagem recomeça. Quem já está com a grave sai da partida.
 export function rolarFratura(f, partidas = 0, dado = d(20), gravidade = d(10)) {
   if (!faltaRolarFratura(f)) return null;
   const { ate, soma } = riscoDeFratura(f);
@@ -151,8 +151,9 @@ export function rolarFratura(f, partidas = 0, dado = d(20), gravidade = d(10)) {
   f.folego = { ...folego, rolou: { dado, ate } };
   if (dado > ate) return { dado, ate, fraturou: false };
   const grau = antes ? Math.min(antes.grau + 1, FRATURAS.length - 1) : grauDaGravidade(gravidade + soma);
-  f.folego.fratura = { grau, partida: partidas };
-  return { dado, ate, fraturou: true, ...FRATURAS[grau], ...(!antes && { gravidade: gravidade + soma }) };
+  const fora = antes?.grau === grau; // já estava no último grau
+  f.folego.fratura = { grau, partida: partidas, ...(fora && { fora }) };
+  return { dado, ate, fraturou: true, fora, ...FRATURAS[grau], ...(!antes && { gravidade: gravidade + soma }) };
 }
 export const curarFratura = (f) => { const { fratura, ...folego } = f.folego; f.folego = folego; };
 // Vale no resto da partida em que aconteceu e depois nas partidas inteiras do grau. Só conta partida encerrada que o personagem jogou.
@@ -160,11 +161,13 @@ function fraturaAgora({ fratura }, partidas = 0) {
   const tipo = FRATURAS[fratura?.grau];
   if (!tipo) return null;
   const faltam = fratura.partida + 1 + tipo.partidas - partidas;
-  return faltam > 0 ? { ...tipo, grau: fratura.grau, faltam: Math.min(faltam, tipo.partidas), nestaPartida: faltam > tipo.partidas } : null;
+  return faltam > 0 ? { ...tipo, grau: fratura.grau, faltam: Math.min(faltam, tipo.partidas), nestaPartida: faltam > tipo.partidas, fora: Boolean(fratura.fora) && faltam > tipo.partidas } : null;
 }
 const emPartidas = (n) => `${n} partida${n > 1 ? 's' : ''}`;
-export const textoDaFratura = ({ nome, dados: n, tudo, faltam, nestaPartida }) =>
-  `Fratura ${nome}: −${n} dado e −${tudo} em tudo, ${nestaPartida ? `no resto desta partida e em mais ${emPartidas(faltam)}` : `por mais ${emPartidas(faltam)}`}`;
+export const textoDaFratura = ({ nome, dados: n, tudo, faltam, nestaPartida, fora }) => (fora
+  ? `Fratura ${nome} de novo: fora desta partida. Depois, −${n} dado e −${tudo} em tudo por mais ${emPartidas(faltam)}`
+  : `Fratura ${nome}: −${n} dado e −${tudo} em tudo, ${nestaPartida ? `no resto desta partida e em mais ${emPartidas(faltam)}` : `por mais ${emPartidas(faltam)}`}`);
+export const nomeDaFratura = ({ nome, fora }) => (fora ? 'fora da partida' : `fratura ${nome}`);
 export const textoDaRolagem = ({ dado, ate }) => `1d20 deu ${dado}, e fraturava com ${ate} ou menos`;
 
 // O que sai de tudo agora. Fôlego e fratura não somam: vale o pior dos dois.

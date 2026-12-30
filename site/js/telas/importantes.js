@@ -147,7 +147,7 @@ export const fratura = () => [
     { ajuda: `Role a cada gasto que deixar o fôlego em ${comSinal(RISCO_DE_FRATURA)} ou menos. Fraturou, role a gravidade na tabela seguinte.` }),
   quadro('Tipos de fratura', ['Gravidade', 'Fratura', 'Em todos os testes', 'Dura'],
     FRATURAS.map(({ gravidade, nome, dados: n, tudo, partidas }) => [gravidade, nome[0].toUpperCase() + nome.slice(1), `−${n} dado e −${tudo}`, `${partidas} partida${partidas > 1 ? 's' : ''}`]),
-    { ajuda: 'Vale no resto da partida em que aconteceu e depois pelas partidas da tabela, mesmo mudando de fase. Só conta partida que o personagem jogou. Não soma com o fôlego negativo: vale o pior dos dois. Fraturou de novo, sobe um grau e a contagem recomeça.' }),
+    { ajuda: 'Vale no resto da partida em que aconteceu e depois pelas partidas da tabela, mesmo mudando de fase. Só conta partida que o personagem jogou. Não soma com o fôlego negativo: vale o pior dos dois. Fraturou de novo, sobe um grau e a contagem recomeça. Quem já está com a grave e fratura de novo sai da partida.' }),
 ];
 
 export function abaImportantes() {

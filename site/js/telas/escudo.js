@@ -1,7 +1,7 @@
 // Escudo do mestre: goleiro, dados, tabelas de consulta, fôlego do elenco e notas que só o mestre lê.
 import { h, campo } from '../dom.js';
 import * as banco from '../banco.js';
-import { atualizarTextos, completar, pericia, d, dadosAgora, comSinal, desconto, RISCO_DE_FRATURA, textoSemFolego, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
+import { atualizarTextos, completar, pericia, d, dadosAgora, comSinal, desconto, nomeDaFratura, RISCO_DE_FRATURA, textoSemFolego, deslocamento, defesaCorpo, atencao, rolar, GOLEIROS, RECUPERAR_FOLEGO } from '../regras.js';
 import * as F from '../fases.js';
 import { viva, mudou } from '../vivo.js';
 import { marcarGol } from './partidas.js';
@@ -74,7 +74,7 @@ function elenco(fichas, classes) {
         h('tbody', {}, linhas.map(({ id: ficha, nome, d: f }) => {
           const teste = (id, ...atributos) => { const { n, menor } = dadosAgora(f, ...atributos); return `${menor ? 'menor de ' : ''}${n}d ${sinal(pericia(f, id))}`; };
           return h('tr', { className: desconto(f).tudo ? 'fora' : '' }, h('th', { scope: 'row' }, h('a', { href: `#/ficha/${ficha}` }, nome)),
-            [`${comSinal(f.folego.atual)} de ${f.folego.max}${f.fratura ? `, fratura ${f.fratura.nome}` : ''}`, `${deslocamento(f)} m`, defesaCorpo(f), atencao(f), teste('reflexo', 'agilidade'), teste('roubo', 'velocidade', 'agilidade'), teste('visao', 'conhecimento'), teste('intuicao', 'tecnica')].map((t) => h('td', {}, t)));
+            [`${comSinal(f.folego.atual)} de ${f.folego.max}${f.fratura ? `, ${nomeDaFratura(f.fratura)}` : ''}`, `${deslocamento(f)} m`, defesaCorpo(f), atencao(f), teste('reflexo', 'agilidade'), teste('roubo', 'velocidade', 'agilidade'), teste('visao', 'conhecimento'), teste('intuicao', 'tecnica')].map((t) => h('td', {}, t)));
         }))))
       : h('p', { className: 'vazio' }, 'As fichas da campanha aparecem aqui.'));
 }

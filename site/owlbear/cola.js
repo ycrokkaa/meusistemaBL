@@ -41,7 +41,7 @@ function desenhar(ficha, classes) {
     ficha = await banco.mexerNaFicha(ficha.id, (atual) => { const r = fraturar(atual, classes, ...dados); saiu = r.saiu; return r.novo; });
     refazer();
     avisarQueGravei();
-    const fim = saiu.fraturou ? `fratura ${saiu.nome}!` : 'não fraturou.';
+    const fim = saiu.fora ? 'fratura grave de novo, fora da partida!' : saiu.fraturou ? `fratura ${saiu.nome}!` : 'não fraturou.';
     await OBR.notification.show(`${ficha.nome}: ${textoDaRolagem(saiu)}: ${fim}`.slice(0, 250), saiu.fraturou ? 'ERROR' : 'SUCCESS');
   })) });
   const aviso = h('div', { className: 'sem-folego' }, motivo, rolar);

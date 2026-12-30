@@ -55,6 +55,13 @@ test('fratura: grau pela gravidade, sobe se fraturar de novo, não soma com o f�
   R.mudarFolego(denovo, -5);
   assert.equal(R.rolarFratura(denovo, 3, 4, 1).nome, 'grave');
   assert.deepEqual([denovo.fratura.nestaPartida, denovo.fratura.faltam], [true, 3]);
+  assert.equal(denovo.fratura.fora, false);
+  // Já com a grave: sai da partida, e a contagem recomeça. Encerrada a partida, volta com o desconto.
+  R.mudarFolego(denovo, -6);
+  assert.equal(R.rolarFratura(denovo, 3, 1, 1).fora, true);
+  assert.equal(R.textoDaFratura(denovo.fratura), 'Fratura grave de novo: fora desta partida. Depois, −1 dado e −5 em tudo por mais 3 partidas');
+  const volta = R.completar(structuredClone(denovo), { partidas: 4 }).fratura;
+  assert.deepEqual([volta.fora, volta.faltam], [false, 3]);
   R.curarFratura(denovo);
   assert.equal(denovo.fratura, null);
   assert.deepEqual(R.completar(structuredClone(f), { partidas: 2 }), f);

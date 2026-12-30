@@ -1,5 +1,5 @@
 // Decisões da extensão, sem falar com o Owlbear nem com o banco.
-import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, comSinal, completar, copiaNova, criticoDaPassiva, custos, dadosAgora, desconto, faltaRolarFratura, mudarFolego, riscoDeFratura, rolarFratura, textoDaFratura, deslocamento, defesaCorpo, atencao, pericia, podeFraturar, podeGastar, semFolego, sortear, temPericia, trocaDaPericia } from '../js/regras.js';
+import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, comSinal, completar, copiaNova, criticoDaPassiva, custos, dadosAgora, desconto, faltaRolarFratura, mudarFolego, nomeDaFratura, riscoDeFratura, rolarFratura, textoDaFratura, deslocamento, defesaCorpo, atencao, pericia, podeFraturar, podeGastar, semFolego, sortear, temPericia, trocaDaPericia } from '../js/regras.js';
 
 const ID = 'app.netlify.meusistemabl';
 // O que fica gravado no token todos na sala conseguem ler: por isso só o vínculo, nunca os números da ficha.
@@ -27,7 +27,7 @@ function emDia(ficha, classes) {
 }
 export function numeros(ficha, classes = []) {
   const f = emDia(ficha, classes);
-  return { folego: `${comSinal(f.folego.atual)}/${f.folego.max}`, aviso: faltaRolarFratura(f) ? 'rolar fratura' : f.fratura ? `fratura ${f.fratura.nome}` : podeFraturar(f) ? 'risco de fratura' : semFolego(f) ? 'sem fôlego' : '', defesa: defesaCorpo(f), atencao: atencao(f), deslocamento: deslocamento(f) };
+  return { folego: `${comSinal(f.folego.atual)}/${f.folego.max}`, aviso: faltaRolarFratura(f) ? 'rolar fratura' : f.fratura ? nomeDaFratura(f.fratura) : podeFraturar(f) ? 'risco de fratura' : semFolego(f) ? 'sem fôlego' : '', defesa: defesaCorpo(f), atencao: atencao(f), deslocamento: deslocamento(f) };
 }
 // O fôlego como a cola mostra, e quais gastos cabem nele.
 export function folegoDaFicha(ficha, classes = []) {
