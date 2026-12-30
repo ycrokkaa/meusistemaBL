@@ -114,13 +114,13 @@ test('duas fases, da criação dos times até as artes', async () => {
   await ir(m, 'escudo');
   await m.getByRole('heading', { name: 'Time Z 2 x 1 Time X' }).waitFor();
   assert.match(await botao(m, 'Drible de Bachira').innerText(), /3/);
-  assert.match(await botao(m, 'Chute sem gol de Barou').innerText(), /2/); // só XP: os pontos dele seguem 5
-  for (let i = 0; i < 3; i++) await botao(m, 'Roubo de Bachira').click();
+  assert.match(await botao(m, 'Chute sem gol de Barou').innerText(), /2/); // só XP: os pontos dele seguem 7
+  for (let i = 0; i < 4; i++) await botao(m, 'Roubo de Bachira').click();
   await gol(m, 'Barou');
   await m.getByRole('heading', { name: 'Time Z 2 x 2 Time X' }).waitFor();
   const linha = (nome) => m.getByRole('region', { name: 'Pontos da 1ª fase' }).getByRole('row', { name: new RegExp(nome) });
-  assert.match(await linha('Bachira').innerText(), /na frente\s+6\s+0\s+1\s+3\s+3/);
-  assert.match(await linha('Barou').innerText(), /na frente\s+5\s+2\s+0\s+0\s+1/);
+  assert.match(await linha('Bachira').innerText(), /na frente\s+7\s+0\s+1\s+3\s+4/);
+  assert.match(await linha('Barou').innerText(), /na frente\s+7\s+2\s+0\s+0\s+1/);
   await foto(m, 'c1-escudo');
   await ir(m, 'partidas');
   await m.getByRole('link', { name: /Time Z/ }).first().click();

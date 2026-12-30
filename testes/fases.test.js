@@ -27,9 +27,9 @@ test('tabela do grupo: pontos, saldo, jogos que faltam e quem tem mais pontos em
   assert.deepEqual(g.faltam.map((p) => p.map((t) => t.id)), [['X', 'Y']]);
   assert.deepEqual(g.linhas[2].melhores, []); // sem as contagens, que só o mestre recebe
   const quemPassa = (contagens) => F.grupos([x, y, z], jogos, contagens)[0].linhas[2].melhores.map((a) => [a.nome, a.pontos]);
-  assert.deepEqual(quemPassa([]), [['Isagi', 4]]);
-  // Bachira não fez gol, mas passa com 1 assistência e 4 roubos.
-  assert.deepEqual(quemPassa([{ partida_id: jogos[0].id, jogador_id: 'Bachira', dribles: 0, roubos: 4 }]), [['Bachira', 6]]);
+  assert.deepEqual(quemPassa([]), [['Isagi', 6]]);
+  // Bachira não fez gol, mas passa com 1 assistência e 5 roubos.
+  assert.deepEqual(quemPassa([{ partida_id: jogos[0].id, jogador_id: 'Bachira', dribles: 0, roubos: 5 }]), [['Bachira', 7]]);
   assert.deepEqual(F.artilharia(jogos, 1).map((a) => [a.nome, a.pontos]), [['Barou', 600], ['Isagi', 600], ['Niko', 300], ['Bachira', 150]]);
 });
 
@@ -38,10 +38,10 @@ test('pontos do jogador: drible que sobra vai para a outra partida, e empate é 
   const jogos = [jogo(x, y, [gol('a', 'Barou'), gol('b', 'Barou', null, true)]), { ...jogo(x, y, []), encerrada_em: null }];
   const conta = (i, jogador_id, dribles, roubos) => ({ partida_id: jogos[i].id, jogador_id, dribles, roubos });
   const pontos = (...c) => F.pontuacao(jogos, c, 1).map((j) => [j.nome, j.pontos]);
-  assert.deepEqual(pontos(conta(0, 'Kira', 1, 0), conta(1, 'Kira', 1, 1)), [['Barou', 2], ['Kira', 2]]);
-  assert.deepEqual(pontos(conta(0, 'Niko', 3, 0)), [['Barou', 2], ['Niko', 1]]);
+  assert.deepEqual(pontos(conta(0, 'Kira', 1, 0), conta(1, 'Kira', 1, 1)), [['Barou', 3], ['Kira', 2]]);
+  assert.deepEqual(pontos(conta(0, 'Niko', 3, 0)), [['Barou', 3], ['Niko', 1]]);
   assert.deepEqual(F.pontuacao(jogos, [], 2), []);
-  assert.deepEqual(F.melhoresDoTime(F.pontuacao(jogos, [conta(0, 'Kira', 0, 2)], 1)).map((j) => j.nome), ['Barou']);
+  assert.deepEqual(F.melhoresDoTime(F.pontuacao(jogos, [conta(0, 'Kira', 0, 3)], 1)).map((j) => j.nome), ['Barou']);
   const [a, b] = ['Kira', 'Barou'].map((nome) => ({ nome, pontos: 3, gols: 1 }));
   assert.equal(F.melhoresDoTime([a, b]).length, 2);
 });
