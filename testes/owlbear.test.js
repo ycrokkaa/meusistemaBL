@@ -443,6 +443,15 @@ test('fôlego: a dona e o mestre gastam pelo token, e a ficha, o painel e o núm
   await ana.page.waitForTimeout(400);
   await foto(ana, 'owlbear-cola-fratura');
   assert.deepEqual(await cola.locator('html').evaluate((el) => [Math.max(0, el.scrollHeight - innerHeight), Math.max(0, el.scrollWidth - innerWidth)]), [0, 0]);
+  // Fraturou com a grave: fora da partida.
+  await cola.getByRole('button', { name: 'Gastar 1 de fôlego' }).click();
+  await prender(1, 1);
+  await rolar.click();
+  await cola.getByText(/^Fratura grave de novo: fora desta partida\./).waitFor();
+  await ana.page.getByText('Fôlego −6/14 (fora da partida)').waitFor({ timeout: 3000 });
+  await ate('o aviso de fora', () => ana.page.evaluate(() => window.mesa.avisos.some((a) => a.endsWith('fratura grave de novo, fora da partida!'))));
+  await ana.page.waitForTimeout(400);
+  await foto(ana, 'owlbear-cola-fora');
   // O fôlego volta e a fratura fica. Sem ela, com 1 de fôlego volta tudo, e o mestre também mexe.
   const quebrada = await ler();
   assert.deepEqual(quebrada.folego.rolou, { dado: 1, ate: 4 });
