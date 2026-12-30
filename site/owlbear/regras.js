@@ -1,5 +1,5 @@
 // Decisões da extensão, sem falar com o Owlbear nem com o banco.
-import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, completar, copiaNova, criticoDaPassiva, custos, dados, deslocamento, defesaCorpo, atencao, pericia, sortear, temPericia, trocaDaPericia } from '../js/regras.js';
+import { ATRIBUTOS, PERICIAS, MENOS_NA_COPIA_NOVA, atualizarTextos, comSinal, completar, copiaNova, criticoDaPassiva, custos, dadosAgora, deslocamento, defesaCorpo, atencao, pericia, podeFraturar, podeGastar, semFolego, sortear, temPericia, trocaDaPericia } from '../js/regras.js';
 
 const ID = 'app.netlify.meusistemabl';
 // O que fica gravado no token todos na sala conseguem ler: por isso só o vínculo, nunca os números da ficha.
@@ -27,14 +27,19 @@ function emDia(ficha, classes) {
 }
 export function numeros(ficha, classes = []) {
   const f = emDia(ficha, classes);
-  return { folego: `${f.folego.atual}/${f.folego.max}`, defesa: defesaCorpo(f), atencao: atencao(f), deslocamento: deslocamento(f) };
+  return { folego: `${comSinal(f.folego.atual)}/${f.folego.max}`, aviso: podeFraturar(f) ? 'risco de fratura' : semFolego(f) ? 'sem fôlego' : '', defesa: defesaCorpo(f), atencao: atencao(f), deslocamento: deslocamento(f) };
 }
-export const folegoDaFicha = (ficha, classes = []) => emDia(ficha, classes).folego;
+// O fôlego como a cola mostra, e quais gastos cabem nele.
+export function folegoDaFicha(ficha, classes = []) {
+  const f = emDia(ficha, classes);
+  const { atual, max } = f.folego;
+  return { atual, max, texto: `${comSinal(atual)}/${max}`, sem: semFolego(f), fratura: podeFraturar(f), cabe: (quanto) => (quanto > 0 ? podeGastar(f, quanto) : atual < max) };
+}
 // O que muda em dados ao gastar (ou devolver, com número negativo) fôlego. Com o nome da habilidade, também faz o sorteio dela.
 export function gastar(ficha, classes, quanto, habilidade) {
   const f = emDia(ficha, classes);
   const { atual, max } = f.folego;
-  if (atual < quanto) throw new Error(`${ficha.nome} só tem ${atual} de fôlego.`);
+  if (quanto > 0 && !podeGastar(f, quanto)) throw new Error(`${ficha.nome} ainda não rolou o fôlego inicial na ficha.`);
   const hab = habilidade && f.habilidades.find((x) => x.nome === habilidade);
   if (hab?.sorteio) sortear(f, hab, ficha.feitos?.partidas);
   return { folego: { ...f.folego, atual: Math.min(Math.max(max, atual), atual - quanto) }, sorteio: f.sorteio };
@@ -48,9 +53,9 @@ const nomeNaCola = (f, id) => {
 // Cola das perícias: os dados são do atributo, então aparecem uma vez só; cada perícia mostra o bônus.
 export function cola(ficha, classes = []) {
   const f = emDia(ficha, classes);
-  return ATRIBUTOS.map((a) => ({
+  return ATRIBUTOS.map((a) => ({ a, ...dadosAgora(f, a.id) })).map(({ a, n, menor }) => ({
     nome: a.nome,
-    dados: `${dados(f.atributos[a.id])}d20`,
+    dados: `${n}d20${menor ? '↓' : ''}`,
     pericias: a.pericias.filter((id) => temPericia(f, id)).map((id) => ({ nome: nomeNaCola(f, id), bonus: `${pericia(f, id) < 0 ? '−' : '+'}${Math.abs(pericia(f, id))}` })),
   }));
 }
@@ -69,7 +74,7 @@ export function colaDasHabilidades(ficha, classes) {
 }
 export function textoDoSelo(ficha, classes) {
   const n = numeros(ficha, classes);
-  return `Fôlego ${n.folego}\nDefesa ${n.defesa} | Atenção ${n.atencao} | ${n.deslocamento} m`;
+  return `Fôlego ${n.folego}${n.aviso && ` (${n.aviso})`}\nDefesa ${n.defesa} | Atenção ${n.atencao} | ${n.deslocamento} m`;
 }
 
 // O que o mestre precisa mudar no token, ou nulo. O Owlbear só deixa o mestre esconder e mostrar.

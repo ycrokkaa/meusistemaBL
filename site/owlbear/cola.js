@@ -3,7 +3,7 @@ import * as banco from '../js/banco.js';
 import { h } from '../js/dom.js';
 import { OBR, avisarQueGravei, comErro, naFila, naMesa } from './mesa.js';
 import { lerClasses } from '../js/telas/classes.js';
-import { atributoSorteado } from '../js/regras.js';
+import { SEM_FOLEGO, atributoSorteado, textoSemFolego } from '../js/regras.js';
 import { cola, colaDasHabilidades, fichaDoToken, folegoDaFicha, gastar } from './regras.js';
 
 const tela = document.getElementById('tela');
@@ -34,21 +34,28 @@ function verHabilidades(ficha, classes, botaoDeGasto) {
 function desenhar(ficha, classes) {
   const corpo = h('div', {});
   const quanto = h('b', { role: 'status' });
+  const aviso = h('p', { className: 'sem-folego' });
   // Só os números e os botões mudam ao gastar: a habilidade aberta continua aberta.
   const acertar = () => {
-    const { atual, max } = folegoDaFicha(ficha, classes);
-    quanto.textContent = `${atual}/${max}`;
-    for (const bt of tela.querySelectorAll('button[value]')) bt.disabled = Number(bt.value) > 0 ? atual < Number(bt.value) : atual >= max;
+    const folego = folegoDaFicha(ficha, classes);
+    quanto.textContent = folego.texto;
+    aviso.hidden = !folego.sem;
+    aviso.textContent = `Sem fôlego${folego.fratura ? ', com risco de fratura' : ''}: −${SEM_FOLEGO.dados} dado e −${SEM_FOLEGO.tudo} em tudo, já descontado. ↓ fica com o menor dado.`;
+    for (const bt of tela.querySelectorAll('button[value]')) bt.disabled = !folego.cabe(Number(bt.value));
   };
   const botaoDeGasto = (custo, rotulo, nome, habilidade) => h('button', {
     type: 'button', value: custo, 'aria-label': nome,
     onclick: comErro(() => naFila(async () => {
+      const antes = folegoDaFicha(ficha, classes);
       ficha = await banco.mexerNaFicha(ficha.id, (atual) => gastar(atual, classes, custo, habilidade));
+      const { sem, fratura, texto } = folegoDaFicha(ficha, classes);
+      if (aba === 'pericias') corpo.replaceChildren(verPericias(ficha, classes)); // ficar sem fôlego muda os dados e os bônus
       acertar();
       avisarQueGravei();
       const sorteado = habilidade === ficha.dados.sorteio?.nome && atributoSorteado(ficha.dados);
       if (sorteado) await OBR.notification.show(`${habilidade}: +${ficha.dados.sorteio.bonus} em ${sorteado.nome}`.slice(0, 250), 'INFO');
-      if (custo > 0 && ficha.dados.folego.atual === 0) await OBR.notification.show(`${ficha.nome} está exausto: 2 rodadas sem agir nem reagir.`.slice(0, 250), 'WARNING');
+      if (fratura && custo > 0) await OBR.notification.show(`${ficha.nome} está com ${texto.split('/')[0]} de fôlego: risco de fratura!`.slice(0, 250), 'WARNING');
+      else if (sem && !antes.sem) await OBR.notification.show(`${ficha.nome} ficou sem fôlego: ${textoSemFolego}.`.slice(0, 250), 'WARNING');
     })),
   }, rotulo);
   const botoes = Object.entries(ABAS).map(([id, [nome]]) => h('button', { type: 'button', onclick: () => abrir(id) }, nome));
@@ -62,6 +69,7 @@ function desenhar(ficha, classes) {
   tela.replaceChildren(
     h('div', { className: 'gastar', role: 'group', 'aria-label': 'Fôlego' }, h('span', {}, 'Fôlego'), quanto,
       [4, 1, -1, -4].map((n) => botaoDeGasto(n, n > 0 ? `−${n}` : `+${-n}`, n > 0 ? `Gastar ${n} de fôlego` : `Devolver ${-n} de fôlego`))),
+    aviso,
     h('div', { className: 'trocar' }, botoes), corpo);
   abrir(aba);
 }

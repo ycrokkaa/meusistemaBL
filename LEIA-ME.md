@@ -94,6 +94,8 @@ Na partida em que foi feita, ela custa 2/3 do fôlego e os bônus valem 2 a meno
 
 **Rolar fôlego inicial** aparece enquanto o máximo é 0: 1d6 + 10 + metade da Potência, da Agilidade ou da Técnica, arredondada para baixo. O jogador escolhe o atributo ao rolar; se ele mudar depois, o máximo acompanha. Para escolher de novo, ponha o máximo em 0. Quem digitou o fôlego à mão fica com o número que digitou.
 
+O fôlego pode ficar negativo. De 0 para baixo, o personagem fica com -1 dado e -3 em tudo (`SEM_FOLEGO`), até voltar a 1; quem só tem 1 dado rola 2 e fica com o menor. De -5 para baixo (`RISCO_DE_FRATURA`), o site e o Owlbear avisam do risco de fratura. As rolagens, o deslocamento, a defesa, a DT de atenção, o escudo e o Owlbear já saem com o desconto; a nota da carta não muda.
+
 ## Classes
 
 Nomes, pontos, passivas e habilidades ficam no banco, na tabela `classes`, e são a versão que vale. Quem edita muda pela tela **Editar classes**, no alto do site. A migração `classes_iniciais` é só o ponto de partida: não a use para atualizar um banco em uso.

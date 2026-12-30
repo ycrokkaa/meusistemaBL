@@ -17,7 +17,7 @@ const token = (mais = {}) => ({
 /* ---------- decisões ---------- */
 test('números da ficha saem das mesmas contas do site', () => {
   const ficha = { dados: { atributosDeZero: true, atributos: { velocidade: 4, agilidade: 3, conhecimento: 2 }, pericias: { corrida: 2, reflexo: 1, visao: 2 }, folego: { atual: 9, max: 14 } } };
-  assert.deepEqual(r.numeros(ficha), { folego: '9/14', defesa: 12, atencao: 15, deslocamento: 16 });
+  assert.deepEqual(r.numeros(ficha), { folego: '9/14', aviso: '', defesa: 12, atencao: 15, deslocamento: 16 });
 });
 
 test('a cola tem os dados do atributo, o bônus da perícia e só as perícias de classe de quem tem', () => {
@@ -413,12 +413,33 @@ test('fôlego: a dona e o mestre gastam pelo token, e a ficha, o painel e o núm
   await cola.getByRole('button', { name: 'Usar Análise sistemática, gasta 8 de fôlego' }).click();
   await cola.getByText('0/14').waitFor();
   await cola.getByText('Lê o rival').waitFor();
-  assert.equal(await cola.getByRole('button', { name: 'Gastar 1 de fôlego' }).isDisabled(), true);
-  await ate('o aviso de exausto', () => ana.page.evaluate(() => window.mesa.avisos.some((a) => a.startsWith('Isagi está exausto'))));
+  await ate('o aviso de sem fôlego', () => ana.page.evaluate(() => window.mesa.avisos.some((a) => a.startsWith('Isagi ficou sem fôlego'))));
+  // Continua descendo, e em -5 avisa da fratura. Os dados e os bônus da cola já saem com o desconto.
   await cola.getByRole('button', { name: 'Perícias' }).click();
+  await cola.getByRole('button', { name: 'Gastar 4 de fôlego' }).click();
+  await cola.getByText('−4/14').waitFor();
+  await cola.getByText(/^Sem fôlego:/).waitFor();
+  await cola.getByRole('button', { name: 'Gastar 1 de fôlego' }).click();
+  await cola.getByText('−5/14').waitFor();
+  await cola.getByText(/^Sem fôlego, com risco de fratura:/).waitFor();
+  await ate('o aviso de fratura', () => ana.page.evaluate(() => window.mesa.avisos.includes('Isagi está com −5 de fôlego: risco de fratura!')));
+  assert.equal(await cola.getByRole('button', { name: 'Gastar 1 de fôlego' }).isDisabled(), false);
+  const potencia = () => cola.locator('section').first().innerText();
+  assert.match(await potencia(), /Potência\s*2d20[\s\S]*Corpo a Corpo\s*\+9[\s\S]*Chute\s*\+1/);
+  assert.match(await cola.locator('section').nth(1).innerText(), /Técnica\s*2d20↓[\s\S]*Pontaria\s*−3/);
+  await ana.page.getByText('Fôlego −5/14 (risco de fratura)').waitFor({ timeout: 3000 });
+  await ana.page.waitForTimeout(400);
+  await foto(ana, 'owlbear-cola-sem-folego');
+  assert.deepEqual(await cola.locator('html').evaluate((el) => [Math.max(0, el.scrollHeight - innerHeight), Math.max(0, el.scrollWidth - innerWidth)]), [0, 0]);
+  // Com 1 de fôlego volta tudo, e o mestre também mexe.
   cola = await abrirCola(mestre, 't1');
   await cola.getByRole('button', { name: 'Devolver 4 de fôlego' }).click();
+  await cola.getByRole('button', { name: 'Devolver 1 de fôlego' }).click();
+  await cola.getByText('0/14').waitFor();
+  assert.match(await potencia(), /Potência\s*2d20/);
+  await cola.getByRole('button', { name: 'Devolver 4 de fôlego' }).click();
   await cola.getByText('4/14').waitFor();
+  assert.match(await potencia(), /Potência\s*3d20[\s\S]*Chute\s*\+4/);
   const { folego, ...resto } = await ler();
   assert.deepEqual([folego.atual, folego.max], [4, 14]);
   const { folego: _, ...restoDeAntes } = antes;

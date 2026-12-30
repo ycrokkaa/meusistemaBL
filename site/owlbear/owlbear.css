@@ -25,6 +25,17 @@ h1 { font-size: 1.5rem; }
 .colinha dl { margin: 0; }
 .colinha dl > div { display: flex; justify-content: space-between; gap: .5rem; padding: .25rem 0; border-bottom: 1px solid var(--papel); }
 .colinha dd { margin: 0; font-weight: 800; }
+/* A cola é sempre escura, seja qual for o tema do site: nomes em branco e números em amarelo. */
+html:has(.cola) { color-scheme: dark; background: #0a0f1f; }
+.cola {
+  --campo: #ffd21f; --campo-fundo: #e6bb00; --sobre-campo: #0a0f1f; --linha: #5b6a96;
+  --papel: #0a0f1f; --folha: #0a0f1f; --tinta: #ffffff; --tinta-leve: #a9b6dc;
+  --acao: #ffd21f; --destaque: #ffd21f; --sobre-destaque: #0a0f1f; --perigo: #ff8296;
+  --peca: #ffd21f; --sobre-peca: #0a0f1f;
+}
+.cola h2 b, .cola dd, .cola summary b, .cola .gastar b { color: #ffd21f; font-weight: 800; }
+.cola dt, .cola .gastar span { font-weight: 600; }
+.cola .sem-folego { margin-bottom: .5rem; padding: .25rem .5rem; background: var(--perigo); color: #0a0f1f; font-weight: 700; }
 /* Cola: 256 px de largura, fixa pelo Owlbear. As perícias cabem sem rolar; as habilidades rolam. */
 .cola #tela { display: block; padding: .5rem; font-size: .8125rem; line-height: 1.3; }
 .cola p { margin: 0; }
@@ -43,7 +54,7 @@ h1 { font-size: 1.5rem; }
 .cola summary span { flex: 1; }
 .cola details[open] summary::before { content: '▾'; }
 .cola details p { padding-bottom: .5rem; white-space: pre-line; overflow-wrap: anywhere; }
-.cola .gastar { display: grid; grid-template-columns: auto 1fr repeat(4, 2.125rem); align-items: center; gap: .25rem; margin-bottom: .5rem; }
+.cola .gastar { display: grid; grid-template-columns: auto 1fr repeat(4, 2rem); align-items: center; gap: .25rem; margin-bottom: .5rem; }
 .cola .gastar b { font-size: 1rem; font-variant-numeric: tabular-nums; }
 .cola .gastar button, .cola .usar button { min-height: 1.75rem; padding: 0 .25rem; font-size: .875rem; }
 .cola .usar { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: .5rem; }

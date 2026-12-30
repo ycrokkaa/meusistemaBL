@@ -101,8 +101,31 @@ const PONTOS_POR_DADO = 3;
 // Um dado, e mais um a cada 3 pontos: 3, 6, 9...
 export const dados = (atributo) => 1 + Math.floor(atributo / PONTOS_POR_DADO);
 
-export const rolagem = (atributo, pericia) =>
-  `${dados(atributo)}d20${pericia ? ` ${pericia < 0 ? '−' : '+'} ${Math.abs(pericia)}` : ''}`;
+// ============ SEM FÔLEGO ============
+// O fôlego pode ficar negativo. De 0 para baixo, tudo o que se rola ou se calcula fica pior, até ele voltar a 1 ou mais.
+// De RISCO_DE_FRATURA para baixo, o corpo pode não aguentar: o site só avisa, quem resolve é a mesa.
+export const RISCO_DE_FRATURA = -5;
+export const FOLEGO_MINIMO = -999; // só o limite do campo
+export const SEM_FOLEGO = { dados: 1, tudo: 3 };
+export const semFolego = (f) => f.folego.max > 0 && f.folego.atual <= 0;
+export const textoSemFolego = `−${SEM_FOLEGO.dados} dado e −${SEM_FOLEGO.tudo} em tudo, até voltar a 1 de fôlego`;
+// Quem ainda não rolou o fôlego inicial não tem de onde gastar.
+const pisoDoFolego = (f) => (f.folego.max > 0 ? FOLEGO_MINIMO : 0);
+export const podeGastar = (f, quanto) => f.folego.atual - quanto >= pisoDoFolego(f);
+export const podeFraturar = (f) => semFolego(f) && f.folego.atual <= RISCO_DE_FRATURA;
+export const comSinal = (n) => String(n).replace('-', '−');
+// Os dados que valem agora, do melhor destes atributos. Sem fôlego, quem só tem 1 dado rola 2 e fica com o menor.
+export function dadosAgora(f, ...atributos) {
+  const n = dados(Math.max(...atributos.map((id) => f.atributos[id])));
+  if (!semFolego(f)) return { n, menor: false };
+  return n > SEM_FOLEGO.dados ? { n: n - SEM_FOLEGO.dados, menor: false } : { n: 2, menor: true };
+}
+
+export function rolagem(f, idDoAtributo, id) {
+  const { n, menor } = dadosAgora(f, idDoAtributo);
+  const soma = pericia(f, id);
+  return `${menor ? 'menor de ' : ''}${n}d20${soma ? ` ${soma < 0 ? '−' : '+'} ${Math.abs(soma)}` : ''}`;
+}
 
 // ============ NÍVEL E XP ============
 // XP não é o ponto da fase (PONTOS_DO_JOGADOR, em fases.js): são contas separadas.
@@ -171,8 +194,8 @@ export function bonusDaPassiva(f) {
 export const temPericia = (f, id) => !PERICIAS_DE_CLASSE.includes(id) || f.periciasDeClasse.includes(id) || Boolean(bonusDaPassiva(f)[id]);
 // O que vale sempre: o que está na ficha mais a passiva.
 const periciaFixa = (f, id) => f.pericias[id] + (bonusDaPassiva(f)[id] ?? 0);
-// O que vale no teste agora, com o bônus sorteado que ainda dura.
-export const pericia = (f, id) => periciaFixa(f, id) + bonusDoSorteio(f, id);
+// O que vale no teste agora, com o bônus sorteado que ainda dura e a falta de fôlego.
+export const pericia = (f, id) => periciaFixa(f, id) + bonusDoSorteio(f, id) - (semFolego(f) ? SEM_FOLEGO.tudo : 0);
 
 // ============ SORTEIO DE ATRIBUTO ============
 // Na habilidade da classe, "sorteio" { bonus, minimo }: ao usar, 1d6 escolhe o atributo, na ordem de ATRIBUTOS,
@@ -245,11 +268,12 @@ export function valorFixo(f, id) {
 }
 function contaFixa(f, v, idDoAtributo, idDaPericia) {
   const doAtributo = v.meio ? metade(f.atributos[idDoAtributo]) : f.atributos[idDoAtributo];
-  const daPericia = pericia(f, idDaPericia);
+  const falta = semFolego(f) ? SEM_FOLEGO.tudo : 0; // já vem descontada na perícia; aparece à parte na conta
+  const daPericia = pericia(f, idDaPericia) + falta;
   const atributo = ATRIBUTOS.find((a) => a.id === idDoAtributo).nome;
   return {
-    total: v.base + doAtributo + daPericia,
-    conta: `${v.base} + ${doAtributo} (${v.meio ? `metade de ${atributo}` : atributo}) ${daPericia < 0 ? '−' : '+'} ${Math.abs(daPericia)} (${PERICIAS[idDaPericia]})`,
+    total: v.base + doAtributo + daPericia - falta,
+    conta: `${v.base} + ${doAtributo} (${v.meio ? `metade de ${atributo}` : atributo}) ${daPericia < 0 ? '−' : '+'} ${Math.abs(daPericia)} (${PERICIAS[idDaPericia]})${falta ? ` − ${falta} (sem fôlego)` : ''}`,
   };
 }
 export const deslocamento = (f) => valorFixo(f, 'deslocamento').total;

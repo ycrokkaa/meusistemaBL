@@ -110,7 +110,7 @@ function lerFicha(o, classes, mestre, erro, avisar) {
 
   if (ehObjeto(o.folego)) {
     const { atual, max, dado, atributo } = o.folego;
-    f.folego = { atual: inteiro(atual, '"atual" em "folego"', 0, 999), max: inteiro(max, '"max" em "folego"', 0, 999) };
+    f.folego = { atual: inteiro(atual, '"atual" em "folego"', R.FOLEGO_MINIMO, 999), max: inteiro(max, '"max" em "folego"', 0, 999) };
     if (dado != null) {
       const alvo = achar(R.ATRIBUTOS.filter((a) => R.ATRIBUTOS_DO_FOLEGO.includes(a.id)), atributo);
       if (!alvo) erro('"folego" com "dado" precisa de "atributo": Potência, Técnica ou Agilidade.');

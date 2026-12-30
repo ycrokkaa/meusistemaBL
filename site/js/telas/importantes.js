@@ -1,6 +1,6 @@
 // Aba Tabelas importantes: o que jogador e mestre consultam durante o jogo. Os dados dos goleiros ficam só no escudo.
 import { h } from '../dom.js';
-import { ALCANCE_DA_REACAO, CONDUZIR, CONDUZIR_RETO, FOLEGO_DA_CORRIDA, FOLEGO_DO_FURTIVO, FOLEGO_PARA_ACOMPANHAR, AREA_DE_GOL, BONUS_NA_AREA_DE_GOL, chance, dados, valoresFixos, DT_DO_FURTIVO, MARCADO, PASSE, RECUPERAR_FOLEGO, contaDoFolego } from '../regras.js';
+import { ALCANCE_DA_REACAO, CONDUZIR, CONDUZIR_RETO, FOLEGO_DA_CORRIDA, FOLEGO_DO_FURTIVO, FOLEGO_PARA_ACOMPANHAR, AREA_DE_GOL, BONUS_NA_AREA_DE_GOL, RISCO_DE_FRATURA, chance, comSinal, textoSemFolego, dados, valoresFixos, DT_DO_FURTIVO, MARCADO, PASSE, RECUPERAR_FOLEGO, contaDoFolego } from '../regras.js';
 
 // A primeira coluna é o nome da linha. texto = true quando as células são frases, e não números.
 export const quadro = (titulo, colunas, linhas, { texto = false, ajuda } = {}) => h('section', { className: 'folha' }, h('h2', {}, titulo),
@@ -139,7 +139,7 @@ const folego = () => quadro('Fôlego', ['Situação', 'Fôlego'], [
   ...RECUPERAR_FOLEGO.map((r) => [r.nome, `+${r.valor}`]),
   ['Correr com teste, acompanhar ou furtivo: 1 dos três por turno', `-${FOLEGO_DA_CORRIDA}`],
   ['Corrida extra, 1 por turno', '-5'],
-], { ajuda: 'Zerou: 2 turnos fora. Volta com -5 em tudo e 1 dado a menos.' });
+], { ajuda: `O fôlego pode ficar negativo. De 0 para baixo: ${textoSemFolego}, de qualquer forma que seja. Vale também para deslocamento, defesa no corpo e DT de atenção. Quem só tem 1 dado rola 2 e fica com o menor. De ${comSinal(RISCO_DE_FRATURA)} para baixo, risco de fratura.` });
 
 export function abaImportantes() {
   const partes = [passe(), ...tabelasDeAcoes(), testes(), areaDeGol(), ajustes(), folego(), fixos()];
