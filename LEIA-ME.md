@@ -148,6 +148,8 @@ Fôlego, atenção, movimento e defesa aparecem no painel e acima do token, só 
 
 **Calcular**: terceira aba da cola. A pessoa escolhe o teste, marca a situação (`SITUACOES`) e as habilidades, digita o que caiu nos dados e lê o total. Dados, bônus, fôlego, fratura e crítico da passiva vêm da ficha. O bônus das habilidades é lido do texto (`bonusDoTexto`), que não pega o que tem condição: esse vai em Outro bônus. Não rola dados nem grava nada.
 
+**Ações da bola**: no menu do token, o mestre escolhe Está com a bola, e um quadro no pé da tela mostra para a sala toda quem está com ela, se é a 1ª ou a 2ª ação e o que os outros fazem. Só o mestre avança ou tira. Fica nos metadados da cena; `fundo.js` abre o quadro e `bola.js` o desenha. Trocar de dono não volta para a 1ª ação.
+
 **Fôlego**: ao clicar no token, a cola tem botões para gastar e devolver, e cada habilidade tem o botão com o custo dela. Vale para o dono, o mestre e quem está com o NPC emprestado.
 
 **Aba XP**: no painel, mostra o nível e o XP de cada ficha ligada e a colinha de como se ganha. As jogadas entram sozinhas quando a partida é encerrada; os botões do mestre são para XP por fora. O jogador só vê o dele.

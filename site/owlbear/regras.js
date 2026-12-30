@@ -7,6 +7,7 @@ export const FICHA = `${ID}/ficha`;
 export const FURTIVO = `${ID}/furtivo`; // 'entrar' e 'sair' são pedidos; o mestre atende e deixa 'sim' ou nada
 export const CONTA = `${ID}/conta`; // no jogador: a conta do site com que ele entrou
 export const EMPRESTADO = `${ID}/emprestado`; // no token: a conta do jogador que está com o NPC, para saber quando tirar dele
+export const BOLA = `${ID}/bola`; // na cena: { token, nome, acao }, quem está com a bola e se é a 1ª ou a 2ª ação
 // Só em itens locais, que existem apenas na tela de quem os criou:
 export const COPIA = `${ID}/copia`; // cópia do token furtivo na tela do dono
 export const SELO = `${ID}/selo`; // números acima do token
@@ -80,6 +81,15 @@ export function colaDasHabilidades(ficha, classes) {
     ...(f.passiva.trim() ? [{ nome: 'Passiva', custo: '', efeito: f.passiva.trim() }] : []),
   ];
 }
+
+// ============ AÇÕES DA BOLA ============
+// Se a bola muda de dono no meio, o novo dono joga com as ações que sobraram: por isso a ação não volta para a 1ª.
+const nomeDoToken = (item) => (item.text?.type === 'PLAIN' && item.text.plainText.trim()) || item.name;
+export const darBola = (bola, item) => ({ token: item.id, nome: nomeDoToken(item).slice(0, 60), acao: bola?.acao ?? 1 });
+export const avancarBola = (bola) => ({ ...bola, acao: bola.acao === 1 ? 2 : 1 });
+export const textoDaBola = ({ acao }) => (acao === 1
+  ? { titulo: '1ª ação', aviso: 'Depois dela, todos andam metade.', proxima: 'Ir para a 2ª ação' }
+  : { titulo: '2ª ação', aviso: 'Nesta, todos podem reagir.', proxima: 'Novo turno' });
 
 // ============ CALCULADORA ============
 const comMais = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;

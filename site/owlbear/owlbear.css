@@ -75,3 +75,14 @@ html:has(.cola) { color-scheme: dark; background: #0a0f1f; }
 .cola .total output { font-size: 1.75rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .cola .total p { grid-column: 1 / -1; }
 .cola .calcular > button { min-height: 2rem; padding: 0; font-size: .875rem; }
+/* marcador das ações da bola */
+.bola #tela { padding: .375rem .625rem; }
+.bola .vez { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: .5rem; }
+.bola .quem { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bola strong { color: #ffd21f; font-size: 1.125rem; font-weight: 800; }
+.bola .pontos { display: flex; gap: .25rem; }
+.bola .pontos i { width: .75rem; height: .75rem; border: 2px solid #ffd21f; border-radius: 50%; }
+.bola .pontos .cheio { background: #ffd21f; }
+.bola .vez p { grid-column: 1 / -1; font-weight: 600; }
+.bola .mandar { display: grid; grid-template-columns: 1fr 2.25rem; gap: .25rem; margin-top: .375rem; }
+.bola .mandar button { min-height: 2rem; padding: 0; font-size: .875rem; }

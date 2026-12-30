@@ -141,6 +141,7 @@ const MESA = 'https://www.owlbear.rodeo';
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json' };
 const FOTOS = process.env.FOTOS;
 const cena = new Map();
+const daCena = {}; // metadados da cena
 const jogadores = new Map(); // id -> { page, id, role, name, metadata }
 const erros = [];
 let navegador, csp, mestre, ana, bia, ficha;
@@ -188,6 +189,8 @@ function sala(eu) {
     OBR_PLAYER_GET_ROLE: () => ({ role: eu.role }),
     OBR_PLAYER_SET_METADATA: async ({ update }) => { await window.nodeConta(update); return {}; },
     OBR_PARTY_GET_PLAYERS: async () => ({ players: await window.nodeJogadores() }),
+    OBR_SCENE_GET_METADATA: async () => ({ metadata: await window.nodeDaCena() }),
+    OBR_SCENE_SET_METADATA: async ({ update }) => { await window.nodeDaCena(update); return {}; },
     OBR_SCENE_IS_READY: () => ({ ready: true }),
     OBR_SCENE_GRID_GET_DPI: () => ({ dpi: 100 }),
     OBR_SCENE_GRID_GET_MEASUREMENT: () => ({ measurement: 'CHEBYSHEV' }),
@@ -205,8 +208,8 @@ function sala(eu) {
     OBR_SCENE_LOCAL_DELETE_ITEMS: ({ ids }) => { tirarLocal(ids); return {}; },
     OBR_CONTEXT_MENU_CREATE: (m) => { menus.set(m.id, m); return {}; },
     OBR_NOTIFICATION_SHOW: ({ message }) => { avisos.push(message); return { id: 'x' }; },
-    OBR_POPOVER_OPEN: ({ url, width, height }) => { abrir(url, width, height); return {}; },
-    OBR_POPOVER_CLOSE: () => { document.querySelector('iframe.janela')?.remove(); return {}; },
+    OBR_POPOVER_OPEN: ({ id, url, width, height }) => { abrir(url, width, height, id.endsWith('/bola') ? 'bola' : 'janela'); return {}; },
+    OBR_POPOVER_CLOSE: ({ id }) => { document.querySelector(`iframe.${id.endsWith('/bola') ? 'bola' : 'janela'}`)?.remove(); return {}; },
   };
   addEventListener('message', async ({ data: m, source }) => {
     const q = quadros.find((x) => x.el.contentWindow === source);
@@ -220,7 +223,7 @@ function sala(eu) {
     const u = new URL(url);
     u.searchParams.append('obrref', btoa(`${location.origin} sala`));
     const q = { el: document.createElement('iframe'), ref: crypto.randomUUID(), origem: u.origin };
-    if (largura) { document.querySelector(`iframe.${classe}`)?.remove(); q.el.className = classe; q.el.style.cssText = `position:absolute;${classe === 'cola' ? 'left' : 'right'}:0;top:0;width:${largura}px;height:${altura}px;border:0`; } else q.el.hidden = true;
+    if (largura) { document.querySelector(`iframe.${classe}`)?.remove(); q.el.className = classe; q.el.style.cssText = `position:absolute;${{ cola: 'left:0;top:0', janela: 'right:0;top:0', bola: 'left:270px;bottom:16px' }[classe]};width:${largura}px;height:${altura}px;border:0`; } else q.el.hidden = true;
     q.el.onload = () => enviar(q, 'OBR_READY', {});
     q.el.src = u.href;
     quadros.push(q);
@@ -246,6 +249,7 @@ function sala(eu) {
       desenhar();
       todos('OBR_SCENE_ITEMS_EVENT_CHANGE', { items: copia(itens) });
     },
+    daCena: (metadata) => todos('OBR_SCENE_METADATA_EVENT_CHANGE', { metadata }),
     grupo: (players) => todos('OBR_PARTY_EVENT_CHANGE', { players }),
     // Como a ferramenta de mover: só pega item que aparece, não travado, e que é meu.
     arrastar(id, x, y) {
@@ -272,7 +276,7 @@ function sala(eu) {
     menu(rotulo, id) {
       const item = locais.get(id) ?? cenaAtual.find((c) => c.id === id);
       for (const m of menus.values()) {
-        const icone = m.icons.find((i) => vale(item, i.filter.every));
+        const icone = m.icons.find((i) => vale(item, i.filter.every) && (i.filter.roles ?? [eu.role]).includes(eu.role));
         if (icone?.label === rotulo) return enviar(quadros[0], 'OBR_CONTEXT_MENU_EVENT_CLICK', { id: m.id, elementId: 'e', context: { items: copia([item]) } });
       }
       throw new Error(`sem ${rotulo} no menu`);
@@ -301,6 +305,12 @@ async function sentar(id, role, name) {
   await page.exposeFunction('nodeConta', async (update) => {
     Object.assign(j.metadata, update);
     for (const o of jogadores.values()) if (o !== j) await o.page.evaluate((p) => window.mesa.grupo(p), publico().filter((p) => p.id !== o.id));
+  });
+  await page.exposeFunction('nodeDaCena', async (update) => {
+    if (!update) return daCena;
+    for (const k of Object.keys(update)) daCena[k] = update[k];
+    await paraTodos((m) => window.mesa.daCena(m), daCena);
+    return daCena;
   });
   await page.exposeFunction('nodeMudar', async (updates) => {
     for (const { id: alvo, type, ...u } of updates) {
@@ -657,6 +667,38 @@ test('NPC emprestado no Owlbear: a rival passa a ver e mover o token, e perde qu
   await naTela(bia, 'LABEL').waitFor({ state: 'detached' });
   await mudarCena([{ id: 't1', createdUserId: donoDeAntes, metadata: { [r.FICHA]: fichaDeAntes } }]);
   await naTela(ana, 'LABEL').waitFor();
+});
+
+test('ações da bola: a mesa toda vê, e só o mestre marca e avança', async () => {
+  const doMarcador = (j) => j.page.frameLocator('iframe.bola');
+  const ve = async (texto) => { for (const j of [mestre, ana, bia]) await doMarcador(j).getByText(texto).waitFor(); };
+  assert.equal(await mestre.page.locator('iframe.bola').count(), 0);
+  await assert.rejects(ana.page.evaluate(() => window.mesa.menu('Está com a bola', 't1')), /sem Está com a bola/);
+  await mestre.page.evaluate(() => window.mesa.menu('Está com a bola', 't1'));
+  await ve('1ª ação');
+  await ve('Depois dela, todos andam metade.');
+  await ve(cena.get('t1').text.plainText);
+  for (const j of [ana, bia]) assert.equal(await doMarcador(j).getByRole('button').count(), 0);
+  await mestre.page.waitForTimeout(400);
+  for (const j of [mestre, bia]) assert.deepEqual(await doMarcador(j).locator('html').evaluate((el) => [Math.max(0, el.scrollHeight - innerHeight), Math.max(0, el.scrollWidth - innerWidth)]), [0, 0]);
+  await foto(mestre, 'owlbear-bola-1');
+  await doMarcador(mestre).getByRole('button', { name: 'Ir para a 2ª ação' }).click();
+  await ve('2ª ação');
+  await ve('Nesta, todos podem reagir.');
+  await bia.page.waitForTimeout(400);
+  await foto(bia, 'owlbear-bola-2');
+  // A bola mudou de dono no meio: o novo dono joga a ação que sobrou.
+  cena.set('t9', token({ id: 't9', name: 'Bachira', text: { ...token().text, plainText: '' } }));
+  await mandarCena();
+  await mestre.page.evaluate(() => window.mesa.menu('Está com a bola', 't9'));
+  await ve('Bachira');
+  await ve('2ª ação');
+  cena.delete('t9');
+  await mandarCena();
+  await doMarcador(mestre).getByRole('button', { name: 'Novo turno' }).click();
+  await ve('1ª ação');
+  await doMarcador(mestre).getByRole('button', { name: 'Tirar o marcador' }).click();
+  for (const j of [mestre, ana, bia]) await ate('o marcador sair', async () => (await j.page.locator('iframe.bola').count()) === 0);
 });
 
 test('os números acima do token podem ser desligados', async () => {
