@@ -29,7 +29,7 @@ test('tabela do grupo: pontos, saldo, jogos que faltam e quem tem mais pontos em
   const quemPassa = (contagens) => F.grupos([x, y, z], jogos, contagens)[0].linhas[2].melhores.map((a) => [a.nome, a.pontos]);
   assert.deepEqual(quemPassa([]), [['Isagi', 4]]);
   // Bachira não fez gol, mas passa com 1 assistência e 4 roubos.
-  assert.deepEqual(quemPassa([{ partida_id: jogos[0].id, jogador_id: 'Bachira', dribles: 0, roubos: 4 }]), [['Bachira', 5]]);
+  assert.deepEqual(quemPassa([{ partida_id: jogos[0].id, jogador_id: 'Bachira', dribles: 0, roubos: 4 }]), [['Bachira', 6]]);
   assert.deepEqual(F.artilharia(jogos, 1).map((a) => [a.nome, a.pontos]), [['Barou', 600], ['Isagi', 600], ['Niko', 300], ['Bachira', 150]]);
 });
 

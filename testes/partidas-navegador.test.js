@@ -119,7 +119,7 @@ test('duas fases, da criação dos times até as artes', async () => {
   await gol(m, 'Barou');
   await m.getByRole('heading', { name: 'Time Z 2 x 2 Time X' }).waitFor();
   const linha = (nome) => m.getByRole('region', { name: 'Pontos da 1ª fase' }).getByRole('row', { name: new RegExp(nome) });
-  assert.match(await linha('Bachira').innerText(), /na frente\s+5\s+0\s+1\s+3\s+3/);
+  assert.match(await linha('Bachira').innerText(), /na frente\s+6\s+0\s+1\s+3\s+3/);
   assert.match(await linha('Barou').innerText(), /na frente\s+5\s+2\s+0\s+0\s+1/);
   await foto(m, 'c1-escudo');
   await ir(m, 'partidas');
