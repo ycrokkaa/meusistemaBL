@@ -4,13 +4,14 @@ import { h } from '../js/dom.js';
 import { OBR, avisarQueGravei, comErro, naFila, naMesa } from './mesa.js';
 import { lerClasses } from '../js/telas/classes.js';
 import { atributoSorteado, d, textoDaRolagem, textoSemFolego } from '../js/regras.js';
+import { calculadora } from './calculadora.js';
 import { cola, colaDasHabilidades, fichaDoToken, folegoDaFicha, fraturar, gastar } from './regras.js';
 
 const tela = document.getElementById('tela');
 const avisar = (texto) => tela.replaceChildren(h('p', {}, texto));
 let vez = 0;
 
-const ABAS = { pericias: ['Perícias', verPericias], habilidades: ['Habilidades', verHabilidades] };
+const ABAS = { pericias: ['Perícias', verPericias], habilidades: ['Habilidades', verHabilidades], calcular: ['Calcular'] };
 // A última aba aberta vale para o próximo token.
 const CHAVE = 'owlbear-cola';
 let aba = 'pericias';
@@ -33,6 +34,7 @@ function verHabilidades(ficha, classes, botaoDeGasto) {
 
 function desenhar(ficha, classes) {
   const corpo = h('div', {});
+  const calc = calculadora(() => ficha, classes); // uma só por token: trocar de aba não apaga o que foi digitado
   const quanto = h('b', { role: 'status' });
   const motivo = h('p', { role: 'status' });
   const rolar = h('button', { type: 'button', onclick: comErro(() => naFila(async () => {
@@ -58,6 +60,7 @@ function desenhar(ficha, classes) {
   };
   const refazer = () => {
     if (aba === 'pericias') corpo.replaceChildren(verPericias(ficha, classes)); // o desconto muda os dados e os bônus
+    calc.atualizar();
     acertar();
   };
   const botaoDeGasto = (custo, rotulo, nome, habilidade) => h('button', {
@@ -79,7 +82,7 @@ function desenhar(ficha, classes) {
     aba = id;
     try { localStorage.setItem(CHAVE, id); } catch { /* só não lembra da aba */ }
     Object.keys(ABAS).forEach((k, i) => botoes[i].setAttribute('aria-pressed', String(k === id)));
-    corpo.replaceChildren(ABAS[id][1](ficha, classes, botaoDeGasto));
+    corpo.replaceChildren(id === 'calcular' ? calc.el : ABAS[id][1](ficha, classes, botaoDeGasto));
     acertar();
   }
   tela.replaceChildren(

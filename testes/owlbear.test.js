@@ -65,6 +65,24 @@ test('a cola das habilidades traz o texto atual da classe, respeita o editado à
   assert.deepEqual(r.colaDasHabilidades({ ...copia, feitos: { partidas: 1 } }, classes), [{ nome: 'C', custo: '10', efeito: '+5 em passe' }]);
 });
 
+test('calculadora: junta a ficha, a situação, a habilidade e os dados que caíram', () => {
+  const habilidades = [{ nome: 'Canhão', custo: '8', efeito: '+8 em chute' }, { nome: 'Giro', custo: '4', efeito: '+1 dado em drible' }];
+  const ficha = (folego) => ({ dados: { atributosDeZero: true, atributos: { potencia: 6, tecnica: 0 }, pericias: { chute: 4, drible: 2 }, habilidades, folego: { atual: folego, max: 14 } } });
+  const bem = ficha(9);
+  assert.deepEqual(r.testesDaFicha(bem, []).slice(0, 4).map((t) => t.nome), ['Chute (Potência)', 'Pontaria (Técnica)', 'Drible (Técnica)', 'Drible (Agilidade)']);
+  const doChute = r.ajustesDoTeste(bem, [], 'potencia:chute');
+  assert.deepEqual(doChute.map((a) => [a.nome, a.texto]), [['Dentro da sua área de gol', '+3'], ['Marcado', '−5'], ['Canhão', '+8']]);
+  const conta = (f, teste, extras, caiu) => { const { formula, total } = r.calcular(f, [], teste, extras, caiu); return [formula, total]; };
+  assert.deepEqual(conta(bem, 'potencia:chute', [], [7, 15, null]), ['3d20 +4', null]);
+  assert.deepEqual(conta(bem, 'potencia:chute', doChute, [7, 15, 3]), ['3d20 +10', 25]);
+  assert.deepEqual(conta(bem, 'potencia:chute', [], [1, 20, 3]), ['3d20 +4', 31]); // +10 do 20 e -3 do 1
+  // Sem fôlego: -1 dado e -3. Com 1 dado só, rola 2 e fica o menor; o dado da habilidade tapa esse buraco.
+  const mal = ficha(0);
+  assert.deepEqual(conta(mal, 'potencia:chute', [], [7, 15]), ['2d20 +1', 16]);
+  assert.deepEqual(conta(mal, 'tecnica:drible', [], [20, 6]), ['2d20 −1, fica o menor', 5]);
+  assert.deepEqual(conta(mal, 'tecnica:drible', r.ajustesDoTeste(mal, [], 'tecnica:drible').slice(1), [12]), ['1d20 −1', 11]);
+});
+
 test('o mestre atende os pedidos de furtivo e respeita o menu do Owlbear', () => {
   const com = (furtivo, visible) => r.atenderFurtivo(token({ visible, metadata: { [r.FURTIVO]: furtivo } }));
   assert.deepEqual(com('entrar', true), { visible: false, furtivo: 'sim' });
@@ -123,6 +141,7 @@ const MESA = 'https://www.owlbear.rodeo';
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json' };
 const FOTOS = process.env.FOTOS;
 const cena = new Map();
+const daCena = {}; // metadados da cena
 const jogadores = new Map(); // id -> { page, id, role, name, metadata }
 const erros = [];
 let navegador, csp, mestre, ana, bia, ficha;
@@ -170,6 +189,8 @@ function sala(eu) {
     OBR_PLAYER_GET_ROLE: () => ({ role: eu.role }),
     OBR_PLAYER_SET_METADATA: async ({ update }) => { await window.nodeConta(update); return {}; },
     OBR_PARTY_GET_PLAYERS: async () => ({ players: await window.nodeJogadores() }),
+    OBR_SCENE_GET_METADATA: async () => ({ metadata: await window.nodeDaCena() }),
+    OBR_SCENE_SET_METADATA: async ({ update }) => { await window.nodeDaCena(update); return {}; },
     OBR_SCENE_IS_READY: () => ({ ready: true }),
     OBR_SCENE_GRID_GET_DPI: () => ({ dpi: 100 }),
     OBR_SCENE_GRID_GET_MEASUREMENT: () => ({ measurement: 'CHEBYSHEV' }),
@@ -187,8 +208,8 @@ function sala(eu) {
     OBR_SCENE_LOCAL_DELETE_ITEMS: ({ ids }) => { tirarLocal(ids); return {}; },
     OBR_CONTEXT_MENU_CREATE: (m) => { menus.set(m.id, m); return {}; },
     OBR_NOTIFICATION_SHOW: ({ message }) => { avisos.push(message); return { id: 'x' }; },
-    OBR_POPOVER_OPEN: ({ url, width, height }) => { abrir(url, width, height); return {}; },
-    OBR_POPOVER_CLOSE: () => { document.querySelector('iframe.janela')?.remove(); return {}; },
+    OBR_POPOVER_OPEN: ({ id, url, width, height }) => { abrir(url, width, height, id.endsWith('/bola') ? 'bola' : 'janela'); return {}; },
+    OBR_POPOVER_CLOSE: ({ id }) => { document.querySelector(`iframe.${id.endsWith('/bola') ? 'bola' : 'janela'}`)?.remove(); return {}; },
   };
   addEventListener('message', async ({ data: m, source }) => {
     const q = quadros.find((x) => x.el.contentWindow === source);
@@ -202,7 +223,7 @@ function sala(eu) {
     const u = new URL(url);
     u.searchParams.append('obrref', btoa(`${location.origin} sala`));
     const q = { el: document.createElement('iframe'), ref: crypto.randomUUID(), origem: u.origin };
-    if (largura) { document.querySelector(`iframe.${classe}`)?.remove(); q.el.className = classe; q.el.style.cssText = `position:absolute;${classe === 'cola' ? 'left' : 'right'}:0;top:0;width:${largura}px;height:${altura}px;border:0`; } else q.el.hidden = true;
+    if (largura) { document.querySelector(`iframe.${classe}`)?.remove(); q.el.className = classe; q.el.style.cssText = `position:absolute;${{ cola: 'left:0;top:0', janela: 'right:0;top:0', bola: 'left:270px;bottom:16px' }[classe]};width:${largura}px;height:${altura}px;border:0`; } else q.el.hidden = true;
     q.el.onload = () => enviar(q, 'OBR_READY', {});
     q.el.src = u.href;
     quadros.push(q);
@@ -228,6 +249,7 @@ function sala(eu) {
       desenhar();
       todos('OBR_SCENE_ITEMS_EVENT_CHANGE', { items: copia(itens) });
     },
+    daCena: (metadata) => todos('OBR_SCENE_METADATA_EVENT_CHANGE', { metadata }),
     grupo: (players) => todos('OBR_PARTY_EVENT_CHANGE', { players }),
     // Como a ferramenta de mover: só pega item que aparece, não travado, e que é meu.
     arrastar(id, x, y) {
@@ -254,7 +276,7 @@ function sala(eu) {
     menu(rotulo, id) {
       const item = locais.get(id) ?? cenaAtual.find((c) => c.id === id);
       for (const m of menus.values()) {
-        const icone = m.icons.find((i) => vale(item, i.filter.every));
+        const icone = m.icons.find((i) => vale(item, i.filter.every) && (i.filter.roles ?? [eu.role]).includes(eu.role));
         if (icone?.label === rotulo) return enviar(quadros[0], 'OBR_CONTEXT_MENU_EVENT_CLICK', { id: m.id, elementId: 'e', context: { items: copia([item]) } });
       }
       throw new Error(`sem ${rotulo} no menu`);
@@ -283,6 +305,12 @@ async function sentar(id, role, name) {
   await page.exposeFunction('nodeConta', async (update) => {
     Object.assign(j.metadata, update);
     for (const o of jogadores.values()) if (o !== j) await o.page.evaluate((p) => window.mesa.grupo(p), publico().filter((p) => p.id !== o.id));
+  });
+  await page.exposeFunction('nodeDaCena', async (update) => {
+    if (!update) return daCena;
+    for (const k of Object.keys(update)) daCena[k] = update[k];
+    await paraTodos((m) => window.mesa.daCena(m), daCena);
+    return daCena;
   });
   await page.exposeFunction('nodeMudar', async (updates) => {
     for (const { id: alvo, type, ...u } of updates) {
@@ -357,7 +385,7 @@ test('mudou o fôlego na ficha, muda no token', async () => {
 async function abrirCola(j, id) {
   assert.equal(await j.page.evaluate((t) => window.mesa.clicar(t), id), true);
   const cola = j.page.frameLocator('iframe.cola');
-  await cola.getByText('Visão de Jogo').waitFor();
+  await cola.getByRole('button', { name: 'Perícias' }).waitFor();
   return cola;
 }
 
@@ -389,6 +417,39 @@ test('clicar no token mostra a cola das perícias, só para a dona e o mestre', 
   await cola.getByRole('button', { name: 'Perícias' }).click();
   await cola.getByText('Visão de Jogo', { exact: true }).waitFor();
   assert.equal(await bia.page.evaluate(() => window.mesa.clicar('t1')), false); // Owner Only ligado: nem aparece
+});
+
+test('aba Calcular: escolhe o teste, marca, digita os dados, e o fôlego muda a conta sem apagar nada', async () => {
+  const antes = ok(await ana.conta.sb.from('fichas').select('dados').eq('id', ficha.id).single()).dados;
+  const habilidades = [{ nome: 'Canhão de perna esquerda', custo: '4', efeito: '+8 em chute' }];
+  ok(await ana.conta.sb.from('fichas').update({ dados: { ...antes, habilidades, folego: { atual: 4, max: 14 } } }).eq('id', ficha.id));
+  let cola = await abrirCola(ana, 't1');
+  await cola.getByRole('button', { name: 'Calcular' }).click();
+  await cola.getByLabel('Teste').selectOption({ label: 'Chute (Potência)' });
+  await cola.getByText('3d20 +4').waitFor();
+  await cola.getByLabel(/Dentro da sua área/).check();
+  await cola.getByLabel(/Canhão/).check();
+  await cola.getByLabel('Outro bônus').fill('2');
+  for (const [i, v] of [20, 8, 1].entries()) await cola.getByLabel(`Dado ${i + 1}`).fill(String(v));
+  const total = cola.locator('output');
+  assert.equal(await total.textContent(), String(20 + 4 + 3 + 8 + 2 + 10 - 3));
+  await cola.getByText('Dado 20, bônus +17, crítico +10, caiu 1: −3').waitFor();
+  assert.deepEqual(await cola.locator('html').evaluate((el) => [Math.max(0, el.scrollHeight - innerHeight), Math.max(0, el.scrollWidth - innerWidth)]), [0, 0]);
+  await ana.page.waitForTimeout(400);
+  await foto(ana, 'owlbear-cola-calcular');
+  // Gastou o último fôlego: um dado a menos e -3, com o que já estava marcado e digitado.
+  await cola.getByRole('button', { name: 'Gastar 4 de fôlego' }).click();
+  await cola.getByText('2d20 +14').waitFor();
+  assert.equal(await total.textContent(), String(20 + 14 + 10));
+  await cola.getByRole('button', { name: 'Limpar dados' }).click();
+  assert.equal(await total.textContent(), '–');
+  // Lembra do teste no próximo clique.
+  await cola.getByLabel('Teste').selectOption({ label: 'Drible (Agilidade)' });
+  cola = await abrirCola(ana, 't1');
+  await cola.getByLabel('Teste').waitFor();
+  assert.equal(await cola.getByLabel('Teste').inputValue(), 'agilidade:drible');
+  await cola.getByRole('button', { name: 'Perícias' }).click();
+  ok(await ana.conta.sb.from('fichas').update({ dados: antes }).eq('id', ficha.id));
 });
 
 test('fôlego: a dona e o mestre gastam pelo token, e a ficha, o painel e o número acima do token acompanham', async () => {
@@ -606,6 +667,38 @@ test('NPC emprestado no Owlbear: a rival passa a ver e mover o token, e perde qu
   await naTela(bia, 'LABEL').waitFor({ state: 'detached' });
   await mudarCena([{ id: 't1', createdUserId: donoDeAntes, metadata: { [r.FICHA]: fichaDeAntes } }]);
   await naTela(ana, 'LABEL').waitFor();
+});
+
+test('ações da bola: a mesa toda vê, e só o mestre marca e avança', async () => {
+  const doMarcador = (j) => j.page.frameLocator('iframe.bola');
+  const ve = async (texto) => { for (const j of [mestre, ana, bia]) await doMarcador(j).getByText(texto).waitFor(); };
+  assert.equal(await mestre.page.locator('iframe.bola').count(), 0);
+  await assert.rejects(ana.page.evaluate(() => window.mesa.menu('Está com a bola', 't1')), /sem Está com a bola/);
+  await mestre.page.evaluate(() => window.mesa.menu('Está com a bola', 't1'));
+  await ve('1ª ação');
+  await ve('Depois dela, todos andam metade.');
+  await ve(cena.get('t1').text.plainText);
+  for (const j of [ana, bia]) assert.equal(await doMarcador(j).getByRole('button').count(), 0);
+  await mestre.page.waitForTimeout(400);
+  for (const j of [mestre, bia]) assert.deepEqual(await doMarcador(j).locator('html').evaluate((el) => [Math.max(0, el.scrollHeight - innerHeight), Math.max(0, el.scrollWidth - innerWidth)]), [0, 0]);
+  await foto(mestre, 'owlbear-bola-1');
+  await doMarcador(mestre).getByRole('button', { name: 'Ir para a 2ª ação' }).click();
+  await ve('2ª ação');
+  await ve('Nesta, todos podem reagir.');
+  await bia.page.waitForTimeout(400);
+  await foto(bia, 'owlbear-bola-2');
+  // A bola mudou de dono no meio: o novo dono joga a ação que sobrou.
+  cena.set('t9', token({ id: 't9', name: 'Bachira', text: { ...token().text, plainText: '' } }));
+  await mandarCena();
+  await mestre.page.evaluate(() => window.mesa.menu('Está com a bola', 't9'));
+  await ve('Bachira');
+  await ve('2ª ação');
+  cena.delete('t9');
+  await mandarCena();
+  await doMarcador(mestre).getByRole('button', { name: 'Novo turno' }).click();
+  await ve('1ª ação');
+  await doMarcador(mestre).getByRole('button', { name: 'Tirar o marcador' }).click();
+  for (const j of [mestre, ana, bia]) await ate('o marcador sair', async () => (await j.page.locator('iframe.bola').count()) === 0);
 });
 
 test('os números acima do token podem ser desligados', async () => {

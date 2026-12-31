@@ -1,6 +1,6 @@
 // Aba Tabelas importantes: o que jogador e mestre consultam durante o jogo. Os dados dos goleiros ficam só no escudo.
 import { h } from '../dom.js';
-import { ALCANCE_DA_REACAO, CONDUZIR, CONDUZIR_RETO, FOLEGO_DA_CORRIDA, FOLEGO_DO_FURTIVO, FOLEGO_PARA_ACOMPANHAR, AREA_DE_GOL, BONUS_NA_AREA_DE_GOL, RISCO_DE_FRATURA, RISCOS, FRATURAS, chance, comSinal, textoSemFolego, dados, valoresFixos, DT_DO_FURTIVO, MARCADO, PASSE, RECUPERAR_FOLEGO, contaDoFolego } from '../regras.js';
+import { ALCANCE_DA_REACAO, CONDUZIR, CONDUZIR_RETO, FOLEGO_DA_CORRIDA, FOLEGO_DO_FURTIVO, FOLEGO_PARA_ACOMPANHAR, AREA_DE_GOL, BONUS_NA_AREA_DE_GOL, RISCO_DE_FRATURA, RISCOS, FRATURAS, chance, comSinal, textoSemFolego, dados, valoresFixos, DT_DO_FURTIVO, MARCADO, TOQUE_DE_PRIMEIRA, VISADO, PASSE, RECUPERAR_FOLEGO, contaDoFolego } from '../regras.js';
 
 // A primeira coluna é o nome da linha. texto = true quando as células são frases, e não números.
 export const quadro = (titulo, colunas, linhas, { texto = false, ajuda } = {}) => h('section', { className: 'folha' }, h('h2', {}, titulo),
@@ -85,7 +85,7 @@ const reacoes = () => acoes('Reações, sem a bola', [
   ['Acompanhar', `A até ${ALCANCE_DA_REACAO} m de quem corre`, 'Reflexo x Corrida dele', `Custa ${FOLEGO_PARA_ACOMPANHAR} de fôlego. Passou: vai junto e pode agir contra ele, mesmo que já tenha reagido.`],
   ['Ficar furtivo', 'Sem a bola', `Furtividade DT ${DT_DO_FURTIVO}`, `Custa ${FOLEGO_DO_FURTIVO} de fôlego. Some do mapa e não se move no turno. Só tenta de novo depois que a bola gastar as 2 ações.`],
   ['Disputar corrida', 'Os dois correm para o mesmo ponto', 'Corrida x Corrida', 'Quem perde fica 3 m atrás a cada 2 de diferença.'],
-  ['Toque de primeira', 'Acabou de receber', 'Passe com -6, sempre', `Passa na hora até 12 m, sem gastar ação da bola. Até ${PASSE.gratis} m também rola, na linha de ${PASSE.faixas[0].de} a ${PASSE.faixas[0].ate} m da tabela.`],
+  ['Toque de primeira', 'Acabou de receber', `Passe com ${TOQUE_DE_PRIMEIRA}, sempre`, `Passa na hora até 12 m, sem gastar ação da bola. Até ${PASSE.gratis} m também rola, na linha de ${PASSE.faixas[0].de} a ${PASSE.faixas[0].ate} m da tabela.`],
   ['Finalizar de cabeça', 'Recebeu bola alta', 'Cabeceio x goleiro', 'Venceu, é gol. Alcança metade da sua área de gol.'],
   ['Proteger o gol', 'Está na linha do chute', 'Defesa x Chute', 'Venceu: a bola vai para fora.'],
   ['Ir no rebote', 'Goleiro espalmou ou bola solta', 'Reflexo DT 15', 'Entre quem passou, o maior resultado fica com a bola.'],
@@ -123,7 +123,7 @@ const ajustes = () => quadro('Bônus e punições', ['Situação', 'Quanto', 'Em
   ['Marcado', MARCADO.deslocamento, 'Deslocamento'],
   ['Conduzindo a bola', CONDUZIR, 'Deslocamento'],
   ['Conduzindo em linha reta', `+${CONDUZIR_RETO}`, `Deslocamento, junto com o ${CONDUZIR}`],
-  ['Visado: da 4ª ação com a bola em diante', '-3', 'Drible e Corpo a Corpo'],
+  ['Visado: da 4ª ação com a bola em diante', VISADO, 'Drible e Corpo a Corpo'],
   ['Qualquer dado caiu 1', '-3', 'Resultado do teste'],
 ], { texto: true });
 

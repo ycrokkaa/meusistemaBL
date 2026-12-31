@@ -116,9 +116,12 @@ export const podeFraturar = (f) => semFolego(f) && f.folego.atual <= RISCO_DE_FR
 export const comSinal = (n) => String(n).replace('-', '−');
 // Os dados que valem agora, do melhor destes atributos. Sem fôlego, quem só tem 1 dado rola 2 e fica com o menor.
 export function dadosAgora(f, ...atributos) {
-  const n = dados(Math.max(...atributos.map((id) => f.atributos[id])));
+  return dadosComDesconto(f, dados(Math.max(...atributos.map((id) => f.atributos[id]))));
+}
+// A mesma conta para n dados já somados com os de habilidade.
+export function dadosComDesconto(f, n) {
   const { dados: tira } = desconto(f);
-  if (!tira) return { n, menor: false };
+  if (!tira && n > 0) return { n, menor: false };
   return n > tira ? { n: n - tira, menor: false } : { n: 2, menor: true };
 }
 
@@ -736,6 +739,15 @@ export const PASSE = {
   ],
 };
 export const MARCADO = { deslocamento: -3, chute: -5 };
+export const VISADO = -3; // da 4ª ação com a bola em diante
+export const TOQUE_DE_PRIMEIRA = -6;
+// O que muda cada teste e a ficha não tem como saber: [situação, bônus, perícias].
+export const SITUACOES = [
+  ['Dentro da sua área de gol', BONUS_NA_AREA_DE_GOL, ['chute', 'pontaria']],
+  ['Marcado', MARCADO.chute, ['chute']],
+  ['Visado: 4ª ação com a bola ou mais', VISADO, ['drible', 'corpo']],
+  ['Toque de primeira', TOQUE_DE_PRIMEIRA, ['passe']],
+];
 export const DT_DO_FURTIVO = 20;
 export const FOLEGO_DO_FURTIVO = 4;
 export const FOLEGO_PARA_ACOMPANHAR = 4;
@@ -752,10 +764,16 @@ export function deslocamentoComBola(f) {
 export const ALCANCE_DA_REACAO = 5; // metros, só para Carrinho e Acompanhar; o resto pede encostar
 
 export const d = (lados) => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % lados);
+// O resultado de dados que já caíram. menor: fica com o menor dado, não com o maior. regra: o crítico, que uma passiva pode mudar.
+export function resultado(faces, bonus, { menor = false, regra } = {}) {
+  const { de, soma, um: punicao } = regra ?? REGRA_GERAL;
+  const vale = menor ? Math.min(...faces) : Math.max(...faces);
+  const critico = vale >= de ? soma : 0;
+  const um = faces.includes(1) ? punicao : 0;
+  return { vale, critico, um, total: vale + bonus + critico + um };
+}
 export function rolar(quantos, bonus, dado = () => d(20)) {
   const faces = Array.from({ length: quantos }, dado);
-  const maior = Math.max(...faces);
-  const critico = maior === 20 ? CRITICO : 0;
-  const um = faces.includes(1) ? PUNICAO_DO_UM : 0;
-  return { faces, maior, critico, um, total: maior + bonus + critico + um };
+  const { vale: maior, ...resto } = resultado(faces, bonus);
+  return { faces, maior, ...resto };
 }

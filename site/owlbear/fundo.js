@@ -4,7 +4,7 @@ import * as banco from '../js/banco.js';
 import { OBR, naMesa, comErro, fichasEmDia, originais, seguirClasses, trocarFurtivo, mostrarSelos } from './mesa.js';
 import { criarRegua, medindo } from './regua.js';
 import {
-  COPIA, CONTA, EMPRESTADO, FICHA, FURTIVO, SELO, acimaDoToken, atenderFurtivo, devoVerCopia, ehToken, fichaDoToken, limiteDoSelo, lugar, posseCerta, quemMexeu, textoDoSelo,
+  BOLA, COPIA, CONTA, EMPRESTADO, FICHA, FURTIVO, SELO, acimaDoToken, atenderFurtivo, darBola, devoVerCopia, ehToken, fichaDoToken, limiteDoSelo, lugar, posseCerta, quemMexeu, textoDoSelo,
 } from './regras.js';
 
 const naOrigem = (caminho) => new URL(caminho, location.origin).href;
@@ -144,6 +144,23 @@ async function arrumar() {
   }
 }
 
+/* ---------- marcador das ações da bola ---------- */
+let marcador = false; // aberto nesta tela?
+async function cuidarDaBola() {
+  const bola = (await OBR.scene.isReady()) ? (await OBR.scene.getMetadata())[BOLA] : null;
+  if (Boolean(bola) === marcador) return; // a página do marcador acompanha as mudanças sozinha
+  if (!bola) { await OBR.popover.close(BOLA); marcador = false; return; }
+  await OBR.popover.open({
+    id: BOLA, url: naOrigem('/owlbear/bola.html'), width: 260, height: (await OBR.player.getRole()) === 'GM' ? 108 : 64,
+    // Sem elemento, a referência é a tela toda. A margem deixa o quadro acima da barra que o Owlbear tem no pé da tela.
+    anchorOrigin: { horizontal: 'CENTER', vertical: 'BOTTOM' }, transformOrigin: { horizontal: 'CENTER', vertical: 'BOTTOM' }, marginThreshold: 80,
+    disableClickAway: true, // não tapa o mapa: só o quadro recebe clique
+  });
+  marcador = true; // só depois de abrir: se falhar, a próxima mudança tenta de novo
+}
+const verBola = () => { filaDaBola = filaDaBola.then(cuidarDaBola).catch(console.error); };
+let filaDaBola = Promise.resolve();
+
 /* ---------- menu do token ---------- */
 async function criarMenus() {
   await OBR.contextMenu.create({
@@ -159,6 +176,11 @@ async function criarMenus() {
       url: naOrigem(`/owlbear/ligar.html?token=${encodeURIComponent(originais(items)[0])}`),
       width: 320, height: 420, anchorElementId: elemento,
     })),
+  });
+  await OBR.contextMenu.create({
+    id: `${BOLA}/dar`,
+    icons: [{ icon: naOrigem('/owlbear/bola.svg'), label: 'Está com a bola', filter: { max: 1, roles: ['GM'], every: SO_TOKENS } }],
+    onClick: comErro(async ({ items: [item] }) => OBR.scene.setMetadata({ [BOLA]: darBola((await OBR.scene.getMetadata())[BOLA], item) })),
   });
   const furtivo = (icone, label, extra) => ({
     icon: naOrigem(`/owlbear/${icone}.svg`), label, filter: { permissions: ['UPDATE'], every: [...SO_TOKENS, ...extra] },
@@ -182,6 +204,9 @@ await criarMenus();
 seguirClasses((lista) => { classes = lista; arrumar(); });
 await criarRegua();
 OBR.scene.onReadyChange(arrumar);
+OBR.scene.onReadyChange(verBola);
+OBR.scene.onMetadataChange(verBola);
+verBola();
 OBR.scene.items.onChange(arrumar);
 OBR.scene.local.onChange(() => { if (!medindo()) arrumar(); });
 OBR.scene.grid.onChange(arrumar);
